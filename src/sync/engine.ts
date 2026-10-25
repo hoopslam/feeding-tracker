@@ -1,13 +1,14 @@
+import NetInfo from "@react-native-community/netinfo";
 import { AppState } from "react-native";
-import * as Network from "expo-network";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
 import type { Repository } from "@/data/repository";
-import { getRepository } from "@/data/sqliteRepository";
+import { getRepository, setLocalWriteListener } from "@/data/sqliteRepository";
 import type { Baby, BottleContents, Feed, FeedKind, Segment, Sex, WeightEntry } from "@/domain/types";
 import { getSupabase } from "@/sync/client";
 import { inviteLink } from "@/sync/config";
 import { nextCursor, planPull, pushDisposition, type Stamp, type SyncEntity } from "@/sync/merge";
+import { MAX_SYNC_RETRIES, retryDelayMs } from "@/sync/retry";
 
 const EPOCH = "1970-01-01T00:00:00.000Z";
 
@@ -46,13 +47,20 @@ const emptySnapshot = (): SyncSnapshot => ({
   members: [],
 });
 
+const REALTIME_TABLES = ["babies", "feeds", "weights", "household_members"] as const;
+
 let hooks: SyncHooks | null = null;
 let snapshot: SyncSnapshot = emptySnapshot();
 let tail: Promise<void> = Promise.resolve();
 let channel: RealtimeChannel | null = null;
 let channelHousehold: string | null = null;
 let realtimeTimer: ReturnType<typeof setTimeout> | null = null;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let failures = 0;
+let generation = 0;
+let subscribeChain: Promise<void> = Promise.resolve();
 let stopListeners: (() => void) | null = null;
+let wasOnline = true;
 
 function publish(next: SyncSnapshot): void {
   snapshot = next;
@@ -61,21 +69,36 @@ function publish(next: SyncSnapshot): void {
 
 export function startSync(nextHooks: SyncHooks): () => void {
   hooks = nextHooks;
+  setLocalWriteListener(() => nudgeSync());
   const appState = AppState.addEventListener("change", (state) => {
-    if (state === "active") requestSync();
+    if (state === "active") {
+      resubscribeRealtime();
+      nudgeSync();
+    }
   });
-  const network = Network.addNetworkStateListener(() => requestSync());
-  const auth = getSupabase().auth.onAuthStateChange(() => requestSync());
-  const timer = setInterval(() => requestSync(), 30_000);
+  const network = NetInfo.addEventListener((state) => {
+    const online = state.isConnected !== false && state.isInternetReachable !== false;
+    const reconnected = online && !wasOnline;
+    wasOnline = online;
+    if (reconnected) {
+      resubscribeRealtime();
+      nudgeSync();
+      return;
+    }
+    if (!online) requestSync();
+  });
+  const auth = getSupabase().auth.onAuthStateChange(() => nudgeSync());
   stopListeners = () => {
     appState.remove();
-    network.remove();
+    network();
     auth.data.subscription.unsubscribe();
-    clearInterval(timer);
     if (realtimeTimer) clearTimeout(realtimeTimer);
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = null;
+    setLocalWriteListener(null);
     void stopRealtime();
   };
-  requestSync();
+  nudgeSync();
   return () => {
     stopListeners?.();
     stopListeners = null;
@@ -88,7 +111,21 @@ export function requestSync(): void {
   void enqueueCycle();
 }
 
+function nudgeSync(): void {
+  failures = 0;
+  if (retryTimer) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+  requestSync();
+}
+
 export function syncNow(): Promise<void> {
+  failures = 0;
+  if (retryTimer) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
   return enqueueCycle();
 }
 
@@ -159,9 +196,11 @@ async function cycle(): Promise<void> {
     ensureRealtime(householdId);
     const syncedAt = new Date().toISOString();
     await repository.setSetting("lastSyncedAt", syncedAt);
+    failures = 0;
     publish({ phase: "idle", email, members, message: null, lastSyncedAt: syncedAt });
     await hooks?.reload();
   } catch (caught) {
+    failures += 1;
     const message = caught instanceof Error ? caught.message : "Sync failed";
     publish({
       phase: "error",
@@ -170,7 +209,16 @@ async function cycle(): Promise<void> {
       message,
       lastSyncedAt,
     });
+    if (failures < MAX_SYNC_RETRIES) scheduleRetry();
   }
+}
+
+function scheduleRetry(): void {
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    requestSync();
+  }, retryDelayMs(failures));
 }
 
 async function ensureHousehold(repository: Repository, userId: string, email: string | null): Promise<string> {
@@ -404,16 +452,36 @@ async function loadMembers(householdId: string): Promise<HouseholdMember[]> {
 }
 
 function ensureRealtime(householdId: string): void {
-  if (channelHousehold === householdId && channel) return;
-  void stopRealtime();
-  const next = getSupabase().channel(`household:${householdId}`);
-  for (const table of ["babies", "feeds", "weights", "household_members"] as const) {
+  if (channel && channelHousehold === householdId) return;
+  channelHousehold = householdId;
+  resubscribeRealtime();
+}
+
+function resubscribeRealtime(): void {
+  if (!channelHousehold) return;
+  const householdId = channelHousehold;
+  subscribeChain = subscribeChain
+    .then(() => subscribeHousehold(householdId))
+    .catch(() => undefined);
+}
+
+async function subscribeHousehold(householdId: string): Promise<void> {
+  const token = ++generation;
+  if (channel) {
+    const current = channel;
+    channel = null;
+    await getSupabase().removeChannel(current);
+  }
+  if (token !== generation) return;
+  const next = getSupabase().channel(`household:${householdId}:${token}`);
+  for (const table of REALTIME_TABLES) {
     next.on(
       "postgres_changes",
       { event: "*", schema: "public", table, filter: `household_id=eq.${householdId}` },
       () => scheduleRealtime(),
     );
   }
+  if (token !== generation) return;
   channel = next.subscribe();
   channelHousehold = householdId;
 }
@@ -427,6 +495,7 @@ function scheduleRealtime(): void {
 }
 
 async function stopRealtime(): Promise<void> {
+  generation += 1;
   channelHousehold = null;
   if (!channel) return;
   const current = channel;
@@ -460,8 +529,8 @@ function normalizeCode(code: string): string | null {
 }
 
 async function isOnline(): Promise<boolean> {
-  const state = await Network.getNetworkStateAsync();
-  if (!state.isConnected) return false;
+  const state = await NetInfo.fetch();
+  if (state.isConnected === false) return false;
   if (state.isInternetReachable === false) return false;
   return true;
 }
