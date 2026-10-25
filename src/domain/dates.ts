@@ -56,6 +56,21 @@ export function todayDateKey(now: Date = new Date()): string {
   return localDateKey(now.toISOString(), now);
 }
 
+/** Local calendar date of a `Date`, as `YYYY-MM-DD`. */
+export function dateKeyFromLocalDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/** Noon on that calendar day, so the picker does not slip across midnight. */
+export function localNoonFromDateKey(iso: string): Date {
+  const match = DATE.exec(iso);
+  if (!match) return new Date();
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0, 0);
+}
+
 /** Combine a local calendar date and `HH:mm` into an ISO instant. */
 export function localDateTimeToIso(date: string, time: string): string {
   if (!isIsoDate(date) || !isIsoTime(time)) {

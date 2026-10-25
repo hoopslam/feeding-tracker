@@ -1,5 +1,5 @@
 import { createId } from "@/data/id";
-import type { Baby } from "@/domain/types";
+import type { Baby, WeightEntry } from "@/domain/types";
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
 import { BabyForm, type BabyDraft } from "@/ui/BabyForm";
@@ -20,6 +20,21 @@ export default function OnboardingScreen() {
       deletedAt: null,
     };
     await app.persistBaby(baby);
+    if (draft.currentWeightG != null && draft.currentWeightOn) {
+      const entry: WeightEntry = {
+        id: createId(),
+        householdId: app.householdId,
+        babyId: baby.id,
+        measuredOn: draft.currentWeightOn,
+        weightG: draft.currentWeightG,
+        source: "home",
+        note: null,
+        createdAt: now,
+        updatedAt: now,
+        deletedAt: null,
+      };
+      await app.persistWeight(entry);
+    }
   };
 
   return (
@@ -28,6 +43,7 @@ export default function OnboardingScreen() {
         locale={app.locale}
         weightUnit={app.weightUnit}
         submitLabel={t("startLog")}
+        askCurrentWeight
         onSubmit={save}
       />
     </Screen>

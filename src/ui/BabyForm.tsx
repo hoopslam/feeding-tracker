@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { isIsoDate, isIsoTime, todayDateKey } from "@/domain/dates";
 import { formatWeight, formatWeightInput, parseWeightToGrams } from "@/domain/measure";
 import type { Baby, Sex, WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
-import { DateStepper, TimeStepper } from "@/ui/fields";
+import { DateField } from "@/ui/datePicker";
+import { TimeStepper } from "@/ui/fields";
 import { useColors } from "@/ui/theme";
 import { BigButton, Choice, Disclaimer, FieldLabel, Muted, TextField } from "@/ui/ui";
 
@@ -15,6 +16,8 @@ export type BabyDraft = {
   birthDate: string;
   birthTime: string | null;
   birthWeightG: number;
+  currentWeightG: number | null;
+  currentWeightOn: string | null;
 };
 
 export function BabyForm({
@@ -22,12 +25,14 @@ export function BabyForm({
   weightUnit,
   initial,
   submitLabel,
+  askCurrentWeight = false,
   onSubmit,
 }: {
   locale: Locale;
   weightUnit: WeightUnit;
   initial?: Baby | null;
   submitLabel: string;
+  askCurrentWeight?: boolean;
   onSubmit: (draft: BabyDraft) => Promise<void>;
 }) {
   const colors = useColors();
@@ -39,10 +44,16 @@ export function BabyForm({
   const [weightText, setWeightText] = useState(
     initial ? formatWeightInput(initial.birthWeightG, weightUnit) : "",
   );
+  const [currentText, setCurrentText] = useState("");
+  const [currentOn, setCurrentOn] = useState(todayDateKey());
+  useEffect(() => {
+    if (currentOn < birthDate) setCurrentOn(birthDate);
+  }, [birthDate, currentOn]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const grams = parseWeightToGrams(weightText, weightUnit);
+  const currentGrams = currentText.trim().length === 0 ? null : parseWeightToGrams(currentText, weightUnit);
 
   const submit = async () => {
     const trimmed = name.trim();
@@ -62,6 +73,16 @@ export function BabyForm({
       setError(t("invalidWeight"));
       return;
     }
+    if (askCurrentWeight && currentText.trim().length > 0) {
+      if (currentGrams == null) {
+        setError(t("invalidWeight"));
+        return;
+      }
+      if (!isIsoDate(currentOn) || currentOn > todayDateKey() || currentOn < birthDate) {
+        setError(currentOn > todayDateKey() ? t("futureDate") : t("invalidDate"));
+        return;
+      }
+    }
     setSaving(true);
     setError(null);
     try {
@@ -71,6 +92,8 @@ export function BabyForm({
         birthDate,
         birthTime: birthTime.length > 0 ? birthTime : null,
         birthWeightG: grams,
+        currentWeightG: askCurrentWeight && currentText.trim().length > 0 ? currentGrams : null,
+        currentWeightOn: askCurrentWeight && currentText.trim().length > 0 ? currentOn : null,
       });
     } finally {
       setSaving(false);
@@ -96,10 +119,11 @@ export function BabyForm({
           ]}
         />
       </View>
-      <DateStepper
+      <DateField
         label={t("birthDate")}
         value={birthDate}
         onChange={setBirthDate}
+        locale={locale}
         previousLabel={t("dayBefore")}
         nextLabel={t("dayAfter")}
       />
@@ -128,6 +152,37 @@ export function BabyForm({
         />
         {grams != null ? <Muted>{formatWeight(grams, weightUnit === "kg" ? "g" : "kg")}</Muted> : null}
       </View>
+      {askCurrentWeight ? (
+        <>
+          <View style={styles.block}>
+            <FieldLabel>
+              {t("currentWeight")} ({weightUnit})
+            </FieldLabel>
+            <TextField
+              label={t("currentWeight")}
+              value={currentText}
+              onChangeText={setCurrentText}
+              keyboard="decimal-pad"
+              placeholder={weightUnit === "kg" ? "4.10" : "4100"}
+            />
+            <Muted>{t("currentWeightHint")}</Muted>
+            {currentGrams != null ? (
+              <Muted>{formatWeight(currentGrams, weightUnit === "kg" ? "g" : "kg")}</Muted>
+            ) : null}
+          </View>
+          {currentText.trim().length > 0 ? (
+            <DateField
+              label={t("currentWeightDate")}
+              value={currentOn < birthDate ? birthDate : currentOn}
+              onChange={setCurrentOn}
+              locale={locale}
+              minimum={birthDate}
+              previousLabel={t("dayBefore")}
+              nextLabel={t("dayAfter")}
+            />
+          ) : null}
+        </>
+      ) : null}
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
       <BigButton
         label={saving ? "…" : submitLabel}
