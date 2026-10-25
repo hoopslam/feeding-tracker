@@ -4,7 +4,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 
 import type { Repository } from "@/data/repository";
 import { getRepository, setLocalWriteListener } from "@/data/sqliteRepository";
-import type { Baby, BottleContents, Feed, FeedKind, Segment, Sex, Todo, VaccineRecord, WeightEntry } from "@/domain/types";
+import type { Baby, BottleContents, Diaper, DiaperKind, Feed, FeedKind, PoopColor, Segment, Sex, Todo, VaccineRecord, WeightEntry } from "@/domain/types";
 import { getSupabase } from "@/sync/client";
 import { inviteLink } from "@/sync/config";
 import { nextCursor, planPull, pushDisposition, type Stamp, type SyncEntity } from "@/sync/merge";
@@ -47,7 +47,7 @@ const emptySnapshot = (): SyncSnapshot => ({
   members: [],
 });
 
-const REALTIME_TABLES = ["babies", "feeds", "weights", "household_members", "vaccine_records", "todos"] as const;
+const REALTIME_TABLES = ["babies", "feeds", "weights", "diapers", "household_members", "vaccine_records", "todos"] as const;
 
 let hooks: SyncHooks | null = null;
 let snapshot: SyncSnapshot = emptySnapshot();
@@ -304,6 +304,9 @@ async function enqueueHousehold(repository: Repository, householdId: string): Pr
   for (const weight of rows.weights) {
     if (weight.householdId === householdId) await repository.enqueueRow("weight", weight.id);
   }
+  for (const diaper of rows.diapers) {
+    if (diaper.householdId === householdId) await repository.enqueueRow("diaper", diaper.id);
+  }
   for (const vaccine of rows.vaccines) {
     if (vaccine.householdId === householdId) await repository.enqueueRow("vaccine", vaccine.id);
   }
@@ -322,16 +325,18 @@ async function dropForeignOutbox(repository: Repository, householdId: string): P
 
 async function pullHousehold(repository: Repository, householdId: string): Promise<void> {
   const cursor = (await repository.getSetting("syncCursor")) || EPOCH;
-  const [babies, feeds, weights, vaccines, todos] = await Promise.all([
+  const [babies, feeds, weights, diapers, vaccines, todos] = await Promise.all([
     selectChanged("babies", householdId, cursor),
     selectChanged("feeds", householdId, cursor),
     selectChanged("weights", householdId, cursor),
+    selectChanged("diapers", householdId, cursor),
     selectChanged("vaccine_records", householdId, cursor),
     selectChanged("todos", householdId, cursor),
   ]);
   const remoteBabies = (babies as RemoteBaby[]).map(toBaby);
   const remoteFeeds = (feeds as RemoteFeed[]).map(toFeed);
   const remoteWeights = (weights as RemoteWeight[]).map(toWeight);
+  const remoteDiapers = (diapers as RemoteDiaper[]).map(toDiaper);
   const remoteVaccines = (vaccines as RemoteVaccine[]).map(toVaccine);
   const remoteTodos = (todos as RemoteTodo[]).map(toTodo);
   await applyPull(repository, "baby", remoteBabies, (id) => repository.getBabyById(id), (row) =>
@@ -343,18 +348,28 @@ async function pullHousehold(repository: Repository, householdId: string): Promi
   await applyPull(repository, "weight", remoteWeights, (id) => repository.getWeightById(id), (row) =>
     repository.saveWeight(row, { enqueue: false }),
   );
+  await applyPull(repository, "diaper", remoteDiapers, (id) => repository.getDiaperById(id), (row) =>
+    repository.saveDiaper(row, { enqueue: false }),
+  );
   await applyPull(repository, "vaccine", remoteVaccines, (id) => repository.getVaccineById(id), (row) =>
     repository.saveVaccine(row, { enqueue: false }),
   );
   await applyPull(repository, "todo", remoteTodos, (id) => repository.getTodoById(id), (row) =>
     repository.saveTodo(row, { enqueue: false }),
   );
-  const stamped: Stamp[] = [...remoteBabies, ...remoteFeeds, ...remoteWeights, ...remoteVaccines, ...remoteTodos];
+  const stamped: Stamp[] = [
+    ...remoteBabies,
+    ...remoteFeeds,
+    ...remoteWeights,
+    ...remoteDiapers,
+    ...remoteVaccines,
+    ...remoteTodos,
+  ];
   await repository.setSetting("syncCursor", nextCursor(cursor, stamped));
 }
 
 async function selectChanged(
-  table: "babies" | "feeds" | "weights" | "vaccine_records" | "todos",
+  table: "babies" | "feeds" | "weights" | "diapers" | "vaccine_records" | "todos",
   householdId: string,
   cursor: string,
 ) {
@@ -392,7 +407,7 @@ async function applyPull<T extends Stamp & { householdId: string }>(
 }
 
 async function pushOutbox(repository: Repository, householdId: string, userId: string): Promise<void> {
-  const rank: Record<SyncEntity, number> = { baby: 0, feed: 1, weight: 2, vaccine: 3, todo: 4 };
+  const rank: Record<SyncEntity, number> = { baby: 0, feed: 1, weight: 2, diaper: 3, vaccine: 4, todo: 5 };
   const items = (await repository.listOutbox()).sort((left, right) => rank[left.entity] - rank[right.entity]);
   for (const item of items) {
     const row = await loadRow(repository, item.entity, item.entityId);
@@ -412,6 +427,7 @@ async function pushOutbox(repository: Repository, householdId: string, userId: s
     if (item.entity === "baby") await repository.saveBaby(stamped as Baby, { enqueue: false });
     if (item.entity === "feed") await repository.saveFeed(stamped as Feed, { enqueue: false });
     if (item.entity === "weight") await repository.saveWeight(stamped as WeightEntry, { enqueue: false });
+    if (item.entity === "diaper") await repository.saveDiaper(stamped as Diaper, { enqueue: false });
     if (item.entity === "vaccine") await repository.saveVaccine(stamped as VaccineRecord, { enqueue: false });
     if (item.entity === "todo") await repository.saveTodo(stamped as Todo, { enqueue: false });
     await repository.removeOutbox(item.entity, item.entityId);
@@ -420,12 +436,13 @@ async function pushOutbox(repository: Repository, householdId: string, userId: s
 
 async function pushRow(
   entity: SyncEntity,
-  row: Baby | Feed | WeightEntry | VaccineRecord | Todo,
+  row: Baby | Feed | WeightEntry | Diaper | VaccineRecord | Todo,
   userId: string,
 ): Promise<{ updated_at: string; created_by: string }> {
   if (entity === "baby") return writeRow("babies", row as Baby, babyInsert(row as Baby, userId), babyUpdate(row as Baby));
   if (entity === "feed") return writeRow("feeds", row as Feed, feedInsert(row as Feed, userId), feedUpdate(row as Feed));
   if (entity === "weight") return writeRow("weights", row as WeightEntry, weightInsert(row as WeightEntry, userId), weightUpdate(row as WeightEntry));
+  if (entity === "diaper") return writeRow("diapers", row as Diaper, diaperInsert(row as Diaper, userId), diaperUpdate(row as Diaper));
   if (entity === "vaccine") {
     return writeRow("vaccine_records", row as VaccineRecord, vaccineInsert(row as VaccineRecord, userId), vaccineUpdate(row as VaccineRecord));
   }
@@ -433,7 +450,7 @@ async function pushRow(
 }
 
 async function writeRow(
-  table: "babies" | "feeds" | "weights" | "vaccine_records" | "todos",
+  table: "babies" | "feeds" | "weights" | "diapers" | "vaccine_records" | "todos",
   row: { id: string; createdBy?: string | null },
   insertRow: Record<string, unknown>,
   updateRow: Record<string, unknown>,
@@ -533,10 +550,11 @@ async function loadRow(
   repository: Repository,
   entity: SyncEntity,
   id: string,
-): Promise<(Baby | Feed | WeightEntry | VaccineRecord | Todo) | null> {
+): Promise<(Baby | Feed | WeightEntry | Diaper | VaccineRecord | Todo) | null> {
   if (entity === "baby") return repository.getBabyById(id);
   if (entity === "feed") return repository.getFeedById(id);
   if (entity === "weight") return repository.getWeightById(id);
+  if (entity === "diaper") return repository.getDiaperById(id);
   if (entity === "vaccine") return repository.getVaccineById(id);
   return repository.getTodoById(id);
 }
@@ -715,6 +733,58 @@ function toTodo(row: RemoteTodo): Todo {
     createdAt: asIso(row.created_at),
     updatedAt: asIso(row.updated_at),
     deletedAt: asIsoOrNull(row.deleted_at),
+  };
+}
+
+type RemoteDiaper = {
+  id: string;
+  household_id: string;
+  baby_id: string;
+  kind: DiaperKind;
+  at: string;
+  poop_color: PoopColor | null;
+  note: string | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+function toDiaper(row: RemoteDiaper): Diaper {
+  const pee = row.kind === "pee";
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    babyId: row.baby_id,
+    kind: row.kind,
+    at: asIso(row.at),
+    poopColor: pee ? null : row.poop_color,
+    note: row.note,
+    createdBy: row.created_by,
+    createdAt: asIso(row.created_at),
+    updatedAt: asIso(row.updated_at),
+    deletedAt: asIsoOrNull(row.deleted_at),
+  };
+}
+
+function diaperUpdate(row: Diaper): Record<string, unknown> {
+  return {
+    kind: row.kind,
+    at: row.at,
+    poop_color: row.kind === "pee" ? null : row.poopColor,
+    note: row.note,
+    deleted_at: row.deletedAt,
+  };
+}
+
+function diaperInsert(row: Diaper, userId: string): Record<string, unknown> {
+  return {
+    id: row.id,
+    household_id: row.householdId,
+    baby_id: row.babyId,
+    created_by: userId,
+    created_at: row.createdAt,
+    ...diaperUpdate(row),
   };
 }
 

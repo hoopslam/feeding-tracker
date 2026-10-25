@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { calendarDaysBetween, todayDateKey } from "@/domain/dates";
+import { dailyDiapers } from "@/domain/diapers";
 import {
   daysToRegainBirthWeight,
   latestWeighIn,
@@ -16,6 +17,7 @@ import { velocityReference, weightForAgeLms } from "@/domain/who";
 import { translate } from "@/i18n";
 import { formatDay, formatSignedPercent, percentileCopy, velocityCopy } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
+import { PoopChart, WetDiaperChart } from "@/ui/DiaperCharts";
 import { GainChart, VolumeChart } from "@/ui/TrendCharts";
 import { WeightChart } from "@/ui/WeightChart";
 import { useColors } from "@/ui/theme";
@@ -41,6 +43,12 @@ export default function GrowthScreen() {
     today,
     window: volumeWindow,
     nowMs: now,
+  });
+  const diaperDays = dailyDiapers({
+    diapers: app.diapers,
+    birthDate: baby.birthDate,
+    today,
+    days: 30,
   });
   const monthGains = monthlyWeightGain({
     birthDate: baby.birthDate,
@@ -97,6 +105,24 @@ export default function GrowthScreen() {
             window={volumeWindow}
             onWindow={setVolumeWindow}
           />
+        </Card>
+
+        <Card>
+          <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("wetChartTitle")}</Text>
+          <WetDiaperChart days={diaperDays} locale={app.locale} />
+          <Pressable accessibilityRole="button" onPress={() => router.push("/sources")}>
+            <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("contextSources")}</Text>
+          </Pressable>
+          <Disclaimer text={t("disclaimerShort")} />
+        </Card>
+
+        <Card>
+          <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("poopChartTitle")}</Text>
+          <PoopChart days={diaperDays} locale={app.locale} />
+          <Pressable accessibilityRole="button" onPress={() => router.push("/sources")}>
+            <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("contextSources")}</Text>
+          </Pressable>
+          <Disclaimer text={t("disclaimerShort")} />
         </Card>
 
         <Card>

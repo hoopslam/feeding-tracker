@@ -73,7 +73,8 @@ export const SOURCES: readonly Source[] = [
     id: "cdc-breast",
     title: "CDC: Newborn breastfeeding basics",
     url: "https://www.cdc.gov/infant-toddler-nutrition/breastfeeding/newborn-basics.html",
-    detail: "8–12 breastfeeds in 24 hours is the figure used for the early months.",
+    detail:
+      "8–12 breastfeeds in 24 hours is the figure used for the early months. The same page describes several wet diapers a day as a sign of intake.",
   },
   {
     id: "cdc-formula",
@@ -93,7 +94,8 @@ export const SOURCES: readonly Source[] = [
     id: "aap-enough",
     title: "AAP HealthyChildren: Is your breastfed baby getting enough milk?",
     url: "https://www.healthychildren.org/English/ages-stages/baby/breastfeeding/Pages/How-to-Tell-if-Baby-is-Getting-Enough-Milk.aspx",
-    detail: "8–12 feeds in 24 hours, and weight loss of more than about 8–10% in the first days.",
+    detail:
+      "8–12 feeds in 24 hours, weight loss of more than about 8–10% in the first days, and 6 or more wet diapers a day by 5 to 7 days of age. The wet-diaper chart uses that 6+ figure from day 5.",
   },
   {
     id: "aap-2m",
@@ -106,5 +108,12 @@ export const SOURCES: readonly Source[] = [
     title: "AAP Bright Futures: 4-month visit, information for parents",
     url: "https://www.aap.org/en/practice-management/bright-futures/bright-futures-family-centered-care/well-child-visits-parent-and-patient-education/bright-futures-information-for-parents-4-month-visit/",
     detail: "Formula: about 30 to 32 oz a day, shown here as 900–960 ml. Feed on demand.",
+  },
+  {
+    id: "aap-poop",
+    title: "AAP HealthyChildren: The many colors of poop",
+    url: "https://www.healthychildren.org/English/ages-stages/baby/pages/The-Many-Colors-of-Poop.aspx",
+    detail:
+      "Red, black, and white are colors to mention to a pediatrician. The first black stools, meconium, are expected. Yellow, green, and brown are described as usual. How often a baby poops varies, and a breastfed baby past about 6 weeks may go several days without one. The poop chart has no typical band for that reason.",
   },
 ];
