@@ -1,6 +1,8 @@
 # Baby Log
 
-A phone log for one baby’s feeds and weights. It is a prototype for Expo Go or a development build, not a store release.
+A phone log for one baby’s feeds, diapers, weights, and care. It is a prototype for Expo Go or a development build, for personal sideload rather than a store release.
+
+The handoff for agents and engineers is [docs/PRODUCT.md](docs/PRODUCT.md). Working rules are in [AGENTS.md](AGENTS.md). Update `docs/PRODUCT.md` in the same pull request as any feature or product decision.
 
 English is the default language. Korean is in Settings. A language already saved on the phone is kept.
 

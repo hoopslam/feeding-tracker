@@ -1,0 +1,16 @@
+# Agent notes
+
+Read [docs/PRODUCT.md](docs/PRODUCT.md) before changing Baby Log. That file is the handoff: who it is for, what shipped, why decisions were made, and how sync and releases work.
+
+## Working rules
+
+- Update `docs/PRODUCT.md` in the same pull request as any feature or product decision.
+- Keep the Android package `com.hoopslam.feedingtracker` and the URL scheme `feedinglog`.
+- Keep `signing/debug.keystore`. Do not commit `android/` or `ios/`. After `expo prebuild`, restore the `package.json` scripts if prebuild rewrites them.
+- SQLite on the phone is the screen source of truth. Sync is optional, and signed-out use keeps working.
+- Word ranges descriptively. Keep the not-medical-advice disclaimer. Leave “too much” and “not enough” out of the copy.
+- English is the default UI language. Korean strings live in `src/i18n/index.ts` and stay key-aligned with the Korean source object.
+- The Supabase URL, publishable key, and Google web client ID are public. Do not put a service-role key or the Android OAuth client into the repo.
+- Do not apply SQL to the live Seoul project. Add a migration under `supabase/migrations/` and leave applying it to David.
+- Do not use the Android emulator as the test gate. David installs release APKs on his phone.
+- Release APKs are arm64-v8a, embed the JavaScript bundle, use the stable debug key, and ship as GitHub prereleases.
