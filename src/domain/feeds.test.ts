@@ -5,6 +5,7 @@ import {
   buildPastBreastFeed,
   feedsOnDate,
   nudgeOpenSegment,
+  setOpenSegmentStart,
   pauseFeed,
   resumeFeed,
   sideTotalsMs,
@@ -49,6 +50,18 @@ describe("breastfeed timer", () => {
     const nudged = nudgeOpenSegment(feed, -2, "2026-10-25T03:04:00.000Z");
     expect(nudged.startedAt).toBe("2026-10-25T02:58:00.000Z");
     expect(breastElapsedMs(nudged, Date.parse("2026-10-25T03:04:00.000Z"))).toBe(6 * 60_000);
+  });
+
+  it("sets the open start from a picked time and refuses an impossible one", () => {
+    let feed = startBreastFeed({ ...ids, side: "left", nowIso: "2026-10-25T03:00:00.000Z" });
+    feed = switchSide(feed, "2026-10-25T03:10:00.000Z");
+    const moved = setOpenSegmentStart(feed, "2026-10-25T03:12:00.000Z", "2026-10-25T03:20:00.000Z");
+    expect(moved.startedAt).toBe("2026-10-25T03:00:00.000Z");
+    expect(moved.segments[1]?.startedAt).toBe("2026-10-25T03:12:00.000Z");
+    const future = setOpenSegmentStart(feed, "2026-10-25T03:30:00.000Z", "2026-10-25T03:20:00.000Z");
+    expect(future).toBe(feed);
+    const overlap = setOpenSegmentStart(feed, "2026-10-25T03:05:00.000Z", "2026-10-25T03:20:00.000Z");
+    expect(overlap).toBe(feed);
   });
 
   it("ends a paused feed at the pause time", () => {

@@ -2,7 +2,6 @@ export type Sex = "male" | "female";
 export type Side = "left" | "right";
 export type FeedKind = "breast" | "bottle";
 export type BottleContents = "breast_milk" | "formula";
-export type WeightSource = "home" | "clinic";
 export type WeightUnit = "g" | "kg";
 
 /** One latch within a breastfeed. An open segment has `endedAt === null`. */
@@ -17,9 +16,12 @@ export type Baby = {
   householdId: string;
   name: string;
   sex: Sex;
-  /** Calendar date `YYYY-MM-DD`. */
+  /** Calendar date `YYYY-MM-DD`. Age and the growth curve use this date, not a clock time. */
   birthDate: string;
-  /** Local `HH:mm`, or null when the parents did not enter a time. */
+  /**
+   * Local `HH:mm` from older builds, or null.
+   * The field is no longer edited. Saves keep whatever is already stored.
+   */
   birthTime: string | null;
   birthWeightG: number;
   createdAt: string;
@@ -50,7 +52,6 @@ export type WeightEntry = {
   babyId: string;
   measuredOn: string;
   weightG: number;
-  source: WeightSource;
   note: string | null;
   createdAt: string;
   updatedAt: string;

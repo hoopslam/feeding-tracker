@@ -19,7 +19,6 @@ export default function EditBabyScreen() {
       name: draft.name,
       sex: draft.sex,
       birthDate: draft.birthDate,
-      birthTime: draft.birthTime,
       birthWeightG: draft.birthWeightG,
       updatedAt: new Date().toISOString(),
     };

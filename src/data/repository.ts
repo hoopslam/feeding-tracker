@@ -19,4 +19,6 @@ export interface Repository {
   listWeights(babyId: string): Promise<WeightEntry[]>;
   saveWeight(weight: WeightEntry): Promise<void>;
   softDeleteWeight(id: string, atIso: string): Promise<void>;
+  /** Every baby, feed, and weight row, including soft-deleted ones. */
+  exportRows(): Promise<{ babies: Baby[]; feeds: Feed[]; weights: WeightEntry[] }>;
 }

@@ -30,6 +30,12 @@ type AppData = {
   setWeightUnit: (unit: WeightUnit) => Promise<void>;
   getSetting: (key: string) => Promise<string | null>;
   setSetting: (key: string, value: string) => Promise<void>;
+  exportData: () => Promise<{
+    exportedAt: string;
+    babies: Baby[];
+    feeds: Feed[];
+    weights: WeightEntry[];
+  }>;
 };
 
 const AppContext = createContext<AppData | null>(null);
@@ -148,6 +154,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     await repository.setSetting(key, value);
   }, []);
 
+  const exportData = useCallback(async () => {
+    const repository = await getRepository();
+    const rows = await repository.exportRows();
+    return { exportedAt: new Date().toISOString(), ...rows };
+  }, []);
+
   const value = useMemo<AppData>(
     () => ({
       ready,
@@ -167,6 +179,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setWeightUnit,
       getSetting,
       setSetting,
+      exportData,
     }),
     [
       ready,
@@ -186,6 +199,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setWeightUnit,
       getSetting,
       setSetting,
+      exportData,
     ],
   );
 

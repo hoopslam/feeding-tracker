@@ -177,9 +177,7 @@ export default function GrowthScreen() {
             style={[styles.weightRow, { borderColor: colors.line }]}
           >
             <Text style={{ color: colors.ink, fontWeight: "700" }}>{formatDay(weight.measuredOn, app.locale)}</Text>
-            <Text style={{ color: colors.muted }}>
-              {formatWeight(weight.weightG, app.weightUnit)} · {weight.source === "clinic" ? t("clinic") : t("homeScale")}
-            </Text>
+            <Text style={{ color: colors.muted }}>{formatWeight(weight.weightG, app.weightUnit)}</Text>
           </Pressable>
         ))}
         <Pressable accessibilityRole="button" onPress={() => router.push("/sources")}>

@@ -11,7 +11,6 @@ import type {
   Sex,
   Side,
   WeightEntry,
-  WeightSource,
 } from "@/domain/types";
 
 const SCHEMA = `
@@ -58,7 +57,6 @@ create table if not exists weights (
   baby_id text not null,
   measured_on text not null,
   weight_g integer not null,
-  source text not null,
   note text,
   created_at text not null,
   updated_at text not null,
@@ -104,7 +102,6 @@ type WeightRow = {
   baby_id: string;
   measured_on: string;
   weight_g: number;
-  source: WeightSource;
   note: string | null;
   created_at: string;
   updated_at: string;
@@ -172,7 +169,6 @@ function toWeight(row: WeightRow): WeightEntry {
     babyId: row.baby_id,
     measuredOn: row.measured_on,
     weightG: row.weight_g,
-    source: row.source,
     note: row.note,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -303,12 +299,11 @@ class SqliteRepository implements Repository {
   async saveWeight(weight: WeightEntry): Promise<void> {
     await this.db.runAsync(
       `insert into weights (
-        id, household_id, baby_id, measured_on, weight_g, source, note, created_at, updated_at, deleted_at
-      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        id, household_id, baby_id, measured_on, weight_g, note, created_at, updated_at, deleted_at
+      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?)
       on conflict(id) do update set
         measured_on = excluded.measured_on,
         weight_g = excluded.weight_g,
-        source = excluded.source,
         note = excluded.note,
         updated_at = excluded.updated_at,
         deleted_at = excluded.deleted_at`,
@@ -317,12 +312,24 @@ class SqliteRepository implements Repository {
       weight.babyId,
       weight.measuredOn,
       weight.weightG,
-      weight.source,
       weight.note,
       weight.createdAt,
       weight.updatedAt,
       weight.deletedAt,
     );
+  }
+
+  async exportRows(): Promise<{ babies: Baby[]; feeds: Feed[]; weights: WeightEntry[] }> {
+    const babies = await this.db.getAllAsync<BabyRow>("select * from babies order by created_at asc");
+    const feeds = await this.db.getAllAsync<FeedRow>("select * from feeds order by started_at asc");
+    const weights = await this.db.getAllAsync<WeightRow>(
+      "select * from weights order by measured_on asc",
+    );
+    return {
+      babies: babies.map(toBaby),
+      feeds: feeds.map(toFeed),
+      weights: weights.map(toWeight),
+    };
   }
 
   async softDeleteWeight(id: string, atIso: string): Promise<void> {
@@ -353,7 +360,41 @@ async function openRepository(): Promise<Repository> {
     // The web WASM build may not support WAL. The default journal still persists.
   }
   await db.execAsync(SCHEMA);
+  await dropWeightSourceColumn(db);
   return new SqliteRepository(db);
+}
+
+/**
+ * Older builds stored home vs clinic on each weigh-in.
+ * Rebuild the table without that column and copy every existing row across.
+ */
+async function dropWeightSourceColumn(db: SQLite.SQLiteDatabase): Promise<void> {
+  const columns = await db.getAllAsync<{ name: string }>("pragma table_info(weights)");
+  if (!columns.some((column) => column.name === "source")) return;
+  await db.withTransactionAsync(async () => {
+    await db.execAsync(`
+      create table weights_next (
+        id text primary key not null,
+        household_id text not null,
+        baby_id text not null,
+        measured_on text not null,
+        weight_g integer not null,
+        note text,
+        created_at text not null,
+        updated_at text not null,
+        deleted_at text
+      );
+      insert into weights_next (
+        id, household_id, baby_id, measured_on, weight_g, note, created_at, updated_at, deleted_at
+      )
+      select id, household_id, baby_id, measured_on, weight_g, note, created_at, updated_at, deleted_at
+      from weights;
+      drop table weights;
+      alter table weights_next rename to weights;
+      create index if not exists weights_baby_day on weights (baby_id, measured_on);
+      create index if not exists weights_household_updated on weights (household_id, updated_at);
+    `);
+  });
 }
 
 export function isSide(value: string): value is Side {
