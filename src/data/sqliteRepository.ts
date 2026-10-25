@@ -367,7 +367,7 @@ class SqliteRepository implements Repository {
     if (options?.enqueue !== false) await this.enqueue("weight", weight.id);
   }
 
-  async exportRows(): Promise<{ babies: Baby[]; feeds: Feed[]; weights: WeightEntry[] }> {
+  async listAllRows(): Promise<{ babies: Baby[]; feeds: Feed[]; weights: WeightEntry[] }> {
     const babies = await this.db.getAllAsync<BabyRow>("select * from babies order by created_at asc");
     const feeds = await this.db.getAllAsync<FeedRow>("select * from feeds order by started_at asc");
     const weights = await this.db.getAllAsync<WeightRow>(

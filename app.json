@@ -59,7 +59,6 @@
       ],
       "./plugins/withReleaseDebugSigning",
       "@react-native-community/datetimepicker",
-      "expo-sharing",
       "expo-secure-store"
     ],
     "experiments": {
