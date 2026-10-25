@@ -31,6 +31,17 @@ npx expo start --web
 
 `expo-sqlite` on web needs the cross-origin headers in `metro.config.js`. A phone build does not.
 
+## Android sideload
+
+The Android package is `com.hoopslam.feedingtracker`. A release APK does not need Metro or an Expo account. It embeds the JavaScript bundle and is signed with the Android debug keystore so it can be installed on a personal phone. The native project is generated, not committed:
+
+```bash
+npx expo prebuild --platform android
+cd android && ./gradlew assembleRelease
+```
+
+`expo-build-properties` limits the APK to `arm64-v8a`. `plugins/withReleaseDebugSigning.js` points the release build type at the debug keystore. The APK is `android/app/build/outputs/apk/release/app-release.apk`. Install it on an arm64 phone. It runs offline after that.
+
 ## What you can do
 
 - Save a baby: name, sex, birth date, optional birth time, birth weight.
