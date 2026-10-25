@@ -24,8 +24,8 @@ export default function SettingsScreen() {
             value={app.locale}
             onChange={(value) => void app.setLocale(value as Locale)}
             options={[
-              { value: "ko", label: t("korean") },
               { value: "en", label: t("english") },
+              { value: "ko", label: t("korean") },
             ]}
           />
         </View>
