@@ -19,6 +19,7 @@ import {
 } from "@/domain/feeds";
 import { feedContext } from "@/domain/ranges";
 import { latestWeighIn } from "@/domain/growth";
+import { dailyFeedVolume, monthlyWeightGain } from "@/domain/trends";
 import { formatWeight } from "@/domain/measure";
 import type { Side } from "@/domain/types";
 import { translate } from "@/i18n";
@@ -27,6 +28,7 @@ import { useApp } from "@/state/AppState";
 import { useColors } from "@/ui/theme";
 import { BigButton, Card, Disclaimer, Muted, Screen } from "@/ui/ui";
 import { useNow } from "@/ui/useNow";
+import { GainChart, VolumeChart } from "@/ui/TrendCharts";
 import { WeightChart } from "@/ui/WeightChart";
 
 export default function HomeScreen() {
@@ -49,6 +51,22 @@ export default function HomeScreen() {
   const latest = latestWeighIn(app.weights);
   const weightG = latest?.weightG ?? baby.birthWeightG;
   const context = feedContext(ageDays, weightG);
+  const volumeDays = dailyFeedVolume({
+    feeds: app.feeds,
+    birthDate: baby.birthDate,
+    birthWeightG: baby.birthWeightG,
+    weights: app.weights,
+    today,
+    window: "14",
+    nowMs: now,
+  });
+  const monthGains = monthlyWeightGain({
+    birthDate: baby.birthDate,
+    birthWeightG: baby.birthWeightG,
+    sex: baby.sex,
+    weights: app.weights,
+    today,
+  });
   const bottles = todayFeeds.filter((feed) => feed.kind === "bottle" && feed.bottleMl);
   const bottleAverage =
     bottles.length > 0
@@ -211,6 +229,22 @@ export default function HomeScreen() {
               weights={app.weights}
               height={168}
             />
+            <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("chartOpen")}</Text>
+          </Card>
+        </Pressable>
+
+        <Pressable accessibilityRole="button" onPress={() => router.navigate("/growth")}>
+          <Card>
+            <Text style={[styles.section, { color: colors.ink }]}>{t("volumeTitle")}</Text>
+            <VolumeChart days={volumeDays} locale={app.locale} compact />
+            <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("chartOpen")}</Text>
+          </Card>
+        </Pressable>
+
+        <Pressable accessibilityRole="button" onPress={() => router.navigate("/growth")}>
+          <Card>
+            <Text style={[styles.section, { color: colors.ink }]}>{t("gainChartTitle")}</Text>
+            <GainChart months={monthGains} locale={app.locale} compact />
             <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("chartOpen")}</Text>
           </Card>
         </Pressable>
