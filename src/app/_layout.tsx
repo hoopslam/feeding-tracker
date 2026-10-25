@@ -4,8 +4,6 @@ import { usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as Linking from "expo-linking";
 import * as SplashScreen from "expo-splash-screen";
-import { useColorScheme } from "react-native";
-
 import { AppStateProvider, useApp } from "@/state/AppState";
 import { authCallbackFromUrl } from "@/sync/authCallback";
 import { inviteCodeFromUrl } from "@/sync/config";
@@ -27,7 +25,6 @@ function RootNavigator() {
   const { ready, error, baby, rememberInvite, completeAuthLink } = useApp();
   const pathname = usePathname();
   const router = useRouter();
-  const scheme = useColorScheme();
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
 
@@ -74,7 +71,7 @@ function RootNavigator() {
 
   return (
     <>
-      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="onboarding" />
