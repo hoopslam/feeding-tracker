@@ -1,2 +1,71 @@
-# feeding-tracker
-Baby feeding tracker: one-tap feed logging, two-parent sync, growth context (React Native + Expo + Supabase)
+# 수유기록
+
+A phone log for one baby’s feeds and weights. It is a prototype for Expo Go or a development build, not a store release.
+
+Korean is the default language. English is in Settings.
+
+## Run it
+
+1. Install Node.js 22 or newer.
+2. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+3. Start the dev server:
+
+   ```bash
+   npx expo start
+   ```
+
+4. Install Expo Go for SDK 58 on the phone, sign in to the same Expo account in the terminal (`npx expo login`) and in Expo Go, then scan the QR code. The phone and the computer need to be on the same network.
+
+SDK 58 shipped in October 2026. If the App Store or Play Store copy of Expo Go is still on SDK 57, it will refuse this project. Update Expo Go, or make a development build with `npx expo run:ios` / `npx expo run:android` (a local native toolchain) or EAS.
+
+The web build is useful for a quick look, including the chart:
+
+```bash
+npx expo start --web
+```
+
+`expo-sqlite` on web needs the cross-origin headers in `metro.config.js`. A phone build does not.
+
+## What you can do
+
+- Save a baby: name, sex, birth date, optional birth time, birth weight.
+- Start a left or right feed. The timer stores the start time, so leaving the app or killing it does not lose the elapsed time. Switch sides, pause, or move the start by a minute, then stop and save.
+- Log a bottle in ml, breast milk or formula, and edit or delete any entry. Add a past feed by hand.
+- Home shows time since the last feed, the side it ended on, today’s count and bottle ml, a running timer, and published ranges for this age and weight.
+- History groups feeds by day: count, bottle ml, minutes per side, average gap between starts.
+- Weights sit on WHO weight-for-age curves (3rd, 15th, 50th, 85th, 97th). The growth screen also shows percent change from birth weight, days to get back to birth weight, and g/day when two weigh-ins are at least 5 days apart.
+
+The ranges are descriptions from the cited pages. The app does not say a number is too much or not enough.
+
+## Checks
+
+```bash
+npm test
+npm run typecheck
+```
+
+`npm test` covers the LMS z-score math (against WHO table rows at days 0, 30, 60, and 365), percent change from birth weight, days to regain birth weight, and daily gain.
+
+## Data
+
+Feeds, weights, the baby, and settings are in a SQLite file on the phone (`feeding-tracker.db`) through `src/data/repository.ts`. Screens talk to that interface. The next step can sync those rows without rewriting the screens.
+
+`supabase/` holds the SQL for that next step: households, members, invites, babies, feeds, weights, membership-based row level security, soft deletes, and `updated_at` for last-write-wins. Nothing in the app calls Supabase. There is no project and no key.
+
+## Reference data
+
+WHO weight-for-age LMS rows for days 0–730, and the velocity tables, are in `src/data/who/`. The percentile math is in `src/domain/lms.ts`. It is not WHO Anthro software. The WHO files are CC BY-NC-SA 3.0 IGO; the rest of this repository is MIT. See `src/data/who/NOTICE.md` and the in-app Sources screen.
+
+Feeding amounts are transcribed from CDC and AAP pages. The Sources screen lists each URL.
+
+## Deferred
+
+- Supabase client, Kakao and Google sign-in, invites, and two-phone live sync
+- Store listing, Sign in with Apple, and account deletion
+- Home screen widgets and a Live Activity for the timer
+- Length, head circumference, and anything beyond weight-for-age

@@ -1,0 +1,66 @@
+import { useEffect } from "react";
+import { Stack } from "expo-router/stack";
+import { usePathname, useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import * as SplashScreen from "expo-splash-screen";
+import { useColorScheme } from "react-native";
+
+import { AppStateProvider, useApp } from "@/state/AppState";
+import { Screen, Title, Muted } from "@/ui/ui";
+
+import "../global.css";
+
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  return (
+    <AppStateProvider>
+      <RootNavigator />
+    </AppStateProvider>
+  );
+}
+
+function RootNavigator() {
+  const { ready, error, baby } = useApp();
+  const pathname = usePathname();
+  const router = useRouter();
+  const scheme = useColorScheme();
+
+  useEffect(() => {
+    if (ready) void SplashScreen.hideAsync();
+  }, [ready]);
+
+  useEffect(() => {
+    if (!ready || error) return;
+    if (!baby && pathname !== "/onboarding") router.replace("/onboarding");
+    if (baby && pathname === "/onboarding") router.replace("/");
+  }, [ready, error, baby, pathname, router]);
+
+  if (!ready) return null;
+  if (error) {
+    return (
+      <Screen>
+        <Title>Could not open the log</Title>
+        <Muted>{error}</Muted>
+      </Screen>
+    );
+  }
+
+  return (
+    <>
+      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="onboarding" />
+        <Stack.Screen name="baby" />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="sources" />
+        <Stack.Screen name="bottle" options={{ presentation: "modal" }} />
+        <Stack.Screen name="feed/new" />
+        <Stack.Screen name="feed/[id]" />
+        <Stack.Screen name="weight/new" />
+        <Stack.Screen name="weight/[id]" />
+      </Stack>
+    </>
+  );
+}
