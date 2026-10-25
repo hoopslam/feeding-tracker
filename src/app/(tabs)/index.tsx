@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { calendarDaysBetween, todayDateKey } from "@/domain/dates";
@@ -26,6 +27,7 @@ import { translate } from "@/i18n";
 import { formatAge, formatClock, formatDay, formatMinutes, formatSince, formatTimer } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { useColors } from "@/ui/theme";
+import { SyncStatusLine } from "@/ui/SyncStatus";
 import { BigButton, Card, Disclaimer, Muted, Screen } from "@/ui/ui";
 import { useNow } from "@/ui/useNow";
 import { GainChart, VolumeChart } from "@/ui/TrendCharts";
@@ -35,6 +37,7 @@ export default function HomeScreen() {
   const app = useApp();
   const router = useRouter();
   const colors = useColors();
+  const [refreshing, setRefreshing] = useState(false);
   const baby = app.baby;
   const now = useNow(true);
   const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
@@ -171,12 +174,27 @@ export default function HomeScreen() {
 
   return (
     <Screen>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            tintColor={colors.accent}
+            colors={[colors.accent]}
+            onRefresh={() => {
+              setRefreshing(true);
+              void app.syncNow().finally(() => setRefreshing(false));
+            }}
+          />
+        }
+      >
         {actions}
         <View style={styles.header}>
           <View style={styles.grow}>
             <Text style={[styles.name, { color: colors.ink }]}>{baby.name}</Text>
             <Muted>{formatAge(ageDays, app.locale)}</Muted>
+            <SyncStatusLine />
           </View>
           <Pressable accessibilityRole="button" onPress={() => router.push("/settings")} style={styles.link}>
             <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("settings")}</Text>

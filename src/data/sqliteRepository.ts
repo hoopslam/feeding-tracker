@@ -424,7 +424,15 @@ class SqliteRepository implements Repository {
       entity,
       entityId,
     );
+    onLocalWrite?.();
   }
+}
+
+let onLocalWrite: (() => void) | null = null;
+
+/** The sync engine flushes the outbox as soon as a local row is queued. */
+export function setLocalWriteListener(listener: (() => void) | null): void {
+  onLocalWrite = listener;
 }
 
 let opening: Promise<Repository> | null = null;

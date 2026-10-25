@@ -4,6 +4,7 @@ import { Share, StyleSheet, Text, View } from "react-native";
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
 import { useColors } from "@/ui/theme";
+import { SyncStatusLine } from "@/ui/SyncStatus";
 import { BigButton, FieldLabel, Muted, TextField } from "@/ui/ui";
 
 export function AccountPanel() {
@@ -36,23 +37,11 @@ export function AccountPanel() {
     }
   };
 
-  const status = (() => {
-    if (account.phase === "signed-out") return t("syncSignedOut");
-    if (account.phase === "offline") return t("syncOffline");
-    if (account.phase === "syncing") return t("syncSyncing");
-    if (account.phase === "error") return t("syncError", { message: account.message ?? "" });
-    if (account.lastSyncedAt) {
-      const time = new Date(account.lastSyncedAt).toLocaleString(app.locale === "ko" ? "ko-KR" : "en-US");
-      return t("syncIdle", { time });
-    }
-    return t("syncNever");
-  })();
-
   return (
     <View style={styles.block}>
       <FieldLabel>{t("accountTitle")}</FieldLabel>
       <Muted>{signedIn ? t("signedInAs", { email: account.email ?? "" }) : t("accountHint")}</Muted>
-      <Muted>{status}</Muted>
+      <SyncStatusLine />
       {account.members.length > 0 ? (
         <View style={styles.block}>
           <FieldLabel>{t("membersTitle")}</FieldLabel>
@@ -81,12 +70,6 @@ export function AccountPanel() {
             }
           />
           {notice ? <Muted>{notice}</Muted> : null}
-          <BigButton
-            label={t("syncNow")}
-            background={colors.card}
-            color={colors.ink}
-            onPress={() => void run(() => app.syncNow(), t("syncError", { message: "" }))}
-          />
           <BigButton
             label={t("signOut")}
             background={colors.card}
