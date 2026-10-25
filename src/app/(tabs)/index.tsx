@@ -27,6 +27,7 @@ import { useApp } from "@/state/AppState";
 import { useColors } from "@/ui/theme";
 import { BigButton, Card, Disclaimer, Muted, Screen } from "@/ui/ui";
 import { useNow } from "@/ui/useNow";
+import { WeightChart } from "@/ui/WeightChart";
 
 export default function HomeScreen() {
   const app = useApp();
@@ -84,77 +85,76 @@ export default function HomeScreen() {
           ? t("endedRight")
           : t("endedLeft");
 
-  return (
-    <Screen
-      footer={
-        active ? (
-          <View style={styles.dock}>
-            <Pressable accessibilityRole="button" onPress={() => router.push(`/feed/${active.id}`)}>
-              <Text style={[styles.timer, { color: colors.ink }]}>
-                {formatTimer(breastElapsedMs(active, now))}
-              </Text>
-              <Muted>{isPaused(active) ? t("paused") : t("inProgress")}</Muted>
-            </Pressable>
-            {isPaused(active) ? (
-              <BigButton
-                label={t("resume")}
-                background={colors.accent}
-                color={colors.onAccent}
-                onPress={() =>
-                  void app.persistFeed(resumeFeed(active, endingSide(active) ?? "left", new Date().toISOString()))
-                }
-              />
-            ) : (
-              <View style={styles.row}>
-                <View style={styles.grow}>
-                  <BigButton
-                    label={t("switchSide")}
-                    background={endingSide(active) === "left" ? colors.right : colors.left}
-                    color={colors.onAccent}
-                    onPress={() => void app.persistFeed(switchSide(active, new Date().toISOString()))}
-                  />
-                </View>
-                <View style={styles.grow}>
-                  <BigButton
-                    label={t("pause")}
-                    background={colors.card}
-                    color={colors.ink}
-                    onPress={() => void app.persistFeed(pauseFeed(active, new Date().toISOString()))}
-                  />
-                </View>
-              </View>
-            )}
+  const actions = active ? (
+    <View style={styles.dock}>
+      <Pressable accessibilityRole="button" onPress={() => router.push(`/feed/${active.id}`)}>
+        <Text style={[styles.timer, { color: colors.ink }]}>
+          {formatTimer(breastElapsedMs(active, now))}
+        </Text>
+        <Muted>{isPaused(active) ? t("paused") : t("inProgress")}</Muted>
+      </Pressable>
+      {isPaused(active) ? (
+        <BigButton
+          label={t("resume")}
+          background={colors.accent}
+          color={colors.onAccent}
+          onPress={() =>
+            void app.persistFeed(resumeFeed(active, endingSide(active) ?? "left", new Date().toISOString()))
+          }
+        />
+      ) : (
+        <View style={styles.row}>
+          <View style={styles.grow}>
             <BigButton
-              label={t("stopSave")}
-              background={colors.ink}
-              color={colors.bg}
-              onPress={() => void app.persistFeed(stopFeed(active, new Date().toISOString()))}
-            />
-          </View>
-        ) : (
-          <View style={styles.dock}>
-            <View style={styles.row}>
-              <View style={styles.grow}>
-                <BigButton label={t("left")} background={colors.left} color={colors.onAccent} onPress={() => void start("left")} />
-              </View>
-              <View style={styles.grow}>
-                <BigButton label={t("right")} background={colors.right} color={colors.onAccent} onPress={() => void start("right")} />
-              </View>
-            </View>
-            <BigButton
-              label={t("bottle")}
-              background={colors.bottle}
+              label={t("switchSide")}
+              background={endingSide(active) === "left" ? colors.right : colors.left}
               color={colors.onAccent}
-              onPress={() => router.push("/bottle")}
+              onPress={() => void app.persistFeed(switchSide(active, new Date().toISOString()))}
             />
-            <Pressable accessibilityRole="button" onPress={() => router.push("/feed/new")} style={styles.link}>
-              <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("addPast")}</Text>
-            </Pressable>
           </View>
-        )
-      }
-    >
+          <View style={styles.grow}>
+            <BigButton
+              label={t("pause")}
+              background={colors.card}
+              color={colors.ink}
+              onPress={() => void app.persistFeed(pauseFeed(active, new Date().toISOString()))}
+            />
+          </View>
+        </View>
+      )}
+      <BigButton
+        label={t("stopSave")}
+        background={colors.ink}
+        color={colors.bg}
+        onPress={() => void app.persistFeed(stopFeed(active, new Date().toISOString()))}
+      />
+    </View>
+  ) : (
+    <View style={styles.dock}>
+      <View style={styles.row}>
+        <View style={styles.grow}>
+          <BigButton label={t("left")} background={colors.left} color={colors.onAccent} onPress={() => void start("left")} />
+        </View>
+        <View style={styles.grow}>
+          <BigButton label={t("right")} background={colors.right} color={colors.onAccent} onPress={() => void start("right")} />
+        </View>
+      </View>
+      <BigButton
+        label={t("bottle")}
+        background={colors.bottle}
+        color={colors.onAccent}
+        onPress={() => router.push("/bottle")}
+      />
+      <Pressable accessibilityRole="button" onPress={() => router.push("/feed/new")} style={styles.link}>
+        <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("addPast")}</Text>
+      </Pressable>
+    </View>
+  );
+
+  return (
+    <Screen>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
+        {actions}
         <View style={styles.header}>
           <View style={styles.grow}>
             <Text style={[styles.name, { color: colors.ink }]}>{baby.name}</Text>
@@ -199,6 +199,21 @@ export default function HomeScreen() {
             {t("bottleToday")} {summary.bottleMl} ml
           </Text>
         </Card>
+
+        <Pressable accessibilityRole="button" onPress={() => router.navigate("/growth")}>
+          <Card>
+            <Text style={[styles.section, { color: colors.ink }]}>{t("chartTitle")}</Text>
+            <WeightChart
+              locale={app.locale}
+              sex={baby.sex}
+              birthDate={baby.birthDate}
+              birthWeightG={baby.birthWeightG}
+              weights={app.weights}
+              height={168}
+            />
+            <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("chartOpen")}</Text>
+          </Card>
+        </Pressable>
 
         <Card>
           <Text style={[styles.section, { color: colors.ink }]}>{t("contextTitle")}</Text>

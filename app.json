@@ -2,7 +2,7 @@
   "expo": {
     "name": "수유기록",
     "slug": "feeding-tracker",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "feedinglog",
@@ -15,7 +15,7 @@
     },
     "android": {
       "package": "com.hoopslam.feedingtracker",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#F3EDE4",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -51,11 +51,14 @@
         "expo-build-properties",
         {
           "android": {
-            "buildArchs": ["arm64-v8a"]
+            "buildArchs": [
+              "arm64-v8a"
+            ]
           }
         }
       ],
-      "./plugins/withReleaseDebugSigning"
+      "./plugins/withReleaseDebugSigning",
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": false,

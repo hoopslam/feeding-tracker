@@ -14,7 +14,15 @@ export default function EditBabyScreen() {
   if (!baby) return null;
 
   const save = async (draft: BabyDraft) => {
-    const next: Baby = { ...baby, ...draft, updatedAt: new Date().toISOString() };
+    const next: Baby = {
+      ...baby,
+      name: draft.name,
+      sex: draft.sex,
+      birthDate: draft.birthDate,
+      birthTime: draft.birthTime,
+      birthWeightG: draft.birthWeightG,
+      updatedAt: new Date().toISOString(),
+    };
     await app.persistBaby(next);
     router.back();
   };

@@ -17,16 +17,17 @@ export function WeightChart({
   birthDate,
   birthWeightG,
   weights,
+  height = 250,
 }: {
   locale: Locale;
   sex: Sex;
   birthDate: string;
   birthWeightG: number;
   weights: { measuredOn: string; weightG: number }[];
+  height?: number;
 }) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
-  const height = 250;
   const pad = { left: 40, right: 10, top: 12, bottom: 26 };
 
   const model = useMemo(() => {
