@@ -1,0 +1,10 @@
+alter function public.set_updated_at() set search_path = public, pg_temp;
+alter function public.prevent_household_change() set search_path = public, pg_temp;
+revoke execute on function public.accept_invite(text, text) from anon, public;
+revoke execute on function public.create_household(text, text) from anon, public;
+revoke execute on function public.create_invite() from anon, public;
+revoke execute on function public.is_member(uuid) from anon, public;
+grant execute on function public.accept_invite(text, text) to authenticated;
+grant execute on function public.create_household(text, text) to authenticated;
+grant execute on function public.create_invite() to authenticated;
+grant execute on function public.is_member(uuid) to authenticated;

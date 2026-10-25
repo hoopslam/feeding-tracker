@@ -68,7 +68,7 @@ npm run typecheck
 
 Feeds, weights, the baby, and settings are in a SQLite file on the phone (`feeding-tracker.db`) through `src/data/repository.ts`. Screens talk to that interface.
 
-When someone signs in, an outbox of pending writes syncs to the Seoul Supabase project. Pulls use a cursor, realtime wakes the other phone, and the newer `updated_at` wins. Apply `supabase/migrations/20261025180000_household_sync.sql` before the first sign-in. The public URL and publishable key are in `.env.example`.
+When someone signs in, an outbox of pending writes syncs to the Seoul Supabase project. Pulls use a cursor, realtime wakes the other phone, and the newer `updated_at` wins. Apply `supabase/migrations/20261025180000_household_sync.sql` and `supabase/migrations/20261025190000_harden_function_grants.sql` before the first sign-in. The public URL and publishable key are in `.env.example`.
 
 ## Reference data
 
