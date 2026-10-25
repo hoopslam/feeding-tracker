@@ -1,0 +1,66 @@
+import { useRouter } from "expo-router";
+import { ScrollView, StyleSheet, View } from "react-native";
+
+import type { WeightUnit } from "@/domain/types";
+import { translate, type Locale } from "@/i18n";
+import { useApp } from "@/state/AppState";
+import { useColors } from "@/ui/theme";
+import { BigButton, Choice, Disclaimer, FieldLabel, Muted, NavBar, Screen, Title } from "@/ui/ui";
+
+export default function SettingsScreen() {
+  const app = useApp();
+  const router = useRouter();
+  const colors = useColors();
+  const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
+
+  return (
+    <Screen>
+      <NavBar title={t("settings")} backLabel={t("back")} onBack={() => router.back()} />
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
+        <Title>{app.baby?.name ?? t("appName")}</Title>
+        <View style={styles.block}>
+          <FieldLabel>{t("language")}</FieldLabel>
+          <Choice
+            value={app.locale}
+            onChange={(value) => void app.setLocale(value as Locale)}
+            options={[
+              { value: "ko", label: t("korean") },
+              { value: "en", label: t("english") },
+            ]}
+          />
+        </View>
+        <View style={styles.block}>
+          <FieldLabel>{t("weightUnit")}</FieldLabel>
+          <Choice
+            value={app.weightUnit}
+            onChange={(value) => void app.setWeightUnit(value as WeightUnit)}
+            options={[
+              { value: "kg", label: t("kilograms") },
+              { value: "g", label: t("grams") },
+            ]}
+          />
+        </View>
+        <BigButton
+          label={t("editBaby")}
+          background={colors.accent}
+          color={colors.onAccent}
+          onPress={() => router.push("/baby")}
+        />
+        <BigButton
+          label={t("sourcesTitle")}
+          background={colors.card}
+          color={colors.ink}
+          onPress={() => router.push("/sources")}
+        />
+        <Muted>{t("aboutDeferred")}</Muted>
+        <Muted>{t("deferredBody")}</Muted>
+        <Disclaimer text={t("disclaimerFull")} />
+      </ScrollView>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: 20, gap: 16, paddingBottom: 40 },
+  block: { gap: 6 },
+});

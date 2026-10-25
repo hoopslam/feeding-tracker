@@ -1,0 +1,361 @@
+import * as SQLite from "expo-sqlite";
+
+import { createId } from "@/data/id";
+import type { Repository } from "@/data/repository";
+import type {
+  Baby,
+  BottleContents,
+  Feed,
+  FeedKind,
+  Segment,
+  Sex,
+  Side,
+  WeightEntry,
+  WeightSource,
+} from "@/domain/types";
+
+const SCHEMA = `
+create table if not exists settings (
+  key text primary key not null,
+  value text not null
+);
+
+create table if not exists babies (
+  id text primary key not null,
+  household_id text not null,
+  name text not null,
+  sex text not null,
+  birth_date text not null,
+  birth_time text,
+  birth_weight_g integer not null,
+  created_at text not null,
+  updated_at text not null,
+  deleted_at text
+);
+
+create table if not exists feeds (
+  id text primary key not null,
+  household_id text not null,
+  baby_id text not null,
+  kind text not null,
+  started_at text not null,
+  ended_at text,
+  segments_json text not null,
+  bottle_ml integer,
+  bottle_contents text,
+  note text,
+  created_at text not null,
+  updated_at text not null,
+  deleted_at text
+);
+
+create index if not exists feeds_baby_started on feeds (baby_id, started_at);
+create index if not exists feeds_household_updated on feeds (household_id, updated_at);
+
+create table if not exists weights (
+  id text primary key not null,
+  household_id text not null,
+  baby_id text not null,
+  measured_on text not null,
+  weight_g integer not null,
+  source text not null,
+  note text,
+  created_at text not null,
+  updated_at text not null,
+  deleted_at text
+);
+
+create index if not exists weights_baby_day on weights (baby_id, measured_on);
+create index if not exists weights_household_updated on weights (household_id, updated_at);
+`;
+
+type BabyRow = {
+  id: string;
+  household_id: string;
+  name: string;
+  sex: Sex;
+  birth_date: string;
+  birth_time: string | null;
+  birth_weight_g: number;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+type FeedRow = {
+  id: string;
+  household_id: string;
+  baby_id: string;
+  kind: FeedKind;
+  started_at: string;
+  ended_at: string | null;
+  segments_json: string;
+  bottle_ml: number | null;
+  bottle_contents: BottleContents | null;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+type WeightRow = {
+  id: string;
+  household_id: string;
+  baby_id: string;
+  measured_on: string;
+  weight_g: number;
+  source: WeightSource;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+function parseSegments(json: string): Segment[] {
+  let value: unknown;
+  try {
+    value = JSON.parse(json) as unknown;
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(value)) return [];
+  const segments: Segment[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    const side = row.side;
+    if (side !== "left" && side !== "right") continue;
+    if (typeof row.startedAt !== "string") continue;
+    const endedAt = typeof row.endedAt === "string" ? row.endedAt : null;
+    segments.push({ side, startedAt: row.startedAt, endedAt });
+  }
+  return segments;
+}
+
+function toBaby(row: BabyRow): Baby {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    name: row.name,
+    sex: row.sex,
+    birthDate: row.birth_date,
+    birthTime: row.birth_time,
+    birthWeightG: row.birth_weight_g,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at,
+  };
+}
+
+function toFeed(row: FeedRow): Feed {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    babyId: row.baby_id,
+    kind: row.kind,
+    startedAt: row.started_at,
+    endedAt: row.ended_at,
+    segments: parseSegments(row.segments_json),
+    bottleMl: row.bottle_ml,
+    bottleContents: row.bottle_contents,
+    note: row.note,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at,
+  };
+}
+
+function toWeight(row: WeightRow): WeightEntry {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    babyId: row.baby_id,
+    measuredOn: row.measured_on,
+    weightG: row.weight_g,
+    source: row.source,
+    note: row.note,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at,
+  };
+}
+
+class SqliteRepository implements Repository {
+  constructor(private readonly db: SQLite.SQLiteDatabase) {}
+
+  async getHouseholdId(): Promise<string> {
+    const row = await this.db.getFirstAsync<{ value: string }>(
+      "select value from settings where key = ?",
+      "householdId",
+    );
+    if (row) return row.value;
+    const id = createId();
+    await this.db.runAsync("insert into settings (key, value) values (?, ?)", "householdId", id);
+    return id;
+  }
+
+  async getSetting(key: string): Promise<string | null> {
+    const row = await this.db.getFirstAsync<{ value: string }>(
+      "select value from settings where key = ?",
+      key,
+    );
+    return row?.value ?? null;
+  }
+
+  async setSetting(key: string, value: string): Promise<void> {
+    await this.db.runAsync(
+      "insert into settings (key, value) values (?, ?) on conflict(key) do update set value = excluded.value",
+      key,
+      value,
+    );
+  }
+
+  async getBaby(): Promise<Baby | null> {
+    const row = await this.db.getFirstAsync<BabyRow>(
+      "select * from babies where deleted_at is null order by created_at asc limit 1",
+    );
+    return row ? toBaby(row) : null;
+  }
+
+  async saveBaby(baby: Baby): Promise<void> {
+    await this.db.runAsync(
+      `insert into babies (
+        id, household_id, name, sex, birth_date, birth_time, birth_weight_g, created_at, updated_at, deleted_at
+      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      on conflict(id) do update set
+        name = excluded.name,
+        sex = excluded.sex,
+        birth_date = excluded.birth_date,
+        birth_time = excluded.birth_time,
+        birth_weight_g = excluded.birth_weight_g,
+        updated_at = excluded.updated_at,
+        deleted_at = excluded.deleted_at`,
+      baby.id,
+      baby.householdId,
+      baby.name,
+      baby.sex,
+      baby.birthDate,
+      baby.birthTime,
+      baby.birthWeightG,
+      baby.createdAt,
+      baby.updatedAt,
+      baby.deletedAt,
+    );
+  }
+
+  async listFeeds(babyId: string): Promise<Feed[]> {
+    const rows = await this.db.getAllAsync<FeedRow>(
+      "select * from feeds where baby_id = ? and deleted_at is null order by started_at desc",
+      babyId,
+    );
+    return rows.map(toFeed);
+  }
+
+  async saveFeed(feed: Feed): Promise<void> {
+    await this.db.runAsync(
+      `insert into feeds (
+        id, household_id, baby_id, kind, started_at, ended_at, segments_json,
+        bottle_ml, bottle_contents, note, created_at, updated_at, deleted_at
+      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      on conflict(id) do update set
+        kind = excluded.kind,
+        started_at = excluded.started_at,
+        ended_at = excluded.ended_at,
+        segments_json = excluded.segments_json,
+        bottle_ml = excluded.bottle_ml,
+        bottle_contents = excluded.bottle_contents,
+        note = excluded.note,
+        updated_at = excluded.updated_at,
+        deleted_at = excluded.deleted_at`,
+      feed.id,
+      feed.householdId,
+      feed.babyId,
+      feed.kind,
+      feed.startedAt,
+      feed.endedAt,
+      JSON.stringify(feed.segments),
+      feed.bottleMl,
+      feed.bottleContents,
+      feed.note,
+      feed.createdAt,
+      feed.updatedAt,
+      feed.deletedAt,
+    );
+  }
+
+  async softDeleteFeed(id: string, atIso: string): Promise<void> {
+    await this.db.runAsync(
+      "update feeds set deleted_at = ?, updated_at = ? where id = ?",
+      atIso,
+      atIso,
+      id,
+    );
+  }
+
+  async listWeights(babyId: string): Promise<WeightEntry[]> {
+    const rows = await this.db.getAllAsync<WeightRow>(
+      "select * from weights where baby_id = ? and deleted_at is null order by measured_on asc",
+      babyId,
+    );
+    return rows.map(toWeight);
+  }
+
+  async saveWeight(weight: WeightEntry): Promise<void> {
+    await this.db.runAsync(
+      `insert into weights (
+        id, household_id, baby_id, measured_on, weight_g, source, note, created_at, updated_at, deleted_at
+      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      on conflict(id) do update set
+        measured_on = excluded.measured_on,
+        weight_g = excluded.weight_g,
+        source = excluded.source,
+        note = excluded.note,
+        updated_at = excluded.updated_at,
+        deleted_at = excluded.deleted_at`,
+      weight.id,
+      weight.householdId,
+      weight.babyId,
+      weight.measuredOn,
+      weight.weightG,
+      weight.source,
+      weight.note,
+      weight.createdAt,
+      weight.updatedAt,
+      weight.deletedAt,
+    );
+  }
+
+  async softDeleteWeight(id: string, atIso: string): Promise<void> {
+    await this.db.runAsync(
+      "update weights set deleted_at = ?, updated_at = ? where id = ?",
+      atIso,
+      atIso,
+      id,
+    );
+  }
+}
+
+let opening: Promise<Repository> | null = null;
+
+export function getRepository(): Promise<Repository> {
+  opening ??= openRepository().catch((error: unknown) => {
+    opening = null;
+    throw error;
+  });
+  return opening;
+}
+
+async function openRepository(): Promise<Repository> {
+  const db = await SQLite.openDatabaseAsync("feeding-tracker.db");
+  try {
+    await db.execAsync("PRAGMA journal_mode = WAL;");
+  } catch {
+    // The web WASM build may not support WAL. The default journal still persists.
+  }
+  await db.execAsync(SCHEMA);
+  return new SqliteRepository(db);
+}
+
+export function isSide(value: string): value is Side {
+  return value === "left" || value === "right";
+}

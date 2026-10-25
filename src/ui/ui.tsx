@@ -1,0 +1,227 @@
+import { type ReactNode } from "react";
+import {
+  Alert,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { useColors, type Colors } from "@/ui/theme";
+
+export function Screen({
+  children,
+  footer,
+}: {
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.root, { backgroundColor: colors.bg }]}>
+      <View style={[styles.column, { paddingTop: insets.top }]}>
+        <View style={styles.flex}>{children}</View>
+        {footer ? (
+          <View
+            style={[
+              styles.footer,
+              { paddingBottom: Math.max(insets.bottom, 12), borderTopColor: colors.line, backgroundColor: colors.bg },
+            ]}
+          >
+            {footer}
+          </View>
+        ) : (
+          <View style={{ height: insets.bottom }} />
+        )}
+      </View>
+    </View>
+  );
+}
+
+export function NavBar({ title, onBack, backLabel }: { title: string; onBack: () => void; backLabel: string }) {
+  const colors = useColors();
+  return (
+    <View style={styles.nav}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={backLabel}
+        onPress={onBack}
+        style={styles.back}
+      >
+        <Text style={[styles.backText, { color: colors.accent }]}>{backLabel}</Text>
+      </Pressable>
+      <Text style={[styles.navTitle, { color: colors.ink }]} numberOfLines={1}>
+        {title}
+      </Text>
+      <View style={styles.back} />
+    </View>
+  );
+}
+
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const colors = useColors();
+  return (
+    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }, style]}>
+      {children}
+    </View>
+  );
+}
+
+export function Title({ children }: { children: ReactNode }) {
+  const colors = useColors();
+  return <Text style={[styles.title, { color: colors.ink }]}>{children}</Text>;
+}
+
+export function Muted({ children }: { children: ReactNode }) {
+  const colors = useColors();
+  return <Text style={[styles.muted, { color: colors.muted }]}>{children}</Text>;
+}
+
+export function FieldLabel({ children }: { children: ReactNode }) {
+  const colors = useColors();
+  return <Text style={[styles.label, { color: colors.muted }]}>{children}</Text>;
+}
+
+export function BigButton({
+  label,
+  onPress,
+  background,
+  color,
+  accessibilityLabel,
+}: {
+  label: string;
+  onPress: () => void;
+  background: string;
+  color: string;
+  accessibilityLabel?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.big,
+        { backgroundColor: background, opacity: pressed ? 0.86 : 1 },
+      ]}
+    >
+      <Text style={[styles.bigText, { color }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function Choice({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const colors = useColors();
+  return (
+    <View style={[styles.choice, { borderColor: colors.line }]}>
+      {options.map((option) => {
+        const selected = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            onPress={() => onChange(option.value)}
+            style={[styles.choiceItem, { backgroundColor: selected ? colors.accent : "transparent" }]}
+          >
+            <Text style={{ color: selected ? colors.onAccent : colors.ink, fontWeight: "700", fontSize: 16 }}>
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function TextField({
+  value,
+  onChangeText,
+  placeholder,
+  keyboard,
+  label,
+}: {
+  value: string;
+  onChangeText: (value: string) => void;
+  placeholder?: string;
+  keyboard?: "default" | "decimal-pad" | "number-pad" | "numbers-and-punctuation";
+  label: string;
+}) {
+  const colors = useColors();
+  return (
+    <TextInput
+      accessibilityLabel={label}
+      value={value}
+      onChangeText={onChangeText}
+      placeholder={placeholder}
+      placeholderTextColor={colors.muted}
+      keyboardType={keyboard ?? "default"}
+      autoCorrect={false}
+      style={[
+        styles.input,
+        { color: colors.ink, borderColor: colors.line, backgroundColor: colors.card },
+      ]}
+    />
+  );
+}
+
+export function Disclaimer({ text }: { text: string }) {
+  const colors = useColors();
+  return <Text style={[styles.disclaimer, { color: colors.muted }]}>{text}</Text>;
+}
+
+export function confirmAction(
+  title: string,
+  message: string,
+  confirmLabel: string,
+  cancelLabel: string,
+): Promise<boolean> {
+  if (Platform.OS === "web") {
+    return Promise.resolve(window.confirm(`${title}\n\n${message}`));
+  }
+  return new Promise((resolve) => {
+    Alert.alert(title, message, [
+      { text: cancelLabel, style: "cancel", onPress: () => resolve(false) },
+      { text: confirmLabel, style: "destructive", onPress: () => resolve(true) },
+    ]);
+  });
+}
+
+export function useThemeColors(): Colors {
+  return useColors();
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, alignItems: "center" },
+  column: { flex: 1, width: "100%", maxWidth: 480 },
+  flex: { flex: 1 },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingTop: 12, gap: 8 },
+  nav: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, minHeight: 48 },
+  back: { minWidth: 72, minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
+  backText: { fontSize: 16, fontWeight: "700" },
+  navTitle: { flex: 1, textAlign: "center", fontSize: 17, fontWeight: "700" },
+  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 18, padding: 16, gap: 6 },
+  title: { fontSize: 28, lineHeight: 34, fontWeight: "700" },
+  muted: { fontSize: 15, lineHeight: 22 },
+  label: { fontSize: 13, fontWeight: "700", letterSpacing: 0.2 },
+  big: { minHeight: 64, borderRadius: 16, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
+  bigText: { fontSize: 20, fontWeight: "800" },
+  choice: { flexDirection: "row", borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, overflow: "hidden" },
+  choiceItem: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  input: { minHeight: 52, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, paddingHorizontal: 14, fontSize: 18 },
+  disclaimer: { fontSize: 13, lineHeight: 19 },
+});
