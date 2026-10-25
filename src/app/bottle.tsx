@@ -22,7 +22,7 @@ export default function BottleScreen() {
   const baby = app.baby;
   const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
   const [ml, setMl] = useState("90");
-  const [contents, setContents] = useState<BottleContents>("breast_milk");
+  const [contents, setContents] = useState<BottleContents>("formula");
   const initialWhen = isoToLocalParts(new Date().toISOString());
   const [date, setDate] = useState(initialWhen.date);
   const [time, setTime] = useState(initialWhen.time);

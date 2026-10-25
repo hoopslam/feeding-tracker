@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { todayDateKey } from "@/domain/dates";
 import type { WeightUnit } from "@/domain/types";
@@ -17,6 +17,7 @@ export default function SettingsScreen() {
   const colors = useColors();
   const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const exportLog = async () => {
     setExportError(null);
@@ -67,14 +68,6 @@ export default function SettingsScreen() {
           />
         ) : null}
         <BigButton
-          label={t("exportData")}
-          background={colors.card}
-          color={colors.ink}
-          onPress={() => void exportLog()}
-        />
-        <Muted>{t("exportHint")}</Muted>
-        {exportError ? <Text style={{ color: colors.danger }}>{exportError}</Text> : null}
-        <BigButton
           label={t("sourcesTitle")}
           background={colors.card}
           color={colors.ink}
@@ -83,6 +76,25 @@ export default function SettingsScreen() {
         <Muted>{t("aboutDeferred")}</Muted>
         <Muted>{t("deferredBody")}</Muted>
         <Disclaimer text={t("disclaimerFull")} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: advancedOpen }}
+          onPress={() => setAdvancedOpen((open) => !open)}
+        >
+          <Text style={{ color: colors.muted, fontSize: 15, fontWeight: "700" }}>{t("advanced")}</Text>
+        </Pressable>
+        {advancedOpen ? (
+          <View style={styles.block}>
+            <BigButton
+              label={t("exportData")}
+              background={colors.card}
+              color={colors.ink}
+              onPress={() => void exportLog()}
+            />
+            <Muted>{t("exportHint")}</Muted>
+            {exportError ? <Text style={{ color: colors.danger }}>{exportError}</Text> : null}
+          </View>
+        ) : null}
       </ScrollView>
     </Screen>
   );

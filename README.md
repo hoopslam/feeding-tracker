@@ -1,4 +1,4 @@
-# 수유기록
+# Baby Feed Tracker
 
 A phone log for one baby’s feeds and weights. It is a prototype for Expo Go or a development build, not a store release.
 
@@ -68,7 +68,7 @@ npm run typecheck
 
 Feeds, weights, the baby, and settings are in a SQLite file on the phone (`feeding-tracker.db`) through `src/data/repository.ts`. Screens talk to that interface.
 
-When someone signs in, an outbox of pending writes syncs to the Seoul Supabase project. Pulls use a cursor, realtime wakes the other phone, and the newer `updated_at` wins. Apply `supabase/migrations/20261025180000_household_sync.sql` and `supabase/migrations/20261025190000_harden_function_grants.sql` before the first sign-in. The public URL and publishable key are in `.env.example`.
+When someone signs in, an outbox of pending writes syncs to the Seoul Supabase project. Pulls use a cursor, realtime wakes the other phone, and the newer `updated_at` wins. Apply `supabase/migrations/20261025180000_household_sync.sql` and `supabase/migrations/20261025190000_harden_function_grants.sql` before the first sign-in. The public URL and publishable key are in `.env.example`. Google sign-in reads `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` from that same file through the Expo app config.
 
 ## Reference data
 
@@ -78,7 +78,6 @@ Feeding amounts are transcribed from CDC and AAP pages. The Sources screen lists
 
 ## Deferred
 
-- Google sign-in (the app already has `signInWithGoogleIdToken` for that step)
 - Store listing, Sign in with Apple, and account deletion
 - Home screen widgets and a Live Activity for the timer
 - Length, head circumference, and anything beyond weight-for-age

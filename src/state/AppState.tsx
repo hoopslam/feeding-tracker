@@ -12,6 +12,7 @@ import { getRepository } from "@/data/sqliteRepository";
 import type { Baby, Feed, WeightEntry, WeightUnit } from "@/domain/types";
 import type { Locale } from "@/i18n";
 import { sendEmailCode, signOutAccount, verifyEmailCode } from "@/sync/auth";
+import { signInWithGoogle, signOutGoogle } from "@/sync/google";
 import {
   acceptInviteCode,
   createInvite,
@@ -48,6 +49,7 @@ type AppData = {
   account: SyncSnapshot;
   sendCode: (email: string) => Promise<void>;
   verifyCode: (email: string, code: string) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   createInvite: () => Promise<{ code: string; expiresAt: string; link: string }>;
   acceptCode: (code: string) => Promise<void>;
@@ -198,7 +200,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     await syncNow();
   }, []);
 
+  const continueWithGoogle = useCallback(async () => {
+    await signInWithGoogle();
+    await syncNow();
+  }, []);
+
   const signOut = useCallback(async () => {
+    await signOutGoogle();
     await signOutAccount();
   }, []);
 
@@ -240,6 +248,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       account,
       sendCode,
       verifyCode,
+      signInWithGoogle: continueWithGoogle,
       signOut,
       createInvite: makeInvite,
       acceptCode,
@@ -268,6 +277,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       account,
       sendCode,
       verifyCode,
+      continueWithGoogle,
       signOut,
       makeInvite,
       acceptCode,

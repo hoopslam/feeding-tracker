@@ -1,8 +1,8 @@
 import { getSupabase } from "@/sync/client";
 
 /**
- * Google is not shown in the app yet.
- * When it is added, obtain an ID token and call this. Email OTP stays the current sign-in.
+ * Exchange a Google ID token for a Supabase session.
+ * The native picker lives in google.native.ts. This file is the web build.
  */
 export async function signInWithGoogleIdToken(idToken: string, nonce?: string): Promise<void> {
   const { error } = await getSupabase().auth.signInWithIdToken({
@@ -11,4 +11,12 @@ export async function signInWithGoogleIdToken(idToken: string, nonce?: string): 
     nonce,
   });
   if (error) throw error;
+}
+
+export async function signInWithGoogle(): Promise<void> {
+  throw new Error("Google sign-in is available in the Android app.");
+}
+
+export async function signOutGoogle(): Promise<void> {
+  // Web has no native Google session.
 }
