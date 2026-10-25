@@ -116,6 +116,36 @@ export function nudgeOpenSegment(feed: Feed, deltaMinutes: number, nowIso: strin
   };
 }
 
+/**
+ * Set the open segment's start to an exact instant.
+ * Rejects a start after `nowIso`, or one that overlaps the previous segment.
+ */
+export function setOpenSegmentStart(feed: Feed, startedAtIso: string, nowIso: string): Feed {
+  if (!isBreastOpen(feed)) return feed;
+  const nextStartMs = Date.parse(startedAtIso);
+  const nowMs = Date.parse(nowIso);
+  if (!Number.isFinite(nextStartMs) || !Number.isFinite(nowMs)) return feed;
+  if (nextStartMs > nowMs) return feed;
+  const segments = cloneSegments(feed);
+  const openIndex = segments.findIndex((segment) => segment.endedAt == null);
+  const open = segments[openIndex];
+  if (!open) return feed;
+  if (openIndex > 0) {
+    const previous = segments[openIndex - 1];
+    const previousEnd = previous?.endedAt ? Date.parse(previous.endedAt) : nextStartMs;
+    if (nextStartMs < previousEnd) return feed;
+  }
+  const startedAt = new Date(nextStartMs).toISOString();
+  if (startedAt === open.startedAt) return feed;
+  segments[openIndex] = { ...open, startedAt };
+  return {
+    ...feed,
+    segments,
+    startedAt: openIndex === 0 ? startedAt : feed.startedAt,
+    updatedAt: nowIso,
+  };
+}
+
 export function segmentDurationMs(segment: Segment, nowMs: number): number {
   const start = Date.parse(segment.startedAt);
   const end = segment.endedAt ? Date.parse(segment.endedAt) : nowMs;

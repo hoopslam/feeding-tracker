@@ -3,12 +3,13 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { createId } from "@/data/id";
-import { isoToLocalParts, localDateTimeToIso, shiftMinutes, todayDateKey } from "@/domain/dates";
+import { isoToLocalParts, localDateTimeToIso, todayDateKey } from "@/domain/dates";
 import { buildBottleFeed } from "@/domain/feeds";
 import type { BottleContents } from "@/domain/types";
 import { translate } from "@/i18n";
-import { formatClock } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
+import { DateField } from "@/ui/datePicker";
+import { TimeField } from "@/ui/timePicker";
 import { useColors } from "@/ui/theme";
 import { BigButton, Choice, Disclaimer, FieldLabel, NavBar, Screen, TextField } from "@/ui/ui";
 
@@ -22,7 +23,9 @@ export default function BottleScreen() {
   const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
   const [ml, setMl] = useState("90");
   const [contents, setContents] = useState<BottleContents>("breast_milk");
-  const [atIso, setAtIso] = useState(() => new Date().toISOString());
+  const initialWhen = isoToLocalParts(new Date().toISOString());
+  const [date, setDate] = useState(initialWhen.date);
+  const [time, setTime] = useState(initialWhen.time);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -49,8 +52,14 @@ export default function BottleScreen() {
       setError(t("invalidMl"));
       return;
     }
-    const parts = isoToLocalParts(atIso);
-    if (parts.date > todayDateKey()) {
+    let atIso: string;
+    try {
+      atIso = localDateTimeToIso(date, time);
+    } catch {
+      setError(t("invalidDate"));
+      return;
+    }
+    if (date > todayDateKey() || Date.parse(atIso) > Date.now()) {
       setError(t("futureDate"));
       return;
     }
@@ -60,7 +69,7 @@ export default function BottleScreen() {
       householdId: app.householdId,
       babyId: baby.id,
       nowIso,
-      atIso: localDateTimeToIso(parts.date, parts.time),
+      atIso,
       ml: amount,
       contents,
       note: null,
@@ -121,22 +130,15 @@ export default function BottleScreen() {
             { value: "formula", label: t("formula") },
           ]}
         />
-        <Text style={{ color: colors.ink, fontWeight: "700" }}>
-          {t("when")} {formatClock(atIso, app.locale)}
-        </Text>
-        <View style={styles.row}>
-          <View style={styles.grow}>
-            <BigButton
-              label={t("earlier5")}
-              background={colors.card}
-              color={colors.ink}
-              onPress={() => setAtIso(shiftMinutes(atIso, -5))}
-            />
-          </View>
-          <View style={styles.grow}>
-            <BigButton label={t("now")} background={colors.card} color={colors.ink} onPress={() => setAtIso(new Date().toISOString())} />
-          </View>
-        </View>
+        <DateField
+          label={t("feedDate")}
+          value={date}
+          onChange={setDate}
+          locale={app.locale}
+          previousLabel={t("dayBefore")}
+          nextLabel={t("dayAfter")}
+        />
+        <TimeField label={t("when")} value={time} onChange={setTime} locale={app.locale} />
         {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
         <BigButton label={t("saveBottle")} background={colors.bottle} color={colors.onAccent} onPress={() => void save()} />
         <Disclaimer text={t("disclaimerShort")} />

@@ -7,7 +7,8 @@ import { isoToLocalParts, localDateTimeToIso, todayDateKey } from "@/domain/date
 import { buildBottleFeed, buildPastBreastFeed, sideTotalsMs } from "@/domain/feeds";
 import type { BottleContents, Feed, FeedKind, Side } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
-import { DateStepper, TimeStepper } from "@/ui/fields";
+import { DateField } from "@/ui/datePicker";
+import { TimeField } from "@/ui/timePicker";
 import { useColors } from "@/ui/theme";
 import { BigButton, Choice, Disclaimer, FieldLabel, TextField, confirmAction } from "@/ui/ui";
 
@@ -51,7 +52,7 @@ export function FeedEditor({
       setError(t("invalidDate"));
       return;
     }
-    if (date > todayDateKey()) {
+    if (date > todayDateKey() || Date.parse(atIso) > Date.now()) {
       setError(t("futureDate"));
       return;
     }
@@ -112,20 +113,15 @@ export function FeedEditor({
           { value: "bottle", label: t("bottle") },
         ]}
       />
-      <DateStepper
-        label={t("when")}
+      <DateField
+        label={t("feedDate")}
         value={date}
         onChange={setDate}
+        locale={locale}
         previousLabel={t("dayBefore")}
         nextLabel={t("dayAfter")}
       />
-      <TimeStepper
-        label={t("when")}
-        value={time}
-        onChange={setTime}
-        earlierLabel={t("earlier5")}
-        laterLabel={t("later5")}
-      />
+      <TimeField label={t("when")} value={time} onChange={setTime} locale={locale} />
       {kind === "breast" ? (
         <>
           <View style={styles.block}>

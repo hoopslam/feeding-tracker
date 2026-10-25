@@ -33,23 +33,24 @@ npx expo start --web
 
 ## Android sideload
 
-The Android package is `com.hoopslam.feedingtracker`. A release APK does not need Metro or an Expo account. It embeds the JavaScript bundle and is signed with the Android debug keystore so it can be installed on a personal phone. The native project is generated, not committed:
+The Android package is `com.hoopslam.feedingtracker`. A release APK does not need Metro or an Expo account. It embeds the JavaScript bundle and is signed with the debug keystore in `signing/` so an update installs over the existing app and keeps the on-phone database. That keystore is for prototype sideloading only. See `signing/README.md`. The native project is generated, not committed:
 
 ```bash
 npx expo prebuild --platform android
 cd android && ./gradlew assembleRelease
 ```
 
-`expo-build-properties` limits the APK to `arm64-v8a`. `plugins/withReleaseDebugSigning.js` points the release build type at the debug keystore. The APK is `android/app/build/outputs/apk/release/app-release.apk`. Install it on an arm64 phone. It runs offline after that.
+`expo-build-properties` limits the APK to `arm64-v8a`. `plugins/withReleaseDebugSigning.js` copies `signing/debug.keystore` into the generated project and points the release build type at it. Do not replace that keystore: a different key forces an uninstall, and the uninstall deletes the log. The APK is `android/app/build/outputs/apk/release/app-release.apk`. Install it on an arm64 phone. It runs offline after that.
 
 ## What you can do
 
-- Save a baby: name, sex, birth date, optional birth time, birth weight.
-- Start a left or right feed. The timer stores the start time, so leaving the app or killing it does not lose the elapsed time. Switch sides, pause, or move the start by a minute, then stop and save.
+- Save a baby: name, sex, birth date, and birth weight.
+- Start a left or right feed. The timer stores the start time, so leaving the app or killing it does not lose the elapsed time. Switch sides, pause, or set the start with the device time picker, then stop and save.
 - Log a bottle in ml, breast milk or formula, and edit or delete any entry. Add a past feed by hand.
 - Home shows time since the last feed, the side it ended on, today’s count and bottle ml, a running timer, and published ranges for this age and weight.
 - History groups feeds by day: count, bottle ml, minutes per side, average gap between starts.
 - Weights sit on WHO weight-for-age curves (3rd, 15th, 50th, 85th, 97th). The growth screen also shows percent change from birth weight, days to get back to birth weight, and g/day when two weigh-ins are at least 5 days apart.
+- Settings can share a JSON backup of babies, feeds, and weights through the system share sheet.
 
 The ranges are descriptions from the cited pages. The app does not say a number is too much or not enough.
 

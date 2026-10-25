@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { isIsoDate, isIsoTime, todayDateKey } from "@/domain/dates";
+import { isIsoDate, todayDateKey } from "@/domain/dates";
 import { formatWeight, formatWeightInput, parseWeightToGrams } from "@/domain/measure";
 import type { Baby, Sex, WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { DateField } from "@/ui/datePicker";
-import { TimeStepper } from "@/ui/fields";
 import { useColors } from "@/ui/theme";
 import { BigButton, Choice, Disclaimer, FieldLabel, Muted, TextField } from "@/ui/ui";
 
@@ -14,7 +13,6 @@ export type BabyDraft = {
   name: string;
   sex: Sex;
   birthDate: string;
-  birthTime: string | null;
   birthWeightG: number;
   currentWeightG: number | null;
   currentWeightOn: string | null;
@@ -40,7 +38,6 @@ export function BabyForm({
   const [name, setName] = useState(initial?.name ?? "");
   const [sex, setSex] = useState<Sex>(initial?.sex ?? "male");
   const [birthDate, setBirthDate] = useState(initial?.birthDate ?? todayDateKey());
-  const [birthTime, setBirthTime] = useState(initial?.birthTime ?? "");
   const [weightText, setWeightText] = useState(
     initial ? formatWeightInput(initial.birthWeightG, weightUnit) : "",
   );
@@ -65,10 +62,6 @@ export function BabyForm({
       setError(birthDate > todayDateKey() ? t("futureDate") : t("invalidDate"));
       return;
     }
-    if (birthTime.length > 0 && !isIsoTime(birthTime)) {
-      setError(t("invalidTime"));
-      return;
-    }
     if (grams == null || grams > 8000) {
       setError(t("invalidWeight"));
       return;
@@ -90,7 +83,6 @@ export function BabyForm({
         name: trimmed,
         sex,
         birthDate,
-        birthTime: birthTime.length > 0 ? birthTime : null,
         birthWeightG: grams,
         currentWeightG: askCurrentWeight && currentText.trim().length > 0 ? currentGrams : null,
         currentWeightOn: askCurrentWeight && currentText.trim().length > 0 ? currentOn : null,
@@ -127,18 +119,6 @@ export function BabyForm({
         previousLabel={t("dayBefore")}
         nextLabel={t("dayAfter")}
       />
-      <TimeStepper
-        label={`${t("birthTime")} (${t("birthTimeHint")})`}
-        value={birthTime}
-        onChange={setBirthTime}
-        earlierLabel={t("earlier5")}
-        laterLabel={t("later5")}
-      />
-      {birthTime.length > 0 ? (
-        <Pressable accessibilityRole="button" onPress={() => setBirthTime("")}>
-          <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("clearTime")}</Text>
-        </Pressable>
-      ) : null}
       <View style={styles.block}>
         <FieldLabel>
           {t("birthWeight")} ({weightUnit})

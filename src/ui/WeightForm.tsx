@@ -5,11 +5,11 @@ import { useRouter } from "expo-router";
 import { createId } from "@/data/id";
 import { todayDateKey } from "@/domain/dates";
 import { formatWeight, formatWeightInput, parseWeightToGrams } from "@/domain/measure";
-import type { WeightEntry, WeightSource, WeightUnit } from "@/domain/types";
+import type { WeightEntry, WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
-import { DateStepper } from "@/ui/fields";
+import { DateField } from "@/ui/datePicker";
 import { useColors } from "@/ui/theme";
-import { BigButton, Choice, Disclaimer, FieldLabel, TextField, confirmAction } from "@/ui/ui";
+import { BigButton, Disclaimer, FieldLabel, TextField, confirmAction } from "@/ui/ui";
 
 export function WeightForm({
   locale,
@@ -33,7 +33,6 @@ export function WeightForm({
   const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
   const [date, setDate] = useState(existing?.measuredOn ?? todayDateKey());
   const [text, setText] = useState(existing ? formatWeightInput(existing.weightG, weightUnit) : "");
-  const [source, setSource] = useState<WeightSource>(existing?.source ?? "home");
   const [note, setNote] = useState(existing?.note ?? "");
   const [error, setError] = useState<string | null>(null);
   const grams = parseWeightToGrams(text, weightUnit);
@@ -54,7 +53,6 @@ export function WeightForm({
       babyId,
       measuredOn: date,
       weightG: grams,
-      source,
       note: note.trim() || null,
       createdAt: existing?.createdAt ?? nowIso,
       updatedAt: nowIso,
@@ -73,10 +71,11 @@ export function WeightForm({
 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <DateStepper
+      <DateField
         label={t("weightDate")}
         value={date}
         onChange={setDate}
+        locale={locale}
         previousLabel={t("dayBefore")}
         nextLabel={t("dayAfter")}
       />
@@ -94,17 +93,6 @@ export function WeightForm({
         {grams != null ? (
           <Text style={{ color: colors.muted }}>{formatWeight(grams, weightUnit === "kg" ? "g" : "kg")}</Text>
         ) : null}
-      </View>
-      <View style={styles.block}>
-        <FieldLabel>{t("weightSource")}</FieldLabel>
-        <Choice
-          value={source}
-          onChange={(value) => setSource(value as WeightSource)}
-          options={[
-            { value: "home", label: t("homeScale") },
-            { value: "clinic", label: t("clinic") },
-          ]}
-        />
       </View>
       <View style={styles.block}>
         <FieldLabel>

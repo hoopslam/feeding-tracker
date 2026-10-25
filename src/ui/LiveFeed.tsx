@@ -1,21 +1,23 @@
 import { useRouter } from "expo-router";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { isoToLocalParts, localDateTimeToIso } from "@/domain/dates";
 import {
   breastElapsedMs,
   endingSide,
   isPaused,
-  nudgeOpenSegment,
   pauseFeed,
   resumeFeed,
+  setOpenSegmentStart,
   sideTotalsMs,
   stopFeed,
   switchSide,
 } from "@/domain/feeds";
-import type { Feed, Side } from "@/domain/types";
+import type { Feed } from "@/domain/types";
 import { formatMinutes, formatTimer } from "@/i18n/format";
 import { translate, type Locale } from "@/i18n";
 import { useColors } from "@/ui/theme";
+import { TimeField } from "@/ui/timePicker";
 import { BigButton, Card, Disclaimer, Muted } from "@/ui/ui";
 import { useNow } from "@/ui/useNow";
 
@@ -35,6 +37,7 @@ export function LiveFeed({
   const paused = isPaused(feed);
   const side = endingSide(feed);
   const totals = sideTotalsMs(feed, now);
+  const open = feed.segments.find((segment) => segment.endedAt == null);
   const nowIso = () => new Date().toISOString();
 
   const save = async (next: Feed) => {
@@ -87,29 +90,29 @@ export function LiveFeed({
           onPress={() => void save(stopFeed(feed, nowIso()))}
         />
       </View>
-      {paused ? null : (
+      {open ? (
         <View style={styles.nudge}>
+          <TimeField
+            label={t("when")}
+            locale={locale}
+            value={isoToLocalParts(open.startedAt).time}
+            onChange={(hhmm) => {
+              const parts = isoToLocalParts(open.startedAt);
+              let nextIso: string;
+              try {
+                nextIso = localDateTimeToIso(parts.date, hhmm);
+              } catch {
+                return;
+              }
+              const nowIso = new Date().toISOString();
+              const next = setOpenSegmentStart(feed, nextIso, nowIso);
+              const nextOpen = next.segments.find((segment) => segment.endedAt == null);
+              if (nextOpen && nextOpen.startedAt !== open.startedAt) void save(next);
+            }}
+          />
           <Muted>{t("adjustHint")}</Muted>
-          <View style={styles.row}>
-            <View style={styles.grow}>
-              <BigButton
-                label={t("adjustEarlier")}
-                background={colors.card}
-                color={colors.ink}
-                onPress={() => void save(nudgeOpenSegment(feed, -1, nowIso()))}
-              />
-            </View>
-            <View style={styles.grow}>
-              <BigButton
-                label={t("adjustLater")}
-                background={colors.card}
-                color={colors.ink}
-                onPress={() => void save(nudgeOpenSegment(feed, 1, nowIso()))}
-              />
-            </View>
-          </View>
         </View>
-      )}
+      ) : null}
       <Disclaimer text={t("disclaimerShort")} />
     </ScrollView>
   );
@@ -123,6 +126,4 @@ const styles = StyleSheet.create({
   body: { fontSize: 18, fontWeight: "700" },
   actions: { gap: 10 },
   nudge: { gap: 8 },
-  row: { flexDirection: "row", gap: 8 },
-  grow: { flex: 1 },
 });

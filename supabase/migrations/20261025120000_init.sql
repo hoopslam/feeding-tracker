@@ -97,7 +97,6 @@ create table public.weights (
   baby_id uuid not null references public.babies (id) on delete cascade,
   measured_on date not null,
   weight_g integer not null check (weight_g > 0),
-  source text not null check (source in ('home', 'clinic')),
   note text,
   created_by uuid not null references auth.users (id),
   created_at timestamptz not null default now(),

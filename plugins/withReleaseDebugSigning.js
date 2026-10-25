@@ -1,14 +1,30 @@
-const { withAppBuildGradle } = require("expo/config-plugins");
+const fs = require("fs");
+const path = require("path");
+const { withAppBuildGradle, withDangerousMod } = require("expo/config-plugins");
 
 /**
- * Point the Android release build type at the debug keystore.
- * This APK is for personal sideloading, not Play upload.
+ * Sign release APKs with signing/debug.keystore.
+ * That file is the key used since 1.0.0. A different key would force an uninstall
+ * and wipe the on-phone SQLite log. Personal sideloading only, not Play upload.
  */
 function withReleaseDebugSigning(config) {
-  return withAppBuildGradle(config, (cfg) => {
+  config = withAppBuildGradle(config, (cfg) => {
     cfg.modResults.contents = signReleaseWithDebug(cfg.modResults.contents);
     return cfg;
   });
+  return withDangerousMod(config, [
+    "android",
+    (cfg) => {
+      const src = path.join(cfg.modRequest.projectRoot, "signing", "debug.keystore");
+      const dest = path.join(cfg.modRequest.platformProjectRoot, "app", "debug.keystore");
+      if (!fs.existsSync(src)) {
+        throw new Error(`Missing sideload keystore at ${src}`);
+      }
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.copyFileSync(src, dest);
+      return cfg;
+    },
+  ]);
 }
 
 function signReleaseWithDebug(src) {
