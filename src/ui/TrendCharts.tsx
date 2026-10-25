@@ -65,7 +65,7 @@ export function VolumeChart({
       {hasLine ? <Muted>{t("volumeLine")}</Muted> : null}
       <View style={styles.legend}>
         <Swatch color={colors.left} label={t("breastMilk")} />
-        <Swatch color={colors.right} label={t("formula")} />
+        <Swatch color={colors.butter} label={t("formula")} />
         <Swatch color={colors.muted} label={t("unspecifiedContents")} />
       </View>
       {width > 0 ? (
@@ -196,7 +196,7 @@ function BottleBars({
         const x = pad.left + slot * index + slot * 0.2;
         const barW = slot * 0.6;
         const parts = [
-          { value: day.formulaMl, color: colors.right },
+          { value: day.formulaMl, color: colors.butter },
           { value: day.breastMilkMl, color: colors.left },
           { value: day.unspecifiedMl, color: colors.muted },
         ];
