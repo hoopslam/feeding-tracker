@@ -27,6 +27,8 @@ export type Baby = {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+  /** Supabase user id, set once the row has been uploaded. */
+  createdBy?: string | null;
 };
 
 export type Feed = {
@@ -44,6 +46,8 @@ export type Feed = {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+  /** Supabase user id, set once the row has been uploaded. */
+  createdBy?: string | null;
 };
 
 export type WeightEntry = {
@@ -56,4 +60,6 @@ export type WeightEntry = {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+  /** Supabase user id, set once the row has been uploaded. */
+  createdBy?: string | null;
 };

@@ -51,6 +51,7 @@ cd android && ./gradlew assembleRelease
 - History groups feeds by day: count, bottle ml, minutes per side, average gap between starts.
 - Weights sit on WHO weight-for-age curves (3rd, 15th, 50th, 85th, 97th). The growth screen also shows percent change from birth weight, days to get back to birth weight, and g/day when two weigh-ins are at least 5 days apart.
 - Settings can share a JSON backup of babies, feeds, and weights through the system share sheet.
+- Two parents can share one household. Sign-in is an email code. The first phone uploads its existing log. Invite sends a one-time code and a `feedinglog://` link through the system share sheet. SQLite stays the source of truth, including when nobody is signed in.
 
 The ranges are descriptions from the cited pages. The app does not say a number is too much or not enough.
 
@@ -65,9 +66,9 @@ npm run typecheck
 
 ## Data
 
-Feeds, weights, the baby, and settings are in a SQLite file on the phone (`feeding-tracker.db`) through `src/data/repository.ts`. Screens talk to that interface. The next step can sync those rows without rewriting the screens.
+Feeds, weights, the baby, and settings are in a SQLite file on the phone (`feeding-tracker.db`) through `src/data/repository.ts`. Screens talk to that interface.
 
-`supabase/` holds the SQL for that next step: households, members, invites, babies, feeds, weights, membership-based row level security, soft deletes, and `updated_at` for last-write-wins. Nothing in the app calls Supabase. There is no project and no key.
+When someone signs in, an outbox of pending writes syncs to the Seoul Supabase project. Pulls use a cursor, realtime wakes the other phone, and the newer `updated_at` wins. Apply `supabase/migrations/20261025180000_household_sync.sql` before the first sign-in. The public URL and publishable key are in `.env.example`.
 
 ## Reference data
 
@@ -77,7 +78,7 @@ Feeding amounts are transcribed from CDC and AAP pages. The Sources screen lists
 
 ## Deferred
 
-- Supabase client, Kakao and Google sign-in, invites, and two-phone live sync
+- Google sign-in (the app already has `signInWithGoogleIdToken` for that step)
 - Store listing, Sign in with Apple, and account deletion
 - Home screen widgets and a Live Activity for the timer
 - Length, head circumference, and anything beyond weight-for-age

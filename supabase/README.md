@@ -1,14 +1,19 @@
 # Supabase schema
 
-This folder is the next milestone. The app does not connect to Supabase: there is no project and no keys.
+Apply this file on the Seoul project `feed tracker` (`https://mzcywfgoueflqorpaoil.supabase.co`):
 
-`migrations/20261025120000_init.sql` creates:
+`migrations/20261025180000_household_sync.sql`
 
-- `households`, `household_members`, `invites`
-- `babies`, `feeds`, `weights`
-- `is_member(household_id)` for row level security
-- `create_household` and `accept_invite` so a household can be created and a second parent can join without a select-by-code policy
-- soft deletes (`deleted_at` updates, no delete policy)
-- `updated_at` set by the database on insert and update, for last-write-wins sync
+That file is the whole schema. It is safe to run again. Do not apply an older init migration; that file was removed so it is not run twice.
 
-When a project exists, apply the migration with the Supabase CLI against that project. The phone already stores the same row shapes in SQLite behind `src/data/repository.ts`.
+The SQL creates households, members, invites, babies, feeds, and weights. Row level security uses `is_member`. Invites are created with `create_invite()` and accepted with `accept_invite(code)`, both `SECURITY DEFINER`. Rows are soft-deleted. `updated_at` is set by the database. Realtime is enabled for babies, feeds, weights, and household members.
+
+The phone keeps SQLite as the screen source of truth and syncs when someone is signed in. The publishable key ships in the app. There is no service-role key in the repo.
+
+Dashboard steps after the SQL is applied:
+
+1. Authentication → Providers → Email: on. OTP length 6.
+2. Authentication → Email Templates → Magic Link: the body must show `{{ .Token }}` so the 6-digit code is visible.
+3. Authentication → URL configuration: Site URL `feedinglog://`, redirect allow list `feedinglog://**`.
+4. Authentication → Rate limits: raise the email limit while testing codes.
+5. Google sign-in is not shown yet. Leave the provider off until that hook is wired.

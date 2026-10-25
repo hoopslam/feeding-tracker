@@ -1,12 +1,18 @@
+import { useRouter } from "expo-router";
+import { Pressable, Text } from "react-native";
+
 import { createId } from "@/data/id";
 import type { Baby, WeightEntry } from "@/domain/types";
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
 import { BabyForm, type BabyDraft } from "@/ui/BabyForm";
+import { useColors } from "@/ui/theme";
 import { Screen } from "@/ui/ui";
 
 export default function OnboardingScreen() {
   const app = useApp();
+  const router = useRouter();
+  const colors = useColors();
   const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
 
   const save = async (draft: BabyDraft) => {
@@ -48,6 +54,11 @@ export default function OnboardingScreen() {
         submitLabel={t("startLog")}
         askCurrentWeight
         onSubmit={save}
+        footer={
+          <Pressable accessibilityRole="button" onPress={() => router.push("/settings")}>
+            <Text style={{ color: colors.accent, fontSize: 16, fontWeight: "700" }}>{t("haveHousehold")}</Text>
+          </Pressable>
+        }
       />
     </Screen>
   );

@@ -1,0 +1,665 @@
+import { AppState } from "react-native";
+import * as Network from "expo-network";
+import type { RealtimeChannel } from "@supabase/supabase-js";
+
+import type { Repository } from "@/data/repository";
+import { getRepository } from "@/data/sqliteRepository";
+import type { Baby, BottleContents, Feed, FeedKind, Segment, Sex, WeightEntry } from "@/domain/types";
+import { getSupabase } from "@/sync/client";
+import { inviteLink } from "@/sync/config";
+import { nextCursor, planPull, pushDisposition, type Stamp, type SyncEntity } from "@/sync/merge";
+
+const EPOCH = "1970-01-01T00:00:00.000Z";
+
+export type SyncPhase = "signed-out" | "offline" | "syncing" | "idle" | "error";
+
+export type HouseholdMember = {
+  userId: string;
+  role: "owner" | "caregiver";
+  displayName: string;
+};
+
+export type SyncSnapshot = {
+  phase: SyncPhase;
+  email: string | null;
+  lastSyncedAt: string | null;
+  message: string | null;
+  members: HouseholdMember[];
+};
+
+type SyncHooks = {
+  reload: () => Promise<void>;
+  onStatus: (snapshot: SyncSnapshot) => void;
+};
+
+type Membership = {
+  household_id: string;
+  role: string;
+  display_name: string;
+};
+
+const emptySnapshot = (): SyncSnapshot => ({
+  phase: "signed-out",
+  email: null,
+  lastSyncedAt: null,
+  message: null,
+  members: [],
+});
+
+let hooks: SyncHooks | null = null;
+let snapshot: SyncSnapshot = emptySnapshot();
+let tail: Promise<void> = Promise.resolve();
+let channel: RealtimeChannel | null = null;
+let channelHousehold: string | null = null;
+let realtimeTimer: ReturnType<typeof setTimeout> | null = null;
+let stopListeners: (() => void) | null = null;
+
+function publish(next: SyncSnapshot): void {
+  snapshot = next;
+  hooks?.onStatus(next);
+}
+
+export function startSync(nextHooks: SyncHooks): () => void {
+  hooks = nextHooks;
+  const appState = AppState.addEventListener("change", (state) => {
+    if (state === "active") requestSync();
+  });
+  const network = Network.addNetworkStateListener(() => requestSync());
+  const auth = getSupabase().auth.onAuthStateChange(() => requestSync());
+  const timer = setInterval(() => requestSync(), 30_000);
+  stopListeners = () => {
+    appState.remove();
+    network.remove();
+    auth.data.subscription.unsubscribe();
+    clearInterval(timer);
+    if (realtimeTimer) clearTimeout(realtimeTimer);
+    void stopRealtime();
+  };
+  requestSync();
+  return () => {
+    stopListeners?.();
+    stopListeners = null;
+    hooks = null;
+  };
+}
+
+export function requestSync(): void {
+  if (!hooks) return;
+  void enqueueCycle();
+}
+
+export function syncNow(): Promise<void> {
+  return enqueueCycle();
+}
+
+export async function rememberInvite(code: string): Promise<void> {
+  const normalized = normalizeCode(code);
+  if (!normalized) return;
+  const repository = await getRepository();
+  await repository.setSetting("pendingInviteCode", normalized);
+  requestSync();
+}
+
+export async function acceptInviteCode(code: string): Promise<void> {
+  const normalized = normalizeCode(code);
+  if (!normalized) throw new Error("invite not found");
+  const session = (await getSupabase().auth.getSession()).data.session;
+  const repository = await getRepository();
+  await repository.setSetting("pendingInviteCode", normalized);
+  if (!session) throw new Error("signed-out");
+  await enqueueCycle();
+  const stillPending = await repository.getSetting("pendingInviteCode");
+  if (stillPending || snapshot.phase === "error") throw new Error(snapshot.message ?? "invite");
+}
+
+export async function createInvite(): Promise<{ code: string; expiresAt: string; link: string }> {
+  await enqueueCycle();
+  const { data, error } = await getSupabase().rpc("create_invite");
+  if (error) throw error;
+  const body = data as { code?: string; expires_at?: string } | null;
+  if (!body?.code) throw new Error("no household");
+  return {
+    code: body.code,
+    expiresAt: body.expires_at ?? "",
+    link: inviteLink(body.code),
+  };
+}
+
+function enqueueCycle(): Promise<void> {
+  const run = tail.then(() => cycle());
+  tail = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
+async function cycle(): Promise<void> {
+  const repository = await getRepository();
+  const session = (await getSupabase().auth.getSession()).data.session;
+  const lastSyncedAt = await repository.getSetting("lastSyncedAt");
+  if (!session?.user) {
+    await stopRealtime();
+    publish({ phase: "signed-out", email: null, members: [], message: null, lastSyncedAt });
+    return;
+  }
+  const email = session.user.email ?? null;
+  if (!(await isOnline())) {
+    publish({ phase: "offline", email, members: snapshot.members, message: null, lastSyncedAt });
+    return;
+  }
+  publish({ phase: "syncing", email, members: snapshot.members, message: null, lastSyncedAt });
+  try {
+    const householdId = await ensureHousehold(repository, session.user.id, email);
+    await pullHousehold(repository, householdId);
+    await pushOutbox(repository, householdId, session.user.id);
+    const members = await loadMembers(householdId);
+    ensureRealtime(householdId);
+    const syncedAt = new Date().toISOString();
+    await repository.setSetting("lastSyncedAt", syncedAt);
+    publish({ phase: "idle", email, members, message: null, lastSyncedAt: syncedAt });
+    await hooks?.reload();
+  } catch (caught) {
+    const message = caught instanceof Error ? caught.message : "Sync failed";
+    publish({
+      phase: "error",
+      email,
+      members: snapshot.members,
+      message,
+      lastSyncedAt,
+    });
+  }
+}
+
+async function ensureHousehold(repository: Repository, userId: string, email: string | null): Promise<string> {
+  const pending = ((await repository.getSetting("pendingInviteCode")) ?? "").trim().toUpperCase();
+  if (pending) {
+    const { data, error } = await getSupabase().rpc("accept_invite", {
+      invite_code: pending,
+      display_name: displayName(email),
+    });
+    if (error) {
+      if (error.message.toLowerCase().includes("invite")) {
+        await repository.setSetting("pendingInviteCode", "");
+      }
+      throw error;
+    }
+    const householdId = String(data);
+    await repository.setSetting("pendingInviteCode", "");
+    await repository.setSetting("householdId", householdId);
+    await dropForeignOutbox(repository, householdId);
+    return householdId;
+  }
+
+  const memberships = await listMemberships(userId);
+  if (memberships.length > 0) {
+    const householdId = memberships[0].household_id;
+    const localId = await repository.getHouseholdId();
+    if (localId !== householdId) {
+      const remoteBabies = await countBabies(householdId);
+      const localBaby = await repository.getBaby();
+      if (remoteBabies === 0 && localBaby) {
+        await repository.reassignHousehold(localId, householdId);
+        await enqueueHousehold(repository, householdId);
+      } else {
+        await repository.setSetting("householdId", householdId);
+        await dropForeignOutbox(repository, householdId);
+      }
+    }
+    return householdId;
+  }
+
+  const localId = await repository.getHouseholdId();
+  const localBaby = await repository.getBaby();
+  const { data, error } = await getSupabase().rpc("create_household", {
+    household_name: localBaby?.name || "Family",
+    display_name: displayName(email),
+  });
+  if (error) throw error;
+  const householdId = String(data);
+  await repository.reassignHousehold(localId, householdId);
+  await enqueueHousehold(repository, householdId);
+  return householdId;
+}
+
+async function listMemberships(userId: string): Promise<Membership[]> {
+  const { data, error } = await getSupabase()
+    .from("household_members")
+    .select("household_id, role, display_name")
+    .eq("user_id", userId)
+    .order("joined_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as Membership[];
+}
+
+async function countBabies(householdId: string): Promise<number> {
+  const { count, error } = await getSupabase()
+    .from("babies")
+    .select("id", { count: "exact", head: true })
+    .eq("household_id", householdId);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+async function enqueueHousehold(repository: Repository, householdId: string): Promise<void> {
+  const rows = await repository.exportRows();
+  for (const baby of rows.babies) {
+    if (baby.householdId === householdId) await repository.enqueueRow("baby", baby.id);
+  }
+  for (const feed of rows.feeds) {
+    if (feed.householdId === householdId) await repository.enqueueRow("feed", feed.id);
+  }
+  for (const weight of rows.weights) {
+    if (weight.householdId === householdId) await repository.enqueueRow("weight", weight.id);
+  }
+}
+
+async function dropForeignOutbox(repository: Repository, householdId: string): Promise<void> {
+  const items = await repository.listOutbox();
+  for (const item of items) {
+    const row = await loadRow(repository, item.entity, item.entityId);
+    if (!row || row.householdId !== householdId) await repository.removeOutbox(item.entity, item.entityId);
+  }
+}
+
+async function pullHousehold(repository: Repository, householdId: string): Promise<void> {
+  const cursor = (await repository.getSetting("syncCursor")) || EPOCH;
+  const [babies, feeds, weights] = await Promise.all([
+    selectChanged("babies", householdId, cursor),
+    selectChanged("feeds", householdId, cursor),
+    selectChanged("weights", householdId, cursor),
+  ]);
+  const remoteBabies = (babies as RemoteBaby[]).map(toBaby);
+  const remoteFeeds = (feeds as RemoteFeed[]).map(toFeed);
+  const remoteWeights = (weights as RemoteWeight[]).map(toWeight);
+  await applyPull(repository, "baby", remoteBabies, (id) => repository.getBabyById(id), (row) =>
+    repository.saveBaby(row, { enqueue: false }),
+  );
+  await applyPull(repository, "feed", remoteFeeds, (id) => repository.getFeedById(id), (row) =>
+    repository.saveFeed(row, { enqueue: false }),
+  );
+  await applyPull(repository, "weight", remoteWeights, (id) => repository.getWeightById(id), (row) =>
+    repository.saveWeight(row, { enqueue: false }),
+  );
+  const stamped: Stamp[] = [...remoteBabies, ...remoteFeeds, ...remoteWeights];
+  await repository.setSetting("syncCursor", nextCursor(cursor, stamped));
+}
+
+async function selectChanged(table: "babies" | "feeds" | "weights", householdId: string, cursor: string) {
+  const { data, error } = await getSupabase()
+    .from(table)
+    .select("*")
+    .eq("household_id", householdId)
+    .gte("updated_at", cursor);
+  if (error) throw error;
+  return data ?? [];
+}
+
+async function applyPull<T extends Stamp & { householdId: string }>(
+  repository: Repository,
+  entity: SyncEntity,
+  remoteRows: T[],
+  load: (id: string) => Promise<T | null>,
+  save: (row: T) => Promise<void>,
+): Promise<void> {
+  const local: T[] = [];
+  for (const remote of remoteRows) {
+    const row = await load(remote.id);
+    if (row) local.push(row);
+  }
+  for (const change of planPull(local, remoteRows)) {
+    if ("row" in change) {
+      await save(change.row);
+      await repository.removeOutbox(entity, change.row.id);
+    } else if (change.decision === "keep-local") {
+      await repository.enqueueRow(entity, change.id);
+    } else {
+      await repository.removeOutbox(entity, change.id);
+    }
+  }
+}
+
+async function pushOutbox(repository: Repository, householdId: string, userId: string): Promise<void> {
+  const rank: Record<SyncEntity, number> = { baby: 0, feed: 1, weight: 2 };
+  const items = (await repository.listOutbox()).sort((left, right) => rank[left.entity] - rank[right.entity]);
+  for (const item of items) {
+    const row = await loadRow(repository, item.entity, item.entityId);
+    if (!row || row.householdId !== householdId) {
+      await repository.removeOutbox(item.entity, item.entityId);
+      continue;
+    }
+    const sentUpdatedAt = row.updatedAt;
+    const saved = await pushRow(item.entity, row, userId);
+    const fresh = await loadRow(repository, item.entity, item.entityId);
+    if (!fresh) {
+      await repository.removeOutbox(item.entity, item.entityId);
+      continue;
+    }
+    if (pushDisposition({ sentUpdatedAt, localUpdatedAt: fresh.updatedAt }) !== "clear") continue;
+    const stamped = { ...fresh, updatedAt: asIso(saved.updated_at), createdBy: saved.created_by };
+    if (item.entity === "baby") await repository.saveBaby(stamped as Baby, { enqueue: false });
+    if (item.entity === "feed") await repository.saveFeed(stamped as Feed, { enqueue: false });
+    if (item.entity === "weight") await repository.saveWeight(stamped as WeightEntry, { enqueue: false });
+    await repository.removeOutbox(item.entity, item.entityId);
+  }
+}
+
+async function pushRow(
+  entity: SyncEntity,
+  row: Baby | Feed | WeightEntry,
+  userId: string,
+): Promise<{ updated_at: string; created_by: string }> {
+  if (entity === "baby") return writeRow("babies", row as Baby, babyInsert(row as Baby, userId), babyUpdate(row as Baby));
+  if (entity === "feed") return writeRow("feeds", row as Feed, feedInsert(row as Feed, userId), feedUpdate(row as Feed));
+  return writeRow("weights", row as WeightEntry, weightInsert(row as WeightEntry, userId), weightUpdate(row as WeightEntry));
+}
+
+async function writeRow(
+  table: "babies" | "feeds" | "weights",
+  row: { id: string; createdBy?: string | null },
+  insertRow: Record<string, unknown>,
+  updateRow: Record<string, unknown>,
+): Promise<{ updated_at: string; created_by: string }> {
+  const supabase = getSupabase();
+  const update = async () => {
+    const { data, error } = await supabase
+      .from(table)
+      .update(updateRow)
+      .eq("id", row.id)
+      .select("updated_at, created_by")
+      .maybeSingle();
+    if (error) throw error;
+    return data as { updated_at: string; created_by: string } | null;
+  };
+  if (row.createdBy) {
+    const updated = await update();
+    if (updated) return updated;
+  }
+  const { data, error } = await supabase.from(table).insert(insertRow).select("updated_at, created_by").maybeSingle();
+  if (error?.code === "23505") {
+    const updated = await update();
+    if (updated) return updated;
+  }
+  if (error) throw error;
+  if (!data) throw new Error("Sync did not return the saved row.");
+  return data as { updated_at: string; created_by: string };
+}
+
+async function loadMembers(householdId: string): Promise<HouseholdMember[]> {
+  const { data, error } = await getSupabase()
+    .from("household_members")
+    .select("user_id, role, display_name")
+    .eq("household_id", householdId)
+    .order("joined_at", { ascending: true });
+  if (error) throw error;
+  return ((data ?? []) as { user_id: string; role: string; display_name: string }[]).map((row) => ({
+    userId: row.user_id,
+    role: row.role === "owner" ? "owner" : "caregiver",
+    displayName: row.display_name,
+  }));
+}
+
+function ensureRealtime(householdId: string): void {
+  if (channelHousehold === householdId && channel) return;
+  void stopRealtime();
+  const next = getSupabase().channel(`household:${householdId}`);
+  for (const table of ["babies", "feeds", "weights", "household_members"] as const) {
+    next.on(
+      "postgres_changes",
+      { event: "*", schema: "public", table, filter: `household_id=eq.${householdId}` },
+      () => scheduleRealtime(),
+    );
+  }
+  channel = next.subscribe();
+  channelHousehold = householdId;
+}
+
+function scheduleRealtime(): void {
+  if (realtimeTimer) clearTimeout(realtimeTimer);
+  realtimeTimer = setTimeout(() => {
+    realtimeTimer = null;
+    requestSync();
+  }, 400);
+}
+
+async function stopRealtime(): Promise<void> {
+  channelHousehold = null;
+  if (!channel) return;
+  const current = channel;
+  channel = null;
+  await getSupabase().removeChannel(current);
+}
+
+async function loadRow(
+  repository: Repository,
+  entity: SyncEntity,
+  id: string,
+): Promise<(Baby | Feed | WeightEntry) | null> {
+  if (entity === "baby") return repository.getBabyById(id);
+  if (entity === "feed") return repository.getFeedById(id);
+  return repository.getWeightById(id);
+}
+
+function displayName(email: string | null): string {
+  const local = email?.split("@")[0]?.trim() ?? "";
+  return local.length > 0 ? local.slice(0, 40) : "Parent";
+}
+
+function normalizeCode(code: string): string | null {
+  const normalized = code.trim().toUpperCase();
+  return /^[A-Z0-9]{6}$/.test(normalized) ? normalized : null;
+}
+
+async function isOnline(): Promise<boolean> {
+  const state = await Network.getNetworkStateAsync();
+  if (!state.isConnected) return false;
+  if (state.isInternetReachable === false) return false;
+  return true;
+}
+
+function asIso(value: string | null): string {
+  if (!value) return EPOCH;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toISOString();
+}
+
+function asIsoOrNull(value: string | null): string | null {
+  if (!value) return null;
+  return asIso(value);
+}
+
+function dateKey(value: string): string {
+  return value.slice(0, 10);
+}
+
+function clock(value: string | null): string | null {
+  if (!value) return null;
+  return value.slice(0, 5);
+}
+
+type RemoteBaby = {
+  id: string;
+  household_id: string;
+  name: string;
+  sex: Sex;
+  birth_date: string;
+  birth_time: string | null;
+  birth_weight_g: number;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+type RemoteFeed = {
+  id: string;
+  household_id: string;
+  baby_id: string;
+  kind: FeedKind;
+  started_at: string;
+  ended_at: string | null;
+  segments: unknown;
+  bottle_ml: number | null;
+  bottle_contents: BottleContents | null;
+  note: string | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+type RemoteWeight = {
+  id: string;
+  household_id: string;
+  baby_id: string;
+  measured_on: string;
+  weight_g: number;
+  note: string | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+function toBaby(row: RemoteBaby): Baby {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    name: row.name,
+    sex: row.sex,
+    birthDate: dateKey(row.birth_date),
+    birthTime: clock(row.birth_time),
+    birthWeightG: row.birth_weight_g,
+    createdBy: row.created_by,
+    createdAt: asIso(row.created_at),
+    updatedAt: asIso(row.updated_at),
+    deletedAt: asIsoOrNull(row.deleted_at),
+  };
+}
+
+function toFeed(row: RemoteFeed): Feed {
+  const breast = row.kind === "breast";
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    babyId: row.baby_id,
+    kind: row.kind,
+    startedAt: asIso(row.started_at),
+    endedAt: asIsoOrNull(row.ended_at),
+    segments: segmentsFrom(row.segments),
+    bottleMl: breast ? null : row.bottle_ml,
+    bottleContents: breast ? null : row.bottle_contents,
+    note: row.note,
+    createdBy: row.created_by,
+    createdAt: asIso(row.created_at),
+    updatedAt: asIso(row.updated_at),
+    deletedAt: asIsoOrNull(row.deleted_at),
+  };
+}
+
+function toWeight(row: RemoteWeight): WeightEntry {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    babyId: row.baby_id,
+    measuredOn: dateKey(row.measured_on),
+    weightG: row.weight_g,
+    note: row.note,
+    createdBy: row.created_by,
+    createdAt: asIso(row.created_at),
+    updatedAt: asIso(row.updated_at),
+    deletedAt: asIsoOrNull(row.deleted_at),
+  };
+}
+
+function babyUpdate(row: Baby): Record<string, unknown> {
+  return {
+    name: row.name,
+    sex: row.sex,
+    birth_date: row.birthDate,
+    birth_time: row.birthTime,
+    birth_weight_g: row.birthWeightG,
+    deleted_at: row.deletedAt,
+  };
+}
+
+function babyInsert(row: Baby, userId: string): Record<string, unknown> {
+  return {
+    id: row.id,
+    household_id: row.householdId,
+    created_by: userId,
+    created_at: row.createdAt,
+    ...babyUpdate(row),
+  };
+}
+
+function feedUpdate(row: Feed): Record<string, unknown> {
+  const breast = row.kind === "breast";
+  return {
+    kind: row.kind,
+    started_at: row.startedAt,
+    ended_at: row.endedAt,
+    segments: row.segments,
+    bottle_ml: breast ? null : row.bottleMl,
+    bottle_contents: breast ? null : row.bottleContents,
+    note: row.note,
+    deleted_at: row.deletedAt,
+  };
+}
+
+function feedInsert(row: Feed, userId: string): Record<string, unknown> {
+  return {
+    id: row.id,
+    household_id: row.householdId,
+    baby_id: row.babyId,
+    created_by: userId,
+    created_at: row.createdAt,
+    ...feedUpdate(row),
+  };
+}
+
+function weightUpdate(row: WeightEntry): Record<string, unknown> {
+  return {
+    measured_on: row.measuredOn,
+    weight_g: row.weightG,
+    note: row.note,
+    deleted_at: row.deletedAt,
+  };
+}
+
+function weightInsert(row: WeightEntry, userId: string): Record<string, unknown> {
+  return {
+    id: row.id,
+    household_id: row.householdId,
+    baby_id: row.babyId,
+    created_by: userId,
+    created_at: row.createdAt,
+    ...weightUpdate(row),
+  };
+}
+
+function segmentsFrom(value: unknown): Segment[] {
+  let parsed = value;
+  if (typeof value === "string") {
+    try {
+      parsed = JSON.parse(value) as unknown;
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(parsed)) return [];
+  const segments: Segment[] = [];
+  for (const item of parsed) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    if (row.side !== "left" && row.side !== "right") continue;
+    if (typeof row.startedAt !== "string") continue;
+    segments.push({
+      side: row.side,
+      startedAt: row.startedAt,
+      endedAt: typeof row.endedAt === "string" ? row.endedAt : null,
+    });
+  }
+  return segments;
+}

@@ -27,6 +27,7 @@ create table if not exists babies (
   birth_date text not null,
   birth_time text,
   birth_weight_g integer not null,
+  created_by text,
   created_at text not null,
   updated_at text not null,
   deleted_at text
@@ -43,6 +44,7 @@ create table if not exists feeds (
   bottle_ml integer,
   bottle_contents text,
   note text,
+  created_by text,
   created_at text not null,
   updated_at text not null,
   deleted_at text
@@ -58,9 +60,16 @@ create table if not exists weights (
   measured_on text not null,
   weight_g integer not null,
   note text,
+  created_by text,
   created_at text not null,
   updated_at text not null,
   deleted_at text
+);
+
+create table if not exists outbox (
+  entity text not null,
+  entity_id text not null,
+  primary key (entity, entity_id)
 );
 
 create index if not exists weights_baby_day on weights (baby_id, measured_on);
@@ -75,6 +84,7 @@ type BabyRow = {
   birth_date: string;
   birth_time: string | null;
   birth_weight_g: number;
+  created_by: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -91,6 +101,7 @@ type FeedRow = {
   bottle_ml: number | null;
   bottle_contents: BottleContents | null;
   note: string | null;
+  created_by: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -103,6 +114,7 @@ type WeightRow = {
   measured_on: string;
   weight_g: number;
   note: string | null;
+  created_by: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -138,6 +150,7 @@ function toBaby(row: BabyRow): Baby {
     birthDate: row.birth_date,
     birthTime: row.birth_time,
     birthWeightG: row.birth_weight_g,
+    createdBy: row.created_by,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     deletedAt: row.deleted_at,
@@ -156,6 +169,7 @@ function toFeed(row: FeedRow): Feed {
     bottleMl: row.bottle_ml,
     bottleContents: row.bottle_contents,
     note: row.note,
+    createdBy: row.created_by,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     deletedAt: row.deleted_at,
@@ -170,6 +184,7 @@ function toWeight(row: WeightRow): WeightEntry {
     measuredOn: row.measured_on,
     weightG: row.weight_g,
     note: row.note,
+    createdBy: row.created_by,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     deletedAt: row.deleted_at,
@@ -207,23 +222,33 @@ class SqliteRepository implements Repository {
   }
 
   async getBaby(): Promise<Baby | null> {
+    const householdId = await this.getHouseholdId();
     const row = await this.db.getFirstAsync<BabyRow>(
-      "select * from babies where deleted_at is null order by created_at asc limit 1",
+      "select * from babies where deleted_at is null and household_id = ? order by created_at asc limit 1",
+      householdId,
     );
     return row ? toBaby(row) : null;
   }
 
-  async saveBaby(baby: Baby): Promise<void> {
+  async getBabyById(id: string): Promise<Baby | null> {
+    const row = await this.db.getFirstAsync<BabyRow>("select * from babies where id = ?", id);
+    return row ? toBaby(row) : null;
+  }
+
+  async saveBaby(baby: Baby, options?: { enqueue?: boolean }): Promise<void> {
+    const householdUpdate = options?.enqueue === false ? "household_id = excluded.household_id," : "";
     await this.db.runAsync(
       `insert into babies (
-        id, household_id, name, sex, birth_date, birth_time, birth_weight_g, created_at, updated_at, deleted_at
-      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        id, household_id, name, sex, birth_date, birth_time, birth_weight_g, created_by, created_at, updated_at, deleted_at
+      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       on conflict(id) do update set
+        ${householdUpdate}
         name = excluded.name,
         sex = excluded.sex,
         birth_date = excluded.birth_date,
         birth_time = excluded.birth_time,
         birth_weight_g = excluded.birth_weight_g,
+        created_by = coalesce(excluded.created_by, babies.created_by),
         updated_at = excluded.updated_at,
         deleted_at = excluded.deleted_at`,
       baby.id,
@@ -233,10 +258,12 @@ class SqliteRepository implements Repository {
       baby.birthDate,
       baby.birthTime,
       baby.birthWeightG,
+      baby.createdBy ?? null,
       baby.createdAt,
       baby.updatedAt,
       baby.deletedAt,
     );
+    if (options?.enqueue !== false) await this.enqueue("baby", baby.id);
   }
 
   async listFeeds(babyId: string): Promise<Feed[]> {
@@ -247,13 +274,20 @@ class SqliteRepository implements Repository {
     return rows.map(toFeed);
   }
 
-  async saveFeed(feed: Feed): Promise<void> {
+  async getFeedById(id: string): Promise<Feed | null> {
+    const row = await this.db.getFirstAsync<FeedRow>("select * from feeds where id = ?", id);
+    return row ? toFeed(row) : null;
+  }
+
+  async saveFeed(feed: Feed, options?: { enqueue?: boolean }): Promise<void> {
+    const remoteIds = options?.enqueue === false ? "household_id = excluded.household_id, baby_id = excluded.baby_id," : "";
     await this.db.runAsync(
       `insert into feeds (
         id, household_id, baby_id, kind, started_at, ended_at, segments_json,
-        bottle_ml, bottle_contents, note, created_at, updated_at, deleted_at
-      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        bottle_ml, bottle_contents, note, created_by, created_at, updated_at, deleted_at
+      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       on conflict(id) do update set
+        ${remoteIds}
         kind = excluded.kind,
         started_at = excluded.started_at,
         ended_at = excluded.ended_at,
@@ -261,6 +295,7 @@ class SqliteRepository implements Repository {
         bottle_ml = excluded.bottle_ml,
         bottle_contents = excluded.bottle_contents,
         note = excluded.note,
+        created_by = coalesce(excluded.created_by, feeds.created_by),
         updated_at = excluded.updated_at,
         deleted_at = excluded.deleted_at`,
       feed.id,
@@ -273,10 +308,12 @@ class SqliteRepository implements Repository {
       feed.bottleMl,
       feed.bottleContents,
       feed.note,
+      feed.createdBy ?? null,
       feed.createdAt,
       feed.updatedAt,
       feed.deletedAt,
     );
+    if (options?.enqueue !== false) await this.enqueue("feed", feed.id);
   }
 
   async softDeleteFeed(id: string, atIso: string): Promise<void> {
@@ -286,6 +323,7 @@ class SqliteRepository implements Repository {
       atIso,
       id,
     );
+    await this.enqueue("feed", id);
   }
 
   async listWeights(babyId: string): Promise<WeightEntry[]> {
@@ -296,15 +334,23 @@ class SqliteRepository implements Repository {
     return rows.map(toWeight);
   }
 
-  async saveWeight(weight: WeightEntry): Promise<void> {
+  async getWeightById(id: string): Promise<WeightEntry | null> {
+    const row = await this.db.getFirstAsync<WeightRow>("select * from weights where id = ?", id);
+    return row ? toWeight(row) : null;
+  }
+
+  async saveWeight(weight: WeightEntry, options?: { enqueue?: boolean }): Promise<void> {
+    const remoteIds = options?.enqueue === false ? "household_id = excluded.household_id, baby_id = excluded.baby_id," : "";
     await this.db.runAsync(
       `insert into weights (
-        id, household_id, baby_id, measured_on, weight_g, note, created_at, updated_at, deleted_at
-      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        id, household_id, baby_id, measured_on, weight_g, note, created_by, created_at, updated_at, deleted_at
+      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       on conflict(id) do update set
+        ${remoteIds}
         measured_on = excluded.measured_on,
         weight_g = excluded.weight_g,
         note = excluded.note,
+        created_by = coalesce(excluded.created_by, weights.created_by),
         updated_at = excluded.updated_at,
         deleted_at = excluded.deleted_at`,
       weight.id,
@@ -313,10 +359,12 @@ class SqliteRepository implements Repository {
       weight.measuredOn,
       weight.weightG,
       weight.note,
+      weight.createdBy ?? null,
       weight.createdAt,
       weight.updatedAt,
       weight.deletedAt,
     );
+    if (options?.enqueue !== false) await this.enqueue("weight", weight.id);
   }
 
   async exportRows(): Promise<{ babies: Baby[]; feeds: Feed[]; weights: WeightEntry[] }> {
@@ -338,6 +386,43 @@ class SqliteRepository implements Repository {
       atIso,
       atIso,
       id,
+    );
+    await this.enqueue("weight", id);
+  }
+
+  async listOutbox(): Promise<{ entity: "baby" | "feed" | "weight"; entityId: string }[]> {
+    const rows = await this.db.getAllAsync<{ entity: string; entity_id: string }>(
+      "select entity, entity_id from outbox",
+    );
+    return rows.flatMap((row) =>
+      row.entity === "baby" || row.entity === "feed" || row.entity === "weight"
+        ? [{ entity: row.entity, entityId: row.entity_id }]
+        : [],
+    );
+  }
+
+  async enqueueRow(entity: "baby" | "feed" | "weight", entityId: string): Promise<void> {
+    await this.enqueue(entity, entityId);
+  }
+
+  async removeOutbox(entity: "baby" | "feed" | "weight", entityId: string): Promise<void> {
+    await this.db.runAsync("delete from outbox where entity = ? and entity_id = ?", entity, entityId);
+  }
+
+  async reassignHousehold(fromId: string, toId: string): Promise<void> {
+    await this.db.withTransactionAsync(async () => {
+      await this.db.runAsync("update babies set household_id = ? where household_id = ?", toId, fromId);
+      await this.db.runAsync("update feeds set household_id = ? where household_id = ?", toId, fromId);
+      await this.db.runAsync("update weights set household_id = ? where household_id = ?", toId, fromId);
+    });
+    await this.setSetting("householdId", toId);
+  }
+
+  private async enqueue(entity: "baby" | "feed" | "weight", entityId: string): Promise<void> {
+    await this.db.runAsync(
+      "insert into outbox (entity, entity_id) values (?, ?) on conflict (entity, entity_id) do nothing",
+      entity,
+      entityId,
     );
   }
 }
@@ -361,7 +446,16 @@ async function openRepository(): Promise<Repository> {
   }
   await db.execAsync(SCHEMA);
   await dropWeightSourceColumn(db);
+  await ensureTextColumn(db, "babies", "created_by");
+  await ensureTextColumn(db, "feeds", "created_by");
+  await ensureTextColumn(db, "weights", "created_by");
   return new SqliteRepository(db);
+}
+
+async function ensureTextColumn(db: SQLite.SQLiteDatabase, table: string, column: string): Promise<void> {
+  const columns = await db.getAllAsync<{ name: string }>(`pragma table_info(${table})`);
+  if (columns.some((item) => item.name === column)) return;
+  await db.execAsync(`alter table ${table} add column ${column} text`);
 }
 
 /**
