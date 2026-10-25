@@ -8,12 +8,15 @@ export const supabaseUrl =
 export const supabasePublishableKey =
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_vm8sVDnfNksj2j9vKeMwNg_ju_2ivST";
 
-/** Set in app config from EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID. Empty until that value is provided. */
+/** Public Google web client ID. The Android OAuth client stays in Google Cloud, not in this app. */
+export const googleWebClientIdValue =
+  "289670250555-da7sl9j9v5q0glrfctbn9ronl7nf742j.apps.googleusercontent.com";
+
 export function googleWebClientId(): string {
-  const fromEnv = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() ?? "";
+  const fromEnv = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() || "";
   if (fromEnv) return fromEnv;
-  const extra = readExtraGoogleId();
-  return extra.trim();
+  const extra = readExtraGoogleId().trim();
+  return extra || googleWebClientIdValue;
 }
 
 function readExtraGoogleId(): string {
