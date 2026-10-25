@@ -11,7 +11,7 @@ import {
 import { getRepository } from "@/data/sqliteRepository";
 import type { Baby, Feed, WeightEntry, WeightUnit } from "@/domain/types";
 import type { Locale } from "@/i18n";
-import { sendEmailCode, signOutAccount, verifyEmailCode } from "@/sync/auth";
+import { completeAuthFromUrl, sendEmailCode, signOutAccount, verifyEmailCode } from "@/sync/auth";
 import { signInWithGoogle, signOutGoogle } from "@/sync/google";
 import {
   acceptInviteCode,
@@ -49,6 +49,8 @@ type AppData = {
   account: SyncSnapshot;
   sendCode: (email: string) => Promise<void>;
   verifyCode: (email: string, code: string) => Promise<void>;
+  completeAuthLink: (url: string | null) => Promise<boolean>;
+  authProblem: string | null;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   createInvite: () => Promise<{ code: string; expiresAt: string; link: string }>;
@@ -68,6 +70,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [weights, setWeights] = useState<WeightEntry[]>([]);
   const [locale, setLocaleState] = useState<Locale>("en");
   const [weightUnit, setWeightUnitState] = useState<WeightUnit>("kg");
+  const [authProblem, setAuthProblem] = useState<string | null>(null);
   const [account, setAccount] = useState<SyncSnapshot>({
     phase: "signed-out",
     email: null,
@@ -197,7 +200,21 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const verifyCode = useCallback(async (email: string, token: string) => {
     await verifyEmailCode(email, token);
+    setAuthProblem(null);
     await syncNow();
+  }, []);
+
+  const completeAuthLink = useCallback(async (url: string | null) => {
+    setAuthProblem(null);
+    try {
+      const done = await completeAuthFromUrl(url);
+      if (!done) return false;
+      await syncNow();
+      return true;
+    } catch (caught) {
+      setAuthProblem(caught instanceof Error ? caught.message : "auth");
+      return false;
+    }
   }, []);
 
   const continueWithGoogle = useCallback(async () => {
@@ -248,6 +265,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       account,
       sendCode,
       verifyCode,
+      completeAuthLink,
+      authProblem,
       signInWithGoogle: continueWithGoogle,
       signOut,
       createInvite: makeInvite,
@@ -277,6 +296,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       account,
       sendCode,
       verifyCode,
+      completeAuthLink,
+      authProblem,
       continueWithGoogle,
       signOut,
       makeInvite,

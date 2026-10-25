@@ -7,6 +7,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useColorScheme } from "react-native";
 
 import { AppStateProvider, useApp } from "@/state/AppState";
+import { authCallbackFromUrl } from "@/sync/authCallback";
 import { inviteCodeFromUrl } from "@/sync/config";
 import { Screen, Title, Muted } from "@/ui/ui";
 
@@ -23,7 +24,7 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { ready, error, baby, rememberInvite } = useApp();
+  const { ready, error, baby, rememberInvite, completeAuthLink } = useApp();
   const pathname = usePathname();
   const router = useRouter();
   const scheme = useColorScheme();
@@ -37,6 +38,12 @@ function RootNavigator() {
   useEffect(() => {
     if (!ready) return;
     const apply = (url: string | null) => {
+      if (authCallbackFromUrl(url)) {
+        void completeAuthLink(url).then((ok) => {
+          if (!ok && pathnameRef.current !== "/settings") router.push("/settings");
+        });
+        return;
+      }
       const code = inviteCodeFromUrl(url);
       if (!code) return;
       void rememberInvite(code).then(() => {
@@ -46,7 +53,7 @@ function RootNavigator() {
     void Linking.getInitialURL().then(apply);
     const subscription = Linking.addEventListener("url", (event) => apply(event.url));
     return () => subscription.remove();
-  }, [ready, rememberInvite, router]);
+  }, [ready, rememberInvite, completeAuthLink, router]);
 
   useEffect(() => {
     if (!ready || error) return;

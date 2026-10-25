@@ -15,7 +15,6 @@ The phone keeps SQLite as the screen source of truth and syncs when someone is s
 Dashboard steps after the SQL is applied:
 
 1. Authentication → Providers → Email: on. OTP length 6.
-2. Authentication → Email Templates → Magic Link: the body must show `{{ .Token }}` so the 6-digit code is visible.
-3. Authentication → URL configuration: Site URL `feedinglog://`, redirect allow list `feedinglog://**`.
+2. Authentication → URL configuration: Site URL `feedinglog://`, redirect allow list `feedinglog://**`. The app sends email links to `feedinglog://auth-callback`. A 6-digit code still works if a later template shows `{{ .Token }}`.
+3. Authentication → Providers → Google: on, with the web client ID from `.env.production`.
 4. Authentication → Rate limits: raise the email limit while testing codes.
-5. Google sign-in is not shown yet. Leave the provider off until that hook is wired.

@@ -120,12 +120,13 @@ export function AccountPanel() {
               void run(async () => {
                 await app.sendCode(email);
                 setCodeSent(true);
-                setNotice(t("codeSent"));
               }, t("authFailed"))
             }
           />
           {codeSent ? (
             <>
+              <Muted>{t("codeSent")}</Muted>
+              <Muted>{t("codeOptional")}</Muted>
               <FieldLabel>{t("codeLabel")}</FieldLabel>
               <TextField
                 label={t("codeLabel")}
@@ -146,7 +147,9 @@ export function AccountPanel() {
           {notice ? <Muted>{notice}</Muted> : null}
         </>
       )}
-      {problem ? <Text style={{ color: colors.danger }}>{problem}</Text> : null}
+      {problem || (!signedIn && app.authProblem) ? (
+        <Text style={{ color: colors.danger }}>{problem ?? t("authFailed")}</Text>
+      ) : null}
     </View>
   );
 }
