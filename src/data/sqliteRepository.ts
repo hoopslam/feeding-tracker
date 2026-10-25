@@ -10,8 +10,11 @@ import type {
   Segment,
   Sex,
   Side,
+  Todo,
+  VaccineRecord,
   WeightEntry,
 } from "@/domain/types";
+import type { SyncEntity } from "@/sync/merge";
 
 const SCHEMA = `
 create table if not exists settings (
@@ -65,6 +68,37 @@ create table if not exists weights (
   updated_at text not null,
   deleted_at text
 );
+
+create table if not exists vaccine_records (
+  id text primary key not null,
+  household_id text not null,
+  baby_id text not null,
+  code text not null,
+  done_on text not null,
+  created_by text,
+  created_at text not null,
+  updated_at text not null,
+  deleted_at text
+);
+
+create index if not exists vaccine_records_baby on vaccine_records (baby_id, code);
+create index if not exists vaccine_records_household_updated on vaccine_records (household_id, updated_at);
+
+create table if not exists todos (
+  id text primary key not null,
+  household_id text not null,
+  baby_id text not null,
+  title text not null,
+  due_on text,
+  done_on text,
+  created_by text,
+  created_at text not null,
+  updated_at text not null,
+  deleted_at text
+);
+
+create index if not exists todos_baby on todos (baby_id, due_on);
+create index if not exists todos_household_updated on todos (household_id, updated_at);
 
 create table if not exists outbox (
   entity text not null,
@@ -189,6 +223,66 @@ function toWeight(row: WeightRow): WeightEntry {
     updatedAt: row.updated_at,
     deletedAt: row.deleted_at,
   };
+}
+
+type VaccineRow = {
+  id: string;
+  household_id: string;
+  baby_id: string;
+  code: string;
+  done_on: string;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+type TodoRow = {
+  id: string;
+  household_id: string;
+  baby_id: string;
+  title: string;
+  due_on: string | null;
+  done_on: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+function toVaccine(row: VaccineRow): VaccineRecord {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    babyId: row.baby_id,
+    code: row.code,
+    doneOn: row.done_on,
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at,
+  };
+}
+
+function toTodo(row: TodoRow): Todo {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    babyId: row.baby_id,
+    title: row.title,
+    dueOn: row.due_on,
+    doneOn: row.done_on,
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at,
+  };
+}
+
+const ENTITIES: readonly SyncEntity[] = ["baby", "feed", "weight", "vaccine", "todo"];
+
+function isEntity(value: string): value is SyncEntity {
+  return ENTITIES.some((entity) => entity === value);
 }
 
 class SqliteRepository implements Repository {
@@ -367,16 +461,124 @@ class SqliteRepository implements Repository {
     if (options?.enqueue !== false) await this.enqueue("weight", weight.id);
   }
 
-  async listAllRows(): Promise<{ babies: Baby[]; feeds: Feed[]; weights: WeightEntry[] }> {
+  async listVaccines(babyId: string): Promise<VaccineRecord[]> {
+    const rows = await this.db.getAllAsync<VaccineRow>(
+      "select * from vaccine_records where baby_id = ? and deleted_at is null order by done_on asc",
+      babyId,
+    );
+    return rows.map(toVaccine);
+  }
+
+  async getVaccineById(id: string): Promise<VaccineRecord | null> {
+    const row = await this.db.getFirstAsync<VaccineRow>("select * from vaccine_records where id = ?", id);
+    return row ? toVaccine(row) : null;
+  }
+
+  async saveVaccine(row: VaccineRecord, options?: { enqueue?: boolean }): Promise<void> {
+    const remoteIds = options?.enqueue === false ? "household_id = excluded.household_id, baby_id = excluded.baby_id," : "";
+    await this.db.runAsync(
+      `insert into vaccine_records (
+        id, household_id, baby_id, code, done_on, created_by, created_at, updated_at, deleted_at
+      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      on conflict(id) do update set
+        ${remoteIds}
+        code = excluded.code,
+        done_on = excluded.done_on,
+        created_by = coalesce(excluded.created_by, vaccine_records.created_by),
+        updated_at = excluded.updated_at,
+        deleted_at = excluded.deleted_at`,
+      row.id,
+      row.householdId,
+      row.babyId,
+      row.code,
+      row.doneOn,
+      row.createdBy ?? null,
+      row.createdAt,
+      row.updatedAt,
+      row.deletedAt,
+    );
+    if (options?.enqueue !== false) await this.enqueue("vaccine", row.id);
+  }
+
+  async softDeleteVaccine(id: string, atIso: string): Promise<void> {
+    await this.db.runAsync(
+      "update vaccine_records set deleted_at = ?, updated_at = ? where id = ?",
+      atIso,
+      atIso,
+      id,
+    );
+    await this.enqueue("vaccine", id);
+  }
+
+  async listTodos(babyId: string): Promise<Todo[]> {
+    const rows = await this.db.getAllAsync<TodoRow>(
+      "select * from todos where baby_id = ? and deleted_at is null order by coalesce(due_on, '9999-99-99') asc, created_at asc",
+      babyId,
+    );
+    return rows.map(toTodo);
+  }
+
+  async getTodoById(id: string): Promise<Todo | null> {
+    const row = await this.db.getFirstAsync<TodoRow>("select * from todos where id = ?", id);
+    return row ? toTodo(row) : null;
+  }
+
+  async saveTodo(row: Todo, options?: { enqueue?: boolean }): Promise<void> {
+    const remoteIds = options?.enqueue === false ? "household_id = excluded.household_id, baby_id = excluded.baby_id," : "";
+    await this.db.runAsync(
+      `insert into todos (
+        id, household_id, baby_id, title, due_on, done_on, created_by, created_at, updated_at, deleted_at
+      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      on conflict(id) do update set
+        ${remoteIds}
+        title = excluded.title,
+        due_on = excluded.due_on,
+        done_on = excluded.done_on,
+        created_by = coalesce(excluded.created_by, todos.created_by),
+        updated_at = excluded.updated_at,
+        deleted_at = excluded.deleted_at`,
+      row.id,
+      row.householdId,
+      row.babyId,
+      row.title,
+      row.dueOn,
+      row.doneOn,
+      row.createdBy ?? null,
+      row.createdAt,
+      row.updatedAt,
+      row.deletedAt,
+    );
+    if (options?.enqueue !== false) await this.enqueue("todo", row.id);
+  }
+
+  async softDeleteTodo(id: string, atIso: string): Promise<void> {
+    await this.db.runAsync(
+      "update todos set deleted_at = ?, updated_at = ? where id = ?",
+      atIso,
+      atIso,
+      id,
+    );
+    await this.enqueue("todo", id);
+  }
+
+  async listAllRows(): Promise<{
+    babies: Baby[];
+    feeds: Feed[];
+    weights: WeightEntry[];
+    vaccines: VaccineRecord[];
+    todos: Todo[];
+  }> {
     const babies = await this.db.getAllAsync<BabyRow>("select * from babies order by created_at asc");
     const feeds = await this.db.getAllAsync<FeedRow>("select * from feeds order by started_at asc");
-    const weights = await this.db.getAllAsync<WeightRow>(
-      "select * from weights order by measured_on asc",
-    );
+    const weights = await this.db.getAllAsync<WeightRow>("select * from weights order by measured_on asc");
+    const vaccines = await this.db.getAllAsync<VaccineRow>("select * from vaccine_records order by created_at asc");
+    const todos = await this.db.getAllAsync<TodoRow>("select * from todos order by created_at asc");
     return {
       babies: babies.map(toBaby),
       feeds: feeds.map(toFeed),
       weights: weights.map(toWeight),
+      vaccines: vaccines.map(toVaccine),
+      todos: todos.map(toTodo),
     };
   }
 
@@ -390,22 +592,20 @@ class SqliteRepository implements Repository {
     await this.enqueue("weight", id);
   }
 
-  async listOutbox(): Promise<{ entity: "baby" | "feed" | "weight"; entityId: string }[]> {
+  async listOutbox(): Promise<{ entity: SyncEntity; entityId: string }[]> {
     const rows = await this.db.getAllAsync<{ entity: string; entity_id: string }>(
       "select entity, entity_id from outbox",
     );
     return rows.flatMap((row) =>
-      row.entity === "baby" || row.entity === "feed" || row.entity === "weight"
-        ? [{ entity: row.entity, entityId: row.entity_id }]
-        : [],
+      isEntity(row.entity) ? [{ entity: row.entity, entityId: row.entity_id }] : [],
     );
   }
 
-  async enqueueRow(entity: "baby" | "feed" | "weight", entityId: string): Promise<void> {
+  async enqueueRow(entity: SyncEntity, entityId: string): Promise<void> {
     await this.enqueue(entity, entityId);
   }
 
-  async removeOutbox(entity: "baby" | "feed" | "weight", entityId: string): Promise<void> {
+  async removeOutbox(entity: SyncEntity, entityId: string): Promise<void> {
     await this.db.runAsync("delete from outbox where entity = ? and entity_id = ?", entity, entityId);
   }
 
@@ -414,11 +614,13 @@ class SqliteRepository implements Repository {
       await this.db.runAsync("update babies set household_id = ? where household_id = ?", toId, fromId);
       await this.db.runAsync("update feeds set household_id = ? where household_id = ?", toId, fromId);
       await this.db.runAsync("update weights set household_id = ? where household_id = ?", toId, fromId);
+      await this.db.runAsync("update vaccine_records set household_id = ? where household_id = ?", toId, fromId);
+      await this.db.runAsync("update todos set household_id = ? where household_id = ?", toId, fromId);
     });
     await this.setSetting("householdId", toId);
   }
 
-  private async enqueue(entity: "baby" | "feed" | "weight", entityId: string): Promise<void> {
+  private async enqueue(entity: SyncEntity, entityId: string): Promise<void> {
     await this.db.runAsync(
       "insert into outbox (entity, entity_id) values (?, ?) on conflict (entity, entity_id) do nothing",
       entity,

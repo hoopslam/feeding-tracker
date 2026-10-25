@@ -4,7 +4,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 
 import type { Repository } from "@/data/repository";
 import { getRepository, setLocalWriteListener } from "@/data/sqliteRepository";
-import type { Baby, BottleContents, Feed, FeedKind, Segment, Sex, WeightEntry } from "@/domain/types";
+import type { Baby, BottleContents, Feed, FeedKind, Segment, Sex, Todo, VaccineRecord, WeightEntry } from "@/domain/types";
 import { getSupabase } from "@/sync/client";
 import { inviteLink } from "@/sync/config";
 import { nextCursor, planPull, pushDisposition, type Stamp, type SyncEntity } from "@/sync/merge";
@@ -47,7 +47,7 @@ const emptySnapshot = (): SyncSnapshot => ({
   members: [],
 });
 
-const REALTIME_TABLES = ["babies", "feeds", "weights", "household_members"] as const;
+const REALTIME_TABLES = ["babies", "feeds", "weights", "household_members", "vaccine_records", "todos"] as const;
 
 let hooks: SyncHooks | null = null;
 let snapshot: SyncSnapshot = emptySnapshot();
@@ -304,6 +304,12 @@ async function enqueueHousehold(repository: Repository, householdId: string): Pr
   for (const weight of rows.weights) {
     if (weight.householdId === householdId) await repository.enqueueRow("weight", weight.id);
   }
+  for (const vaccine of rows.vaccines) {
+    if (vaccine.householdId === householdId) await repository.enqueueRow("vaccine", vaccine.id);
+  }
+  for (const todo of rows.todos) {
+    if (todo.householdId === householdId) await repository.enqueueRow("todo", todo.id);
+  }
 }
 
 async function dropForeignOutbox(repository: Repository, householdId: string): Promise<void> {
@@ -316,14 +322,18 @@ async function dropForeignOutbox(repository: Repository, householdId: string): P
 
 async function pullHousehold(repository: Repository, householdId: string): Promise<void> {
   const cursor = (await repository.getSetting("syncCursor")) || EPOCH;
-  const [babies, feeds, weights] = await Promise.all([
+  const [babies, feeds, weights, vaccines, todos] = await Promise.all([
     selectChanged("babies", householdId, cursor),
     selectChanged("feeds", householdId, cursor),
     selectChanged("weights", householdId, cursor),
+    selectChanged("vaccine_records", householdId, cursor),
+    selectChanged("todos", householdId, cursor),
   ]);
   const remoteBabies = (babies as RemoteBaby[]).map(toBaby);
   const remoteFeeds = (feeds as RemoteFeed[]).map(toFeed);
   const remoteWeights = (weights as RemoteWeight[]).map(toWeight);
+  const remoteVaccines = (vaccines as RemoteVaccine[]).map(toVaccine);
+  const remoteTodos = (todos as RemoteTodo[]).map(toTodo);
   await applyPull(repository, "baby", remoteBabies, (id) => repository.getBabyById(id), (row) =>
     repository.saveBaby(row, { enqueue: false }),
   );
@@ -333,11 +343,21 @@ async function pullHousehold(repository: Repository, householdId: string): Promi
   await applyPull(repository, "weight", remoteWeights, (id) => repository.getWeightById(id), (row) =>
     repository.saveWeight(row, { enqueue: false }),
   );
-  const stamped: Stamp[] = [...remoteBabies, ...remoteFeeds, ...remoteWeights];
+  await applyPull(repository, "vaccine", remoteVaccines, (id) => repository.getVaccineById(id), (row) =>
+    repository.saveVaccine(row, { enqueue: false }),
+  );
+  await applyPull(repository, "todo", remoteTodos, (id) => repository.getTodoById(id), (row) =>
+    repository.saveTodo(row, { enqueue: false }),
+  );
+  const stamped: Stamp[] = [...remoteBabies, ...remoteFeeds, ...remoteWeights, ...remoteVaccines, ...remoteTodos];
   await repository.setSetting("syncCursor", nextCursor(cursor, stamped));
 }
 
-async function selectChanged(table: "babies" | "feeds" | "weights", householdId: string, cursor: string) {
+async function selectChanged(
+  table: "babies" | "feeds" | "weights" | "vaccine_records" | "todos",
+  householdId: string,
+  cursor: string,
+) {
   const { data, error } = await getSupabase()
     .from(table)
     .select("*")
@@ -372,7 +392,7 @@ async function applyPull<T extends Stamp & { householdId: string }>(
 }
 
 async function pushOutbox(repository: Repository, householdId: string, userId: string): Promise<void> {
-  const rank: Record<SyncEntity, number> = { baby: 0, feed: 1, weight: 2 };
+  const rank: Record<SyncEntity, number> = { baby: 0, feed: 1, weight: 2, vaccine: 3, todo: 4 };
   const items = (await repository.listOutbox()).sort((left, right) => rank[left.entity] - rank[right.entity]);
   for (const item of items) {
     const row = await loadRow(repository, item.entity, item.entityId);
@@ -392,22 +412,28 @@ async function pushOutbox(repository: Repository, householdId: string, userId: s
     if (item.entity === "baby") await repository.saveBaby(stamped as Baby, { enqueue: false });
     if (item.entity === "feed") await repository.saveFeed(stamped as Feed, { enqueue: false });
     if (item.entity === "weight") await repository.saveWeight(stamped as WeightEntry, { enqueue: false });
+    if (item.entity === "vaccine") await repository.saveVaccine(stamped as VaccineRecord, { enqueue: false });
+    if (item.entity === "todo") await repository.saveTodo(stamped as Todo, { enqueue: false });
     await repository.removeOutbox(item.entity, item.entityId);
   }
 }
 
 async function pushRow(
   entity: SyncEntity,
-  row: Baby | Feed | WeightEntry,
+  row: Baby | Feed | WeightEntry | VaccineRecord | Todo,
   userId: string,
 ): Promise<{ updated_at: string; created_by: string }> {
   if (entity === "baby") return writeRow("babies", row as Baby, babyInsert(row as Baby, userId), babyUpdate(row as Baby));
   if (entity === "feed") return writeRow("feeds", row as Feed, feedInsert(row as Feed, userId), feedUpdate(row as Feed));
-  return writeRow("weights", row as WeightEntry, weightInsert(row as WeightEntry, userId), weightUpdate(row as WeightEntry));
+  if (entity === "weight") return writeRow("weights", row as WeightEntry, weightInsert(row as WeightEntry, userId), weightUpdate(row as WeightEntry));
+  if (entity === "vaccine") {
+    return writeRow("vaccine_records", row as VaccineRecord, vaccineInsert(row as VaccineRecord, userId), vaccineUpdate(row as VaccineRecord));
+  }
+  return writeRow("todos", row as Todo, todoInsert(row as Todo, userId), todoUpdate(row as Todo));
 }
 
 async function writeRow(
-  table: "babies" | "feeds" | "weights",
+  table: "babies" | "feeds" | "weights" | "vaccine_records" | "todos",
   row: { id: string; createdBy?: string | null },
   insertRow: Record<string, unknown>,
   updateRow: Record<string, unknown>,
@@ -507,10 +533,12 @@ async function loadRow(
   repository: Repository,
   entity: SyncEntity,
   id: string,
-): Promise<(Baby | Feed | WeightEntry) | null> {
+): Promise<(Baby | Feed | WeightEntry | VaccineRecord | Todo) | null> {
   if (entity === "baby") return repository.getBabyById(id);
   if (entity === "feed") return repository.getFeedById(id);
-  return repository.getWeightById(id);
+  if (entity === "weight") return repository.getWeightById(id);
+  if (entity === "vaccine") return repository.getVaccineById(id);
+  return repository.getTodoById(id);
 }
 
 async function requireSignedIn(): Promise<void> {
@@ -633,6 +661,90 @@ function toFeed(row: RemoteFeed): Feed {
     createdAt: asIso(row.created_at),
     updatedAt: asIso(row.updated_at),
     deletedAt: asIsoOrNull(row.deleted_at),
+  };
+}
+
+type RemoteVaccine = {
+  id: string;
+  household_id: string;
+  baby_id: string;
+  code: string;
+  done_on: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+type RemoteTodo = {
+  id: string;
+  household_id: string;
+  baby_id: string;
+  title: string;
+  due_on: string | null;
+  done_on: string | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+function toVaccine(row: RemoteVaccine): VaccineRecord {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    babyId: row.baby_id,
+    code: row.code,
+    doneOn: dateKey(row.done_on),
+    createdBy: row.created_by,
+    createdAt: asIso(row.created_at),
+    updatedAt: asIso(row.updated_at),
+    deletedAt: asIsoOrNull(row.deleted_at),
+  };
+}
+
+function toTodo(row: RemoteTodo): Todo {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    babyId: row.baby_id,
+    title: row.title,
+    dueOn: row.due_on ? dateKey(row.due_on) : null,
+    doneOn: row.done_on ? dateKey(row.done_on) : null,
+    createdBy: row.created_by,
+    createdAt: asIso(row.created_at),
+    updatedAt: asIso(row.updated_at),
+    deletedAt: asIsoOrNull(row.deleted_at),
+  };
+}
+
+function vaccineUpdate(row: VaccineRecord): Record<string, unknown> {
+  return { code: row.code, done_on: row.doneOn, deleted_at: row.deletedAt };
+}
+
+function vaccineInsert(row: VaccineRecord, userId: string): Record<string, unknown> {
+  return {
+    id: row.id,
+    household_id: row.householdId,
+    baby_id: row.babyId,
+    created_by: userId,
+    created_at: row.createdAt,
+    ...vaccineUpdate(row),
+  };
+}
+
+function todoUpdate(row: Todo): Record<string, unknown> {
+  return { title: row.title, due_on: row.dueOn, done_on: row.doneOn, deleted_at: row.deletedAt };
+}
+
+function todoInsert(row: Todo, userId: string): Record<string, unknown> {
+  return {
+    id: row.id,
+    household_id: row.householdId,
+    baby_id: row.babyId,
+    created_by: userId,
+    created_at: row.createdAt,
+    ...todoUpdate(row),
   };
 }
 

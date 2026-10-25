@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, Switch, View } from "react-native";
 
 import type { WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
@@ -30,6 +30,22 @@ export default function SettingsScreen() {
               { value: "ko", label: t("korean") },
             ]}
           />
+        </View>
+        <View style={styles.block}>
+          <View style={styles.reminder}>
+            <View style={styles.grow}>
+              <FieldLabel>{t("careReminders")}</FieldLabel>
+              <Muted>{t("careRemindersHint")}</Muted>
+            </View>
+            <Switch
+              accessibilityLabel={t("careReminders")}
+              value={app.remindersEnabled}
+              onValueChange={(value) => void app.setRemindersEnabled(value)}
+              trackColor={{ true: colors.accent, false: colors.line }}
+              thumbColor={colors.card}
+            />
+          </View>
+          {app.remindersDenied ? <Muted>{t("careRemindersDenied")}</Muted> : null}
         </View>
         <View style={styles.block}>
           <FieldLabel>{t("weightUnit")}</FieldLabel>
@@ -67,4 +83,6 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 16, paddingBottom: 40 },
   block: { gap: 6 },
+  reminder: { flexDirection: "row", alignItems: "center", gap: 12 },
+  grow: { flex: 1, gap: 4 },
 });

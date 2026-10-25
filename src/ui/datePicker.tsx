@@ -10,6 +10,7 @@ export function DateField({
   minimum,
   previousLabel,
   nextLabel,
+  allowFuture = false,
 }: {
   label: string;
   value: string;
@@ -18,8 +19,9 @@ export function DateField({
   minimum?: string;
   previousLabel: string;
   nextLabel: string;
+  allowFuture?: boolean;
 }) {
-  const max = todayDateKey();
+  const max = allowFuture ? "9999-12-31" : todayDateKey();
   return (
     <DateStepper
       label={label}

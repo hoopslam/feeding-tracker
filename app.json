@@ -2,7 +2,7 @@
   "expo": {
     "name": "Baby Feed Tracker",
     "slug": "feeding-tracker",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "feedinglog",
@@ -15,7 +15,7 @@
     },
     "android": {
       "package": "com.hoopslam.feedingtracker",
-      "versionCode": 7,
+      "versionCode": 8,
       "adaptiveIcon": {
         "backgroundColor": "#F6E4D6",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -59,6 +59,7 @@
       ],
       "./plugins/withReleaseDebugSigning",
       "@react-native-community/datetimepicker",
+      "expo-notifications",
       "expo-secure-store"
     ],
     "experiments": {

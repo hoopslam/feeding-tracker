@@ -23,6 +23,7 @@ export default function TabLayout() {
       <Tabs.Screen name="index" options={{ title: translate(locale, "tabLog") }} />
       <Tabs.Screen name="history" options={{ title: translate(locale, "tabHistory") }} />
       <Tabs.Screen name="growth" options={{ title: translate(locale, "tabGrowth") }} />
+      <Tabs.Screen name="care" options={{ title: translate(locale, "tabCare") }} />
     </Tabs>
   );
 }
