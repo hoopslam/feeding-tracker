@@ -6,9 +6,11 @@ Apply this file on the Seoul project `feed tracker` (`https://mzcywfgoueflqorpao
 
 Then apply `migrations/20261025190000_harden_function_grants.sql`. It locks the household functions to signed-in users.
 
+Then apply `migrations/20261025200000_care_and_realtime.sql`. It adds `vaccine_records` and `todos`, with the same membership policies, and makes sure babies, feeds, weights, household members, vaccine records, and todos are in the `supabase_realtime` publication.
+
 The first file is the whole schema. Both are safe to run again. Do not apply an older init migration; that file was removed so it is not run twice.
 
-The SQL creates households, members, invites, babies, feeds, and weights. Row level security uses `is_member`. Invites are created with `create_invite()` and accepted with `accept_invite(code)`, both `SECURITY DEFINER`. Rows are soft-deleted. `updated_at` is set by the database. Realtime is enabled for babies, feeds, weights, and household members.
+The SQL creates households, members, invites, babies, feeds, weights, vaccine records, and todos. Row level security uses `is_member`. Invites are created with `create_invite()` and accepted with `accept_invite(code)`, both `SECURITY DEFINER`. Rows are soft-deleted. `updated_at` is set by the database. Realtime is enabled for babies, feeds, weights, household members, vaccine records, and todos.
 
 The phone keeps SQLite as the screen source of truth and syncs when someone is signed in. The publishable key ships in the app. There is no service-role key in the repo.
 

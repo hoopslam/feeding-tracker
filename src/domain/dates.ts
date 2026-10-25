@@ -35,6 +35,21 @@ export function calendarDaysBetween(startDate: string, endDate: string): number 
   return Math.round((parseIsoDate(endDate) - parseIsoDate(startDate)) / 86_400_000);
 }
 
+/** Adds calendar months, clamping the day when the target month is shorter. */
+export function addMonths(iso: string, months: number): string {
+  if (!isIsoDate(iso)) throw new Error(`Invalid date: ${iso}`);
+  const match = DATE.exec(iso);
+  if (!match) throw new Error(`Invalid date: ${iso}`);
+  const year = Number(match[1]);
+  const monthIndex = Number(match[2]) - 1 + months;
+  const day = Number(match[3]);
+  const targetYear = year + Math.floor(monthIndex / 12);
+  const normalizedMonth = ((monthIndex % 12) + 12) % 12;
+  const lastDay = new Date(Date.UTC(targetYear, normalizedMonth + 1, 0)).getUTCDate();
+  const clamped = Math.min(day, lastDay);
+  return `${targetYear}-${String(normalizedMonth + 1).padStart(2, "0")}-${String(clamped).padStart(2, "0")}`;
+}
+
 export function addDays(iso: string, days: number): string {
   const utc = parseIsoDate(iso) + days * 86_400_000;
   const date = new Date(utc);

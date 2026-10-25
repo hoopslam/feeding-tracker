@@ -14,6 +14,7 @@ export function DateField({
   onChange,
   locale,
   minimum,
+  allowFuture = false,
 }: {
   label: string;
   value: string;
@@ -22,16 +23,17 @@ export function DateField({
   minimum?: string;
   previousLabel: string;
   nextLabel: string;
+  allowFuture?: boolean;
 }) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
-  const max = todayDateKey();
-  const safe = isIsoDate(value) && value <= max ? value : max;
+  const max = allowFuture ? "9999-12-31" : todayDateKey();
+  const safe = isIsoDate(value) && value <= max ? value : allowFuture && isIsoDate(value) ? value : max;
   const minimumKey = minimum && isIsoDate(minimum) && minimum <= max ? minimum : undefined;
 
   const commit = (date: Date) => {
     let key = dateKeyFromLocalDate(date);
-    if (key > max) key = max;
+    if (!allowFuture && key > todayDateKey()) key = todayDateKey();
     if (minimumKey && key < minimumKey) key = minimumKey;
     onChange(key);
   };
@@ -47,7 +49,7 @@ export function DateField({
       value={localNoonFromDateKey(minimumKey && safe < minimumKey ? minimumKey : safe)}
       mode="date"
       display={Platform.OS === "ios" ? "inline" : "default"}
-      maximumDate={endOfToday()}
+      maximumDate={allowFuture ? undefined : endOfToday()}
       minimumDate={minimumKey ? localNoonFromDateKey(minimumKey) : undefined}
       onChange={onPickerChange}
     />

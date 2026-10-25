@@ -8,6 +8,13 @@ export type Source = {
 /** Pages the ranges and charts are taken from. Shown on the sources screen. */
 export const SOURCES: readonly Source[] = [
   {
+    id: "kdca-2025",
+    title: "KDCA standard immunization schedule (2025)",
+    url: "https://nip.kdca.go.kr",
+    detail:
+      "질병관리청 국가예방접종 표준예방접종일정표(2025). The Care tab dates 0–24 month doses from the baby's birth date.",
+  },
+  {
     id: "who-wfa",
     title: "WHO Child Growth Standards: weight-for-age",
     url: "https://www.who.int/tools/child-growth-standards/standards/weight-for-age",

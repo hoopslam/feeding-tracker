@@ -50,6 +50,32 @@ export type Feed = {
   createdBy?: string | null;
 };
 
+export type VaccineRecord = {
+  id: string;
+  householdId: string;
+  babyId: string;
+  /** Stable code from the KDCA schedule, such as `hepb-1`. */
+  code: string;
+  doneOn: string;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+  createdBy?: string | null;
+};
+
+export type Todo = {
+  id: string;
+  householdId: string;
+  babyId: string;
+  title: string;
+  dueOn: string | null;
+  doneOn: string | null;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+  createdBy?: string | null;
+};
+
 export type WeightEntry = {
   id: string;
   householdId: string;

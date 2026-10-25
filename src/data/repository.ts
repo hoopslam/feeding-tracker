@@ -1,4 +1,5 @@
-import type { Baby, Feed, WeightEntry } from "@/domain/types";
+import type { Baby, Feed, Todo, VaccineRecord, WeightEntry } from "@/domain/types";
+import type { SyncEntity } from "@/sync/merge";
 
 /**
  * Phone-local store. Screens depend on this interface, not on SQLite.
@@ -21,10 +22,24 @@ export interface Repository {
   getWeightById(id: string): Promise<WeightEntry | null>;
   saveWeight(weight: WeightEntry, options?: { enqueue?: boolean }): Promise<void>;
   softDeleteWeight(id: string, atIso: string): Promise<void>;
-  /** Every baby, feed, and weight row, including soft-deleted ones. Used to upload a household. */
-  listAllRows(): Promise<{ babies: Baby[]; feeds: Feed[]; weights: WeightEntry[] }>;
-  listOutbox(): Promise<{ entity: "baby" | "feed" | "weight"; entityId: string }[]>;
-  enqueueRow(entity: "baby" | "feed" | "weight", entityId: string): Promise<void>;
-  removeOutbox(entity: "baby" | "feed" | "weight", entityId: string): Promise<void>;
+  listVaccines(babyId: string): Promise<VaccineRecord[]>;
+  getVaccineById(id: string): Promise<VaccineRecord | null>;
+  saveVaccine(row: VaccineRecord, options?: { enqueue?: boolean }): Promise<void>;
+  softDeleteVaccine(id: string, atIso: string): Promise<void>;
+  listTodos(babyId: string): Promise<Todo[]>;
+  getTodoById(id: string): Promise<Todo | null>;
+  saveTodo(row: Todo, options?: { enqueue?: boolean }): Promise<void>;
+  softDeleteTodo(id: string, atIso: string): Promise<void>;
+  /** Every synced row, including soft-deleted ones. Used to upload a household. */
+  listAllRows(): Promise<{
+    babies: Baby[];
+    feeds: Feed[];
+    weights: WeightEntry[];
+    vaccines: VaccineRecord[];
+    todos: Todo[];
+  }>;
+  listOutbox(): Promise<{ entity: SyncEntity; entityId: string }[]>;
+  enqueueRow(entity: SyncEntity, entityId: string): Promise<void>;
+  removeOutbox(entity: SyncEntity, entityId: string): Promise<void>;
   reassignHousehold(fromId: string, toId: string): Promise<void>;
 }
