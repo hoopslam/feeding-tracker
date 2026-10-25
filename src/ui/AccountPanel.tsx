@@ -96,6 +96,13 @@ export function AccountPanel() {
         </>
       ) : (
         <>
+          <BigButton
+            label={busy ? "…" : t("continueWithGoogle")}
+            background={colors.accent}
+            color={colors.onAccent}
+            onPress={() => void run(() => app.signInWithGoogle(), t("googleFailed"))}
+          />
+          <Muted>{t("emailInstead")}</Muted>
           <FieldLabel>{t("accountEmail")}</FieldLabel>
           <TextField
             label={t("accountEmail")}
@@ -107,8 +114,8 @@ export function AccountPanel() {
           />
           <BigButton
             label={busy ? "…" : t("sendCode")}
-            background={colors.accent}
-            color={colors.onAccent}
+            background={colors.card}
+            color={colors.ink}
             onPress={() =>
               void run(async () => {
                 await app.sendCode(email);
@@ -137,7 +144,6 @@ export function AccountPanel() {
             </>
           ) : null}
           {notice ? <Muted>{notice}</Muted> : null}
-          <Muted>{t("googleLater")}</Muted>
         </>
       )}
       {problem ? <Text style={{ color: colors.danger }}>{problem}</Text> : null}

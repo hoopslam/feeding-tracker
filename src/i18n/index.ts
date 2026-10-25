@@ -1,7 +1,7 @@
 export type Locale = "ko" | "en";
 
 const ko = {
-  appName: "수유기록",
+  appName: "Baby Feed Tracker",
   tabLog: "기록",
   tabHistory: "히스토리",
   tabGrowth: "성장",
@@ -158,7 +158,7 @@ const ko = {
   sourcesIntro: "화면의 참고 범위와 곡선은 아래 자료를 그대로 옮긴 것입니다.",
   aboutDeferred: "다음 단계",
   deferredBody:
-    "Google 로그인, 스토어 등록, 홈 화면 위젯은 나중 단계입니다. 두 사람이 기록을 나누는 동기화는 설정의 계정에서 켤 수 있습니다. 로그인하지 않으면 이 폰의 SQLite에만 저장됩니다.",
+    "스토어 등록과 홈 화면 위젯은 나중 단계입니다. 두 사람이 기록을 나누는 동기화는 설정의 계정에서 켤 수 있습니다. 로그인하지 않으면 이 폰의 SQLite에만 저장됩니다.",
   accountTitle: "계정",
   accountHint: "로그인하면 다른 보호자와 이 기록을 나눕니다. 로그인하지 않아도 이 폰에서 그대로 쓸 수 있습니다.",
   accountEmail: "이메일",
@@ -190,7 +190,10 @@ const ko = {
   joinFailed: "코드를 확인하지 못했습니다. 만료되었거나 이미 사용됐을 수 있습니다.",
   signInToJoin: "이메일로 로그인한 뒤 코드를 입력하세요.",
   haveHousehold: "이미 함께 쓰는 기록이 있나요? 로그인",
-  googleLater: "Google 로그인은 나중에 추가됩니다.",
+  continueWithGoogle: "Google로 계속",
+  emailInstead: "또는 이메일 코드",
+  googleFailed: "Google 로그인을 마치지 못했습니다.",
+  advanced: "고급",
   missingFeed: "이 기록을 찾지 못했습니다.",
   dayBefore: "전날",
   dayAfter: "다음날",
@@ -216,7 +219,7 @@ const ko = {
 } as const;
 
 const en: { [K in keyof typeof ko]: string } = {
-  appName: "Feeding log",
+  appName: "Baby Feed Tracker",
   tabLog: "Log",
   tabHistory: "History",
   tabGrowth: "Growth",
@@ -376,7 +379,7 @@ const en: { [K in keyof typeof ko]: string } = {
   sourcesIntro: "The ranges and curves on these screens are transcribed from the pages below.",
   aboutDeferred: "Next",
   deferredBody:
-    "Google sign-in, a store listing, and home-screen widgets come later. Two parents can share a log from Settings. Without an account, everything stays in SQLite on this phone.",
+    "A store listing and home-screen widgets come later. Two parents can share a log from Settings. Without an account, everything stays in SQLite on this phone.",
   accountTitle: "Account",
   accountHint: "Sign in to share this log with another parent. The phone still works without an account.",
   accountEmail: "Email",
@@ -408,7 +411,10 @@ const en: { [K in keyof typeof ko]: string } = {
   joinFailed: "That code did not work. It may be expired or already used.",
   signInToJoin: "Sign in with your email, then enter the code.",
   haveHousehold: "Already sharing a log? Sign in",
-  googleLater: "Google sign-in comes later.",
+  continueWithGoogle: "Continue with Google",
+  emailInstead: "Or use an email code",
+  googleFailed: "Google sign-in did not finish.",
+  advanced: "Advanced",
   missingFeed: "That entry is not on this phone.",
   dayBefore: "Previous day",
   dayAfter: "Next day",
