@@ -40,12 +40,6 @@ type AppData = {
   setWeightUnit: (unit: WeightUnit) => Promise<void>;
   getSetting: (key: string) => Promise<string | null>;
   setSetting: (key: string, value: string) => Promise<void>;
-  exportData: () => Promise<{
-    exportedAt: string;
-    babies: Baby[];
-    feeds: Feed[];
-    weights: WeightEntry[];
-  }>;
   account: SyncSnapshot;
   sendCode: (email: string) => Promise<void>;
   verifyCode: (email: string, code: string) => Promise<void>;
@@ -188,12 +182,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     await repository.setSetting(key, value);
   }, []);
 
-  const exportData = useCallback(async () => {
-    const repository = await getRepository();
-    const rows = await repository.exportRows();
-    return { exportedAt: new Date().toISOString(), ...rows };
-  }, []);
-
   const sendCode = useCallback(async (email: string) => {
     await sendEmailCode(email);
   }, []);
@@ -261,7 +249,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setWeightUnit,
       getSetting,
       setSetting,
-      exportData,
       account,
       sendCode,
       verifyCode,
@@ -292,7 +279,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setWeightUnit,
       getSetting,
       setSetting,
-      exportData,
       account,
       sendCode,
       verifyCode,

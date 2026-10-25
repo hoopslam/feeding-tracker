@@ -21,8 +21,8 @@ export interface Repository {
   getWeightById(id: string): Promise<WeightEntry | null>;
   saveWeight(weight: WeightEntry, options?: { enqueue?: boolean }): Promise<void>;
   softDeleteWeight(id: string, atIso: string): Promise<void>;
-  /** Every baby, feed, and weight row, including soft-deleted ones. */
-  exportRows(): Promise<{ babies: Baby[]; feeds: Feed[]; weights: WeightEntry[] }>;
+  /** Every baby, feed, and weight row, including soft-deleted ones. Used to upload a household. */
+  listAllRows(): Promise<{ babies: Baby[]; feeds: Feed[]; weights: WeightEntry[] }>;
   listOutbox(): Promise<{ entity: "baby" | "feed" | "weight"; entityId: string }[]>;
   enqueueRow(entity: "baby" | "feed" | "weight", entityId: string): Promise<void>;
   removeOutbox(entity: "baby" | "feed" | "weight", entityId: string): Promise<void>;

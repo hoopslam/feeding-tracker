@@ -246,7 +246,7 @@ async function countBabies(householdId: string): Promise<number> {
 }
 
 async function enqueueHousehold(repository: Repository, householdId: string): Promise<void> {
-  const rows = await repository.exportRows();
+  const rows = await repository.listAllRows();
   for (const baby of rows.babies) {
     if (baby.householdId === householdId) await repository.enqueueRow("baby", baby.id);
   }
