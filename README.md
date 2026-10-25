@@ -51,7 +51,7 @@ cd android && ./gradlew assembleRelease
 - History groups feeds by day: count, bottle ml, minutes per side, average gap between starts.
 - Weights sit on WHO weight-for-age curves (3rd, 15th, 50th, 85th, 97th). The growth screen also shows percent change from birth weight, days to get back to birth weight, and g/day when two weigh-ins are at least 5 days apart.
 - Settings can share a JSON backup of babies, feeds, and weights through the system share sheet.
-- Two parents can share one household. Sign-in is an email code. The first phone uploads its existing log. Invite sends a one-time code and a `feedinglog://` link through the system share sheet. SQLite stays the source of truth, including when nobody is signed in.
+- Two parents can share one household. Sign-in is Google or an email link that opens back in the app. A 6-digit code still works if the email includes one. The first phone uploads its existing log. Invite sends a one-time code and a `feedinglog://` link through the system share sheet. SQLite stays the source of truth, including when nobody is signed in.
 
 The ranges are descriptions from the cited pages. The app does not say a number is too much or not enough.
 

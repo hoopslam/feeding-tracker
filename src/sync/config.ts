@@ -41,7 +41,7 @@ export function inviteLink(code: string): string {
 
 export function inviteCodeFromUrl(url: string | null): string | null {
   if (!url) return null;
-  const match = /[?&]code=([A-Za-z0-9]{6})/.exec(url);
+  const match = /[?&]code=([A-Za-z0-9]{6})(?![A-Za-z0-9])/.exec(url);
   if (match?.[1]) return match[1].toUpperCase();
   const path = /join\/([A-Za-z0-9]{6})/.exec(url);
   return path?.[1] ? path[1].toUpperCase() : null;
