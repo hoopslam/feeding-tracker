@@ -2,7 +2,7 @@
   "expo": {
     "name": "수유기록",
     "slug": "feeding-tracker",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "feedinglog",
@@ -15,6 +15,7 @@
     },
     "android": {
       "package": "com.hoopslam.feedingtracker",
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#F3EDE4",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

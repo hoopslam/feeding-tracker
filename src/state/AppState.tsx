@@ -41,7 +41,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [baby, setBaby] = useState<Baby | null>(null);
   const [feeds, setFeeds] = useState<Feed[]>([]);
   const [weights, setWeights] = useState<WeightEntry[]>([]);
-  const [locale, setLocaleState] = useState<Locale>("ko");
+  const [locale, setLocaleState] = useState<Locale>("en");
   const [weightUnit, setWeightUnitState] = useState<WeightUnit>("kg");
 
   const reload = useCallback(async () => {
@@ -58,7 +58,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setBaby(nextBaby);
     setFeeds(nextFeeds);
     setWeights(nextWeights);
-    setLocaleState(language === "en" ? "en" : "ko");
+    setLocaleState(language === "ko" || language === "en" ? language : "en");
     setWeightUnitState(unit === "g" ? "g" : "kg");
   }, []);
 

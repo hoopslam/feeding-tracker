@@ -2,7 +2,7 @@
 
 A phone log for one baby’s feeds and weights. It is a prototype for Expo Go or a development build, not a store release.
 
-Korean is the default language. English is in Settings.
+English is the default language. Korean is in Settings. A language already saved on the phone is kept.
 
 ## Run it
 
