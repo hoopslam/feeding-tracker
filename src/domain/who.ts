@@ -22,6 +22,32 @@ export function weightForAgeLms(sex: Sex, ageDays: number): Lms | null {
   return lmsForAge(TABLES[sex], ageDays);
 }
 
+export type MonthlyGainWindow = {
+  id: string;
+  startDay: number;
+  endDay: number;
+  /** Published 1-month increment columns, divided by the window length. */
+  medianGPerDay: number;
+  lowGPerDay: number;
+  highGPerDay: number;
+};
+
+/** WHO 1-month weight-increment windows, as g/day. The centile columns are used, not an LMS of M. */
+export function monthlyGainWindows(sex: Sex): MonthlyGainWindow[] {
+  return velocity1mo.intervals.map((window) => {
+    const days = window.endDay - window.startDay;
+    const row = sex === "male" ? window.male : window.female;
+    return {
+      id: window.id,
+      startDay: window.startDay,
+      endDay: window.endDay,
+      medianGPerDay: row.median / days,
+      lowGPerDay: row.sd1neg / days,
+      highGPerDay: row.sd1 / days,
+    };
+  });
+}
+
 export type BirthWeightGroup =
   | "2000-2500"
   | "2500-3000"

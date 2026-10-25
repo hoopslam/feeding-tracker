@@ -114,6 +114,10 @@ function oneDecimal(value: number): string {
   return (Math.round(value * 10) / 10).toString();
 }
 
+export function monthWindowLabel(locale: Locale, id: string): string {
+  return WINDOW_LABEL[id]?.[locale] ?? id;
+}
+
 export function velocityCopy(locale: Locale, sex: Sex, reference: VelocityReference): string {
   const sexLabel = translate(locale, sex === "male" ? "boy" : "girl");
   const windowLabel = WINDOW_LABEL[reference.windowId]?.[locale] ?? reference.windowId;
