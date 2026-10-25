@@ -113,7 +113,9 @@ export async function acceptInviteCode(code: string): Promise<void> {
 }
 
 export async function createInvite(): Promise<{ code: string; expiresAt: string; link: string }> {
+  await requireSignedIn();
   await enqueueCycle();
+  await requireSignedIn();
   const { data, error } = await getSupabase().rpc("create_invite");
   if (error) throw error;
   const body = data as { code?: string; expires_at?: string } | null;
@@ -174,6 +176,7 @@ async function cycle(): Promise<void> {
 async function ensureHousehold(repository: Repository, userId: string, email: string | null): Promise<string> {
   const pending = ((await repository.getSetting("pendingInviteCode")) ?? "").trim().toUpperCase();
   if (pending) {
+    await requireSignedIn();
     const { data, error } = await getSupabase().rpc("accept_invite", {
       invite_code: pending,
       display_name: displayName(email),
@@ -211,6 +214,7 @@ async function ensureHousehold(repository: Repository, userId: string, email: st
 
   const localId = await repository.getHouseholdId();
   const localBaby = await repository.getBaby();
+  await requireSignedIn();
   const { data, error } = await getSupabase().rpc("create_household", {
     household_name: localBaby?.name || "Family",
     display_name: displayName(email),
@@ -438,6 +442,11 @@ async function loadRow(
   if (entity === "baby") return repository.getBabyById(id);
   if (entity === "feed") return repository.getFeedById(id);
   return repository.getWeightById(id);
+}
+
+async function requireSignedIn(): Promise<void> {
+  const session = (await getSupabase().auth.getSession()).data.session;
+  if (!session?.user) throw new Error("signed-out");
 }
 
 function displayName(email: string | null): string {

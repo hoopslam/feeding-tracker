@@ -4,7 +4,9 @@ Apply this file on the Seoul project `feed tracker` (`https://mzcywfgoueflqorpao
 
 `migrations/20261025180000_household_sync.sql`
 
-That file is the whole schema. It is safe to run again. Do not apply an older init migration; that file was removed so it is not run twice.
+Then apply `migrations/20261025190000_harden_function_grants.sql`. It locks the household functions to signed-in users.
+
+The first file is the whole schema. Both are safe to run again. Do not apply an older init migration; that file was removed so it is not run twice.
 
 The SQL creates households, members, invites, babies, feeds, and weights. Row level security uses `is_member`. Invites are created with `create_invite()` and accepted with `accept_invite(code)`, both `SECURITY DEFINER`. Rows are soft-deleted. `updated_at` is set by the database. Realtime is enabled for babies, feeds, weights, and household members.
 
