@@ -1,7 +1,7 @@
 export type Locale = "ko" | "en";
 
 const ko = {
-  appName: "Baby Feed Tracker",
+  appName: "베이비 로그",
   tabLog: "기록",
   tabHistory: "히스토리",
   tabGrowth: "성장",
@@ -94,7 +94,7 @@ const ko = {
   deleteFeedBody: "삭제해도 기기 안에는 지운 표시로 남습니다. 나중에 동기화할 때 다른 기기에도 반영됩니다.",
   deleteWeightTitle: "이 체중을 삭제할까요?",
   deleteWeightBody: "삭제해도 기기 안에는 지운 표시로 남습니다.",
-  historyEmpty: "아직 기록이 없습니다. 홈에서 수유를 남기면 날짜별로 모입니다.",
+  historyEmpty: "아직 기록이 없습니다. 홈에서 수유나 기저귀를 남기면 날짜별로 모입니다.",
   dayFeeds: "수유",
   dayBottle: "젖병",
   dayBreast: "모유",
@@ -251,10 +251,33 @@ const ko = {
   group15: "15–18개월",
   group18: "18개월",
   group24: "24개월",
+  pee: "소변",
+  poop: "대변",
+  both: "둘 다",
+  poopColor: "대변 색",
+  colorNone: "색 없음",
+  colorYellow: "노랑",
+  colorGreen: "초록",
+  colorBrown: "갈색",
+  colorBlack: "검정",
+  colorRed: "빨강",
+  colorWhite: "흰색",
+  stoolHint:
+    "AAP: 붉은색, 검은색, 흰색 변은 소아청소년과에 물어 볼 이유입니다. 출생 직후 검은 태변은 흔한 색입니다. 노랑, 초록, 갈색은 그 안내에서 흔하다고 적힌 색입니다.",
+  wetChartTitle: "하루 젖은 기저귀",
+  wetChartNote:
+    "색 띠는 생후 5–7일쯤부터 AAP와 CDC가 적은 하루 젖은 기저귀 약 6개 이상입니다. 판단이 아니라 안내 수치입니다.",
+  poopChartTitle: "하루 대변",
+  poopChartNote:
+    "대변 횟수는 아기마다 다릅니다. AAP는 생후 약 6주가 지난 모유 수유 아기가 며칠간 변이 없을 수 있다고 적습니다. 이 차트에는 보통 범위 띠가 없습니다.",
+  deleteDiaperTitle: "이 기저귀를 삭제할까요?",
+  deleteDiaperBody: "삭제해도 기기 안에는 지운 표시로 남습니다. 나중에 동기화할 때 다른 기기에도 반영됩니다.",
+  wetCount: "젖음 {count}",
+  poopCount: "대변 {count}",
 } as const;
 
 const en: { [K in keyof typeof ko]: string } = {
-  appName: "Baby Feed Tracker",
+  appName: "Baby Log",
   tabLog: "Log",
   tabHistory: "History",
   tabGrowth: "Growth",
@@ -347,7 +370,7 @@ const en: { [K in keyof typeof ko]: string } = {
   deleteFeedBody: "It stays on this phone as a deleted row, so a later sync can remove it on the other phone too.",
   deleteWeightTitle: "Delete this weight?",
   deleteWeightBody: "It stays on this phone as a deleted row.",
-  historyEmpty: "No feeds yet. Logs from Home show up here by day.",
+  historyEmpty: "Nothing logged yet. Feeds and diapers from Home show up here by day.",
   dayFeeds: "Feeds",
   dayBottle: "Bottle",
   dayBreast: "Breast",
@@ -507,6 +530,29 @@ const en: { [K in keyof typeof ko]: string } = {
   group15: "15–18 months",
   group18: "18 months",
   group24: "24 months",
+  pee: "Pee",
+  poop: "Poop",
+  both: "Both",
+  poopColor: "Poop color",
+  colorNone: "No color",
+  colorYellow: "Yellow",
+  colorGreen: "Green",
+  colorBrown: "Brown",
+  colorBlack: "Black",
+  colorRed: "Red",
+  colorWhite: "White",
+  stoolHint:
+    "AAP: red, black, or white stool is a reason to ask your pediatrician. The first black stools, meconium, are expected. Yellow, green, and brown are colors that page describes as usual.",
+  wetChartTitle: "Wet diapers a day",
+  wetChartNote:
+    "The shaded area is the AAP and CDC figure of about 6 or more wet diapers a day by 5 to 7 days of age. It is a published description, not a verdict.",
+  poopChartTitle: "Poops a day",
+  poopChartNote:
+    "How often a baby poops varies. AAP notes that a breastfed baby past about 6 weeks may go several days without one. This chart has no typical range.",
+  deleteDiaperTitle: "Delete this diaper?",
+  deleteDiaperBody: "It stays on this phone as a deleted row, so a later sync can remove it on the other phone too.",
+  wetCount: "Wet {count}",
+  poopCount: "Poop {count}",
 };
 
 export type MessageKey = keyof typeof ko;

@@ -11,7 +11,7 @@ import {
 import { enableReminders, syncLocalReminders } from "@/care/notify";
 import { reminderPlans } from "@/care/reminders";
 import { getRepository } from "@/data/sqliteRepository";
-import type { Baby, Feed, Todo, VaccineRecord, WeightEntry, WeightUnit } from "@/domain/types";
+import type { Baby, Diaper, Feed, Todo, VaccineRecord, WeightEntry, WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { formatDay } from "@/i18n/format";
 import { completeAuthFromUrl, sendEmailCode, signOutAccount, verifyEmailCode } from "@/sync/auth";
@@ -32,6 +32,7 @@ type AppData = {
   baby: Baby | null;
   feeds: Feed[];
   weights: WeightEntry[];
+  diapers: Diaper[];
   vaccines: VaccineRecord[];
   todos: Todo[];
   locale: Locale;
@@ -43,6 +44,8 @@ type AppData = {
   removeFeed: (id: string) => Promise<void>;
   persistWeight: (weight: WeightEntry) => Promise<void>;
   removeWeight: (id: string) => Promise<void>;
+  persistDiaper: (row: Diaper) => Promise<void>;
+  removeDiaper: (id: string) => Promise<void>;
   persistVaccine: (row: VaccineRecord) => Promise<void>;
   removeVaccine: (id: string) => Promise<void>;
   persistTodo: (row: Todo) => Promise<void>;
@@ -74,6 +77,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [baby, setBaby] = useState<Baby | null>(null);
   const [feeds, setFeeds] = useState<Feed[]>([]);
   const [weights, setWeights] = useState<WeightEntry[]>([]);
+  const [diapers, setDiapers] = useState<Diaper[]>([]);
   const [vaccines, setVaccines] = useState<VaccineRecord[]>([]);
   const [todos, setTodos] = useState<Todo[]>([]);
   const [locale, setLocaleState] = useState<Locale>("en");
@@ -100,12 +104,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     ]);
     const nextFeeds = nextBaby ? await repository.listFeeds(nextBaby.id) : [];
     const nextWeights = nextBaby ? await repository.listWeights(nextBaby.id) : [];
+    const nextDiapers = nextBaby ? await repository.listDiapers(nextBaby.id) : [];
     const nextVaccines = nextBaby ? await repository.listVaccines(nextBaby.id) : [];
     const nextTodos = nextBaby ? await repository.listTodos(nextBaby.id) : [];
     setHouseholdId(nextHousehold);
     setBaby(nextBaby);
     setFeeds(nextFeeds);
     setWeights(nextWeights);
+    setDiapers(nextDiapers);
     setVaccines(nextVaccines);
     setTodos(nextTodos);
     setLocaleState(language === "ko" || language === "en" ? language : "en");
@@ -188,6 +194,24 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     async (id: string) => {
       const repository = await getRepository();
       await repository.softDeleteWeight(id, new Date().toISOString());
+      await reload();
+    },
+    [reload],
+  );
+
+  const persistDiaper = useCallback(
+    async (row: Diaper) => {
+      const repository = await getRepository();
+      await repository.saveDiaper(row);
+      await reload();
+    },
+    [reload],
+  );
+
+  const removeDiaper = useCallback(
+    async (id: string) => {
+      const repository = await getRepository();
+      await repository.softDeleteDiaper(id, new Date().toISOString());
       await reload();
     },
     [reload],
@@ -326,6 +350,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       baby,
       feeds,
       weights,
+      diapers,
       vaccines,
       todos,
       locale,
@@ -337,6 +362,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       removeFeed,
       persistWeight,
       removeWeight,
+      persistDiaper,
+      removeDiaper,
       persistVaccine,
       removeVaccine,
       persistTodo,
@@ -365,6 +392,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       baby,
       feeds,
       weights,
+      diapers,
       vaccines,
       todos,
       locale,
@@ -376,6 +404,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       removeFeed,
       persistWeight,
       removeWeight,
+      persistDiaper,
+      removeDiaper,
       persistVaccine,
       removeVaccine,
       persistTodo,

@@ -10,6 +10,9 @@ import type {
   Segment,
   Sex,
   Side,
+  Diaper,
+  DiaperKind,
+  PoopColor,
   Todo,
   VaccineRecord,
   WeightEntry,
@@ -68,6 +71,23 @@ create table if not exists weights (
   updated_at text not null,
   deleted_at text
 );
+
+create table if not exists diapers (
+  id text primary key not null,
+  household_id text not null,
+  baby_id text not null,
+  kind text not null,
+  at text not null,
+  poop_color text,
+  note text,
+  created_by text,
+  created_at text not null,
+  updated_at text not null,
+  deleted_at text
+);
+
+create index if not exists diapers_baby_at on diapers (baby_id, at);
+create index if not exists diapers_household_updated on diapers (household_id, updated_at);
 
 create table if not exists vaccine_records (
   id text primary key not null,
@@ -264,6 +284,36 @@ function toVaccine(row: VaccineRow): VaccineRecord {
   };
 }
 
+type DiaperRow = {
+  id: string;
+  household_id: string;
+  baby_id: string;
+  kind: DiaperKind;
+  at: string;
+  poop_color: PoopColor | null;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+function toDiaper(row: DiaperRow): Diaper {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    babyId: row.baby_id,
+    kind: row.kind,
+    at: row.at,
+    poopColor: row.kind === "pee" ? null : row.poop_color,
+    note: row.note,
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at,
+  };
+}
+
 function toTodo(row: TodoRow): Todo {
   return {
     id: row.id,
@@ -279,7 +329,7 @@ function toTodo(row: TodoRow): Todo {
   };
 }
 
-const ENTITIES: readonly SyncEntity[] = ["baby", "feed", "weight", "vaccine", "todo"];
+const ENTITIES: readonly SyncEntity[] = ["baby", "feed", "weight", "diaper", "vaccine", "todo"];
 
 function isEntity(value: string): value is SyncEntity {
   return ENTITIES.some((entity) => entity === value);
@@ -461,6 +511,60 @@ class SqliteRepository implements Repository {
     if (options?.enqueue !== false) await this.enqueue("weight", weight.id);
   }
 
+  async listDiapers(babyId: string): Promise<Diaper[]> {
+    const rows = await this.db.getAllAsync<DiaperRow>(
+      "select * from diapers where baby_id = ? and deleted_at is null order by at desc",
+      babyId,
+    );
+    return rows.map(toDiaper);
+  }
+
+  async getDiaperById(id: string): Promise<Diaper | null> {
+    const row = await this.db.getFirstAsync<DiaperRow>("select * from diapers where id = ?", id);
+    return row ? toDiaper(row) : null;
+  }
+
+  async saveDiaper(row: Diaper, options?: { enqueue?: boolean }): Promise<void> {
+    const remoteIds = options?.enqueue === false ? "household_id = excluded.household_id, baby_id = excluded.baby_id," : "";
+    const color = row.kind === "pee" ? null : row.poopColor;
+    await this.db.runAsync(
+      `insert into diapers (
+        id, household_id, baby_id, kind, at, poop_color, note, created_by, created_at, updated_at, deleted_at
+      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      on conflict(id) do update set
+        ${remoteIds}
+        kind = excluded.kind,
+        at = excluded.at,
+        poop_color = excluded.poop_color,
+        note = excluded.note,
+        created_by = coalesce(excluded.created_by, diapers.created_by),
+        updated_at = excluded.updated_at,
+        deleted_at = excluded.deleted_at`,
+      row.id,
+      row.householdId,
+      row.babyId,
+      row.kind,
+      row.at,
+      color,
+      row.note,
+      row.createdBy ?? null,
+      row.createdAt,
+      row.updatedAt,
+      row.deletedAt,
+    );
+    if (options?.enqueue !== false) await this.enqueue("diaper", row.id);
+  }
+
+  async softDeleteDiaper(id: string, atIso: string): Promise<void> {
+    await this.db.runAsync(
+      "update diapers set deleted_at = ?, updated_at = ? where id = ?",
+      atIso,
+      atIso,
+      id,
+    );
+    await this.enqueue("diaper", id);
+  }
+
   async listVaccines(babyId: string): Promise<VaccineRecord[]> {
     const rows = await this.db.getAllAsync<VaccineRow>(
       "select * from vaccine_records where baby_id = ? and deleted_at is null order by done_on asc",
@@ -567,18 +671,21 @@ class SqliteRepository implements Repository {
     weights: WeightEntry[];
     vaccines: VaccineRecord[];
     todos: Todo[];
+    diapers: Diaper[];
   }> {
     const babies = await this.db.getAllAsync<BabyRow>("select * from babies order by created_at asc");
     const feeds = await this.db.getAllAsync<FeedRow>("select * from feeds order by started_at asc");
     const weights = await this.db.getAllAsync<WeightRow>("select * from weights order by measured_on asc");
     const vaccines = await this.db.getAllAsync<VaccineRow>("select * from vaccine_records order by created_at asc");
     const todos = await this.db.getAllAsync<TodoRow>("select * from todos order by created_at asc");
+    const diapers = await this.db.getAllAsync<DiaperRow>("select * from diapers order by at asc");
     return {
       babies: babies.map(toBaby),
       feeds: feeds.map(toFeed),
       weights: weights.map(toWeight),
       vaccines: vaccines.map(toVaccine),
       todos: todos.map(toTodo),
+      diapers: diapers.map(toDiaper),
     };
   }
 
@@ -614,6 +721,7 @@ class SqliteRepository implements Repository {
       await this.db.runAsync("update babies set household_id = ? where household_id = ?", toId, fromId);
       await this.db.runAsync("update feeds set household_id = ? where household_id = ?", toId, fromId);
       await this.db.runAsync("update weights set household_id = ? where household_id = ?", toId, fromId);
+      await this.db.runAsync("update diapers set household_id = ? where household_id = ?", toId, fromId);
       await this.db.runAsync("update vaccine_records set household_id = ? where household_id = ?", toId, fromId);
       await this.db.runAsync("update todos set household_id = ? where household_id = ?", toId, fromId);
     });

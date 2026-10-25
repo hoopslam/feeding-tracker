@@ -1,0 +1,216 @@
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
+
+import { isoToLocalParts, localDateTimeToIso, todayDateKey } from "@/domain/dates";
+import { createDiaper, POOP_COLORS, stoolColorAsksPediatrician } from "@/domain/diapers";
+import type { Diaper, DiaperKind, PoopColor } from "@/domain/types";
+import { translate, type Locale, type MessageKey } from "@/i18n";
+import { DateField } from "@/ui/datePicker";
+import { TimeField } from "@/ui/timePicker";
+import { useColors } from "@/ui/theme";
+import { BigButton, Choice, Disclaimer, FieldLabel, TextField, confirmAction } from "@/ui/ui";
+
+const COLOR_KEY: Record<PoopColor, MessageKey> = {
+  yellow: "colorYellow",
+  green: "colorGreen",
+  brown: "colorBrown",
+  black: "colorBlack",
+  red: "colorRed",
+  white: "colorWhite",
+};
+
+const SWATCH: Record<PoopColor, string> = {
+  yellow: "#E4C15A",
+  green: "#1C6E58",
+  brown: "#7A6A55",
+  black: "#3A4652",
+  red: "#8A3544",
+  white: "#FFFFFF",
+};
+
+export function DiaperEditor({
+  locale,
+  householdId,
+  babyId,
+  existing,
+  onSave,
+  onDelete,
+}: {
+  locale: Locale;
+  householdId: string;
+  babyId: string;
+  existing: Diaper;
+  onSave: (row: Diaper) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
+}) {
+  const colors = useColors();
+  const router = useRouter();
+  const t = (key: MessageKey) => translate(locale, key);
+  const initial = isoToLocalParts(existing.at);
+  const [kind, setKind] = useState<DiaperKind>(existing.kind);
+  const [date, setDate] = useState(initial.date);
+  const [time, setTime] = useState(initial.time);
+  const [color, setColor] = useState<PoopColor | null>(existing.poopColor);
+  const [note, setNote] = useState(existing.note ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const showColor = kind !== "pee";
+  const hint = showColor && stoolColorAsksPediatrician(color);
+
+  const save = async () => {
+    const nowIso = new Date().toISOString();
+    let atIso: string;
+    try {
+      atIso = localDateTimeToIso(date, time);
+    } catch {
+      setError(t("invalidDate"));
+      return;
+    }
+    if (date > todayDateKey() || Date.parse(atIso) > Date.now()) {
+      setError(t("futureDate"));
+      return;
+    }
+    const row = createDiaper({
+      id: existing.id,
+      householdId,
+      babyId,
+      kind,
+      atIso,
+      nowIso,
+      poopColor: showColor ? color : null,
+      note,
+      createdAt: existing.createdAt,
+    });
+    row.createdBy = existing.createdBy;
+    await onSave(row);
+    router.back();
+  };
+
+  const remove = async () => {
+    const ok = await confirmAction(t("deleteDiaperTitle"), t("deleteDiaperBody"), t("delete"), t("cancel"));
+    if (!ok) return;
+    await onDelete(existing.id);
+    router.back();
+  };
+
+  return (
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <Choice
+        value={kind}
+        onChange={(value) => {
+          const next = value as DiaperKind;
+          setKind(next);
+          if (next === "pee") setColor(null);
+        }}
+        options={[
+          { value: "pee", label: t("pee") },
+          { value: "poop", label: t("poop") },
+          { value: "both", label: t("both") },
+        ]}
+      />
+      <DateField
+        label={t("feedDate")}
+        value={date}
+        onChange={setDate}
+        locale={locale}
+        previousLabel={t("dayBefore")}
+        nextLabel={t("dayAfter")}
+      />
+      <TimeField label={t("when")} value={time} onChange={setTime} locale={locale} />
+      {showColor ? (
+        <View style={styles.block}>
+          <FieldLabel>
+            {t("poopColor")} ({t("optional")})
+          </FieldLabel>
+          <View style={styles.chips}>
+            <ColorChip
+              label={t("colorNone")}
+              selected={color == null}
+              swatch={null}
+              onPress={() => setColor(null)}
+            />
+            {POOP_COLORS.map((value) => (
+              <ColorChip
+                key={value}
+                label={t(COLOR_KEY[value])}
+                selected={color === value}
+                swatch={SWATCH[value]}
+                onPress={() => setColor(value)}
+              />
+            ))}
+          </View>
+          {hint ? <Text style={[styles.hint, { color: colors.muted }]}>{t("stoolHint")}</Text> : null}
+        </View>
+      ) : null}
+      <View style={styles.block}>
+        <FieldLabel>
+          {t("note")} ({t("optional")})
+        </FieldLabel>
+        <TextField label={t("note")} value={note} onChangeText={setNote} />
+      </View>
+      {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
+      <BigButton label={t("save")} onPress={() => void save()} background={colors.accent} color={colors.onAccent} />
+      <Pressable accessibilityRole="button" onPress={() => void remove()} style={styles.delete}>
+        <Text style={{ color: colors.danger, fontWeight: "700" }}>{t("delete")}</Text>
+      </Pressable>
+      <Disclaimer text={t("disclaimerShort")} />
+    </ScrollView>
+  );
+}
+
+function ColorChip({
+  label,
+  selected,
+  swatch,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  swatch: string | null;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[
+        styles.chip,
+        {
+          backgroundColor: selected ? colors.accent : colors.card,
+          borderColor: colors.line,
+        },
+      ]}
+    >
+      {swatch ? (
+        <View
+          style={[
+            styles.dot,
+            { backgroundColor: swatch, borderColor: swatch === "#FFFFFF" ? colors.line : swatch },
+          ]}
+        />
+      ) : null}
+      <Text style={{ color: selected ? colors.onAccent : colors.ink, fontWeight: "700" }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: 20, gap: 16, paddingBottom: 48 },
+  block: { gap: 8 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: {
+    minHeight: 44,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: StyleSheet.hairlineWidth },
+  hint: { fontSize: 15, lineHeight: 22 },
+  delete: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+});

@@ -1,4 +1,4 @@
-import type { Baby, Feed, Todo, VaccineRecord, WeightEntry } from "@/domain/types";
+import type { Baby, Diaper, Feed, Todo, VaccineRecord, WeightEntry } from "@/domain/types";
 import type { SyncEntity } from "@/sync/merge";
 
 /**
@@ -22,6 +22,10 @@ export interface Repository {
   getWeightById(id: string): Promise<WeightEntry | null>;
   saveWeight(weight: WeightEntry, options?: { enqueue?: boolean }): Promise<void>;
   softDeleteWeight(id: string, atIso: string): Promise<void>;
+  listDiapers(babyId: string): Promise<Diaper[]>;
+  getDiaperById(id: string): Promise<Diaper | null>;
+  saveDiaper(row: Diaper, options?: { enqueue?: boolean }): Promise<void>;
+  softDeleteDiaper(id: string, atIso: string): Promise<void>;
   listVaccines(babyId: string): Promise<VaccineRecord[]>;
   getVaccineById(id: string): Promise<VaccineRecord | null>;
   saveVaccine(row: VaccineRecord, options?: { enqueue?: boolean }): Promise<void>;
@@ -37,6 +41,7 @@ export interface Repository {
     weights: WeightEntry[];
     vaccines: VaccineRecord[];
     todos: Todo[];
+    diapers: Diaper[];
   }>;
   listOutbox(): Promise<{ entity: SyncEntity; entityId: string }[]>;
   enqueueRow(entity: SyncEntity, entityId: string): Promise<void>;

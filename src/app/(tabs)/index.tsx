@@ -3,7 +3,9 @@ import { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { createId } from "@/data/id";
-import { calendarDaysBetween, todayDateKey } from "@/domain/dates";
+import { calendarDaysBetween, localDateKey, todayDateKey } from "@/domain/dates";
+import { countDiaper, createDiaper, dailyDiapers } from "@/domain/diapers";
+import type { DiaperKind } from "@/domain/types";
 import {
   activeFeed,
   breastElapsedMs,
@@ -22,7 +24,7 @@ import { feedContext } from "@/domain/ranges";
 import { latestWeighIn } from "@/domain/growth";
 import { dailyFeedVolume, monthlyWeightGain } from "@/domain/trends";
 import { formatWeight } from "@/domain/measure";
-import type { Side } from "@/domain/types";
+import type { PoopColor, Side } from "@/domain/types";
 import { translate } from "@/i18n";
 import { formatAge, formatClock, formatDay, formatMinutes, formatSince, formatTimer } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
@@ -30,6 +32,7 @@ import { useColors } from "@/ui/theme";
 import { SyncStatusLine } from "@/ui/SyncStatus";
 import { BigButton, Card, Disclaimer, Muted, Screen } from "@/ui/ui";
 import { useNow } from "@/ui/useNow";
+import { PoopChart, WetDiaperChart } from "@/ui/DiaperCharts";
 import { GainChart, VolumeChart } from "@/ui/TrendCharts";
 import { WeightChart } from "@/ui/WeightChart";
 
@@ -70,6 +73,48 @@ export default function HomeScreen() {
     weights: app.weights,
     today,
   });
+  const diaperDays = dailyDiapers({
+    diapers: app.diapers,
+    birthDate: baby.birthDate,
+    today,
+    days: 14,
+  });
+  const todayDiapers = app.diapers
+    .filter((row) => localDateKey(row.at) === today)
+    .sort((a, b) => b.at.localeCompare(a.at));
+  const todayCounts = todayDiapers.reduce(
+    (sum, row) => {
+      const count = countDiaper(row.kind);
+      return { wet: sum.wet + count.wet, poop: sum.poop + count.poop };
+    },
+    { wet: 0, poop: 0 },
+  );
+  const logDiaper = async (kind: DiaperKind) => {
+    const nowIso = new Date().toISOString();
+    const row = createDiaper({
+      id: createId(),
+      householdId: app.householdId,
+      babyId: baby.id,
+      kind,
+      atIso: nowIso,
+      nowIso,
+    });
+    await app.persistDiaper(row);
+    router.push(`/diaper/${row.id}`);
+  };
+  const diaperButtons = (
+    <View style={styles.row}>
+      <View style={styles.grow}>
+        <BigButton label={t("pee")} background={colors.accent} color={colors.onAccent} onPress={() => void logDiaper("pee")} />
+      </View>
+      <View style={styles.grow}>
+        <BigButton label={t("poop")} background={colors.right} color={colors.onAccent} onPress={() => void logDiaper("poop")} />
+      </View>
+      <View style={styles.grow}>
+        <BigButton label={t("both")} background={colors.bottle} color={colors.onAccent} onPress={() => void logDiaper("both")} />
+      </View>
+    </View>
+  );
   const bottles = todayFeeds.filter((feed) => feed.kind === "bottle" && feed.bottleMl);
   const bottleAverage =
     bottles.length > 0
@@ -149,6 +194,7 @@ export default function HomeScreen() {
         color={colors.bg}
         onPress={() => void app.persistFeed(stopFeed(active, new Date().toISOString()))}
       />
+      {diaperButtons}
     </View>
   ) : (
     <View style={styles.dock}>
@@ -166,6 +212,7 @@ export default function HomeScreen() {
         color={colors.onAccent}
         onPress={() => router.push("/bottle")}
       />
+      {diaperButtons}
       <Pressable accessibilityRole="button" onPress={() => router.push("/feed/new")} style={styles.link}>
         <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("addPast")}</Text>
       </Pressable>
@@ -234,6 +281,24 @@ export default function HomeScreen() {
           <Text style={[styles.stat, { color: colors.ink }]}>
             {t("bottleToday")} {summary.bottleMl} ml
           </Text>
+          <Text style={[styles.stat, { color: colors.ink }]}>
+            {t("wetCount", { count: todayCounts.wet })} · {t("poopCount", { count: todayCounts.poop })}
+          </Text>
+          {todayDiapers.map((row) => (
+            <Pressable
+              key={row.id}
+              accessibilityRole="button"
+              onPress={() => router.push(`/diaper/${row.id}`)}
+              style={styles.diaperRow}
+            >
+              <Text style={{ color: colors.ink, fontWeight: "700" }}>{formatClock(row.at, app.locale)}</Text>
+              <Text style={{ color: colors.muted, flex: 1 }}>
+                {t(row.kind)}
+                {row.poopColor ? ` · ${t(COLOR_KEY[row.poopColor])}` : ""}
+                {row.note ? ` · ${row.note}` : ""}
+              </Text>
+            </Pressable>
+          ))}
         </Card>
 
         <Pressable accessibilityRole="button" onPress={() => router.navigate("/growth")}>
@@ -255,6 +320,22 @@ export default function HomeScreen() {
           <Card>
             <Text style={[styles.section, { color: colors.ink }]}>{t("volumeTitle")}</Text>
             <VolumeChart days={volumeDays} locale={app.locale} compact />
+            <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("chartOpen")}</Text>
+          </Card>
+        </Pressable>
+
+        <Pressable accessibilityRole="button" onPress={() => router.navigate("/growth")}>
+          <Card>
+            <Text style={[styles.section, { color: colors.ink }]}>{t("wetChartTitle")}</Text>
+            <WetDiaperChart days={diaperDays} locale={app.locale} compact />
+            <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("chartOpen")}</Text>
+          </Card>
+        </Pressable>
+
+        <Pressable accessibilityRole="button" onPress={() => router.navigate("/growth")}>
+          <Card>
+            <Text style={[styles.section, { color: colors.ink }]}>{t("poopChartTitle")}</Text>
+            <PoopChart days={diaperDays} locale={app.locale} compact />
             <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("chartOpen")}</Text>
           </Card>
         </Pressable>
@@ -345,6 +426,15 @@ export default function HomeScreen() {
   );
 }
 
+const COLOR_KEY = {
+  yellow: "colorYellow",
+  green: "colorGreen",
+  brown: "colorBrown",
+  black: "colorBlack",
+  red: "colorRed",
+  white: "colorWhite",
+} as const satisfies Record<PoopColor, "colorYellow" | "colorGreen" | "colorBrown" | "colorBlack" | "colorRed" | "colorWhite">;
+
 function Compare({
   label,
   actual,
@@ -381,4 +471,5 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   timer: { fontSize: 40, lineHeight: 46, fontWeight: "800", fontVariant: ["tabular-nums"] },
   link: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  diaperRow: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: 12 },
 });

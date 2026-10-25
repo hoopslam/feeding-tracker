@@ -3,6 +3,8 @@ export type Side = "left" | "right";
 export type FeedKind = "breast" | "bottle";
 export type BottleContents = "breast_milk" | "formula";
 export type WeightUnit = "g" | "kg";
+export type DiaperKind = "pee" | "poop" | "both";
+export type PoopColor = "yellow" | "green" | "brown" | "black" | "red" | "white";
 
 /** One latch within a breastfeed. An open segment has `endedAt === null`. */
 export type Segment = {
@@ -47,6 +49,22 @@ export type Feed = {
   updatedAt: string;
   deletedAt: string | null;
   /** Supabase user id, set once the row has been uploaded. */
+  createdBy?: string | null;
+};
+
+export type Diaper = {
+  id: string;
+  householdId: string;
+  babyId: string;
+  kind: DiaperKind;
+  /** When the diaper was changed. */
+  at: string;
+  /** Only for poop or both. Pee rows keep this null. */
+  poopColor: PoopColor | null;
+  note: string | null;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
   createdBy?: string | null;
 };
 

@@ -2,7 +2,7 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: config.name ?? "Baby Feed Tracker",
+  name: config.name ?? "Baby Log",
   slug: config.slug ?? "feeding-tracker",
   extra: {
     ...config.extra,
