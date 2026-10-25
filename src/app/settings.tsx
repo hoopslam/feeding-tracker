@@ -6,6 +6,7 @@ import { todayDateKey } from "@/domain/dates";
 import type { WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { useApp } from "@/state/AppState";
+import { AccountPanel } from "@/ui/AccountPanel";
 import { shareJsonFile } from "@/ui/shareExport";
 import { useColors } from "@/ui/theme";
 import { BigButton, Choice, Disclaimer, FieldLabel, Muted, NavBar, Screen, Title } from "@/ui/ui";
@@ -34,6 +35,7 @@ export default function SettingsScreen() {
       <NavBar title={t("settings")} backLabel={t("back")} onBack={() => router.back()} />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
         <Title>{app.baby?.name ?? t("appName")}</Title>
+        <AccountPanel />
         <View style={styles.block}>
           <FieldLabel>{t("language")}</FieldLabel>
           <Choice
@@ -56,12 +58,14 @@ export default function SettingsScreen() {
             ]}
           />
         </View>
-        <BigButton
-          label={t("editBaby")}
-          background={colors.accent}
-          color={colors.onAccent}
-          onPress={() => router.push("/baby")}
-        />
+        {app.baby ? (
+          <BigButton
+            label={t("editBaby")}
+            background={colors.accent}
+            color={colors.onAccent}
+            onPress={() => router.push("/baby")}
+          />
+        ) : null}
         <BigButton
           label={t("exportData")}
           background={colors.card}

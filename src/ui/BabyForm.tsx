@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { isIsoDate, todayDateKey } from "@/domain/dates";
@@ -25,6 +25,7 @@ export function BabyForm({
   submitLabel,
   askCurrentWeight = false,
   onSubmit,
+  footer,
 }: {
   locale: Locale;
   weightUnit: WeightUnit;
@@ -32,6 +33,7 @@ export function BabyForm({
   submitLabel: string;
   askCurrentWeight?: boolean;
   onSubmit: (draft: BabyDraft) => Promise<void>;
+  footer?: ReactNode;
 }) {
   const colors = useColors();
   const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
@@ -171,6 +173,7 @@ export function BabyForm({
         color={colors.onAccent}
       />
       <Disclaimer text={t("disclaimerShort")} />
+      {footer}
     </ScrollView>
   );
 }

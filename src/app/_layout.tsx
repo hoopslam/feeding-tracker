@@ -1,11 +1,13 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Stack } from "expo-router/stack";
 import { usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import * as Linking from "expo-linking";
 import * as SplashScreen from "expo-splash-screen";
 import { useColorScheme } from "react-native";
 
 import { AppStateProvider, useApp } from "@/state/AppState";
+import { inviteCodeFromUrl } from "@/sync/config";
 import { Screen, Title, Muted } from "@/ui/ui";
 
 import "../global.css";
@@ -21,18 +23,35 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { ready, error, baby } = useApp();
+  const { ready, error, baby, rememberInvite } = useApp();
   const pathname = usePathname();
   const router = useRouter();
   const scheme = useColorScheme();
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
 
   useEffect(() => {
+    if (!ready) return;
+    const apply = (url: string | null) => {
+      const code = inviteCodeFromUrl(url);
+      if (!code) return;
+      void rememberInvite(code).then(() => {
+        if (pathnameRef.current !== "/join") router.push("/join");
+      });
+    };
+    void Linking.getInitialURL().then(apply);
+    const subscription = Linking.addEventListener("url", (event) => apply(event.url));
+    return () => subscription.remove();
+  }, [ready, rememberInvite, router]);
+
+  useEffect(() => {
     if (!ready || error) return;
-    if (!baby && pathname !== "/onboarding") router.replace("/onboarding");
+    const openWithoutBaby = pathname === "/onboarding" || pathname === "/join" || pathname === "/settings" || pathname === "/sources";
+    if (!baby && !openWithoutBaby) router.replace("/onboarding");
     if (baby && pathname === "/onboarding") router.replace("/");
   }, [ready, error, baby, pathname, router]);
 
@@ -52,6 +71,7 @@ function RootNavigator() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="onboarding" />
+        <Stack.Screen name="join" />
         <Stack.Screen name="baby" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="sources" />

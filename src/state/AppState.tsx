@@ -11,6 +11,15 @@ import {
 import { getRepository } from "@/data/sqliteRepository";
 import type { Baby, Feed, WeightEntry, WeightUnit } from "@/domain/types";
 import type { Locale } from "@/i18n";
+import { sendEmailCode, signOutAccount, verifyEmailCode } from "@/sync/auth";
+import {
+  acceptInviteCode,
+  createInvite,
+  rememberInvite,
+  startSync,
+  syncNow,
+  type SyncSnapshot,
+} from "@/sync/engine";
 
 type AppData = {
   ready: boolean;
@@ -36,6 +45,14 @@ type AppData = {
     feeds: Feed[];
     weights: WeightEntry[];
   }>;
+  account: SyncSnapshot;
+  sendCode: (email: string) => Promise<void>;
+  verifyCode: (email: string, code: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  createInvite: () => Promise<{ code: string; expiresAt: string; link: string }>;
+  acceptCode: (code: string) => Promise<void>;
+  syncNow: () => Promise<void>;
+  rememberInvite: (code: string) => Promise<void>;
 };
 
 const AppContext = createContext<AppData | null>(null);
@@ -49,6 +66,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [weights, setWeights] = useState<WeightEntry[]>([]);
   const [locale, setLocaleState] = useState<Locale>("en");
   const [weightUnit, setWeightUnitState] = useState<WeightUnit>("kg");
+  const [account, setAccount] = useState<SyncSnapshot>({
+    phase: "signed-out",
+    email: null,
+    lastSyncedAt: null,
+    message: null,
+    members: [],
+  });
 
   const reload = useCallback(async () => {
     const repository = await getRepository();
@@ -83,6 +107,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [reload]);
+
+  useEffect(() => {
+    if (!ready) return;
+    return startSync({ reload, onStatus: setAccount });
+  }, [ready, reload]);
 
   const persistBaby = useCallback(
     async (next: Baby) => {
@@ -160,6 +189,34 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return { exportedAt: new Date().toISOString(), ...rows };
   }, []);
 
+  const sendCode = useCallback(async (email: string) => {
+    await sendEmailCode(email);
+  }, []);
+
+  const verifyCode = useCallback(async (email: string, token: string) => {
+    await verifyEmailCode(email, token);
+    await syncNow();
+  }, []);
+
+  const signOut = useCallback(async () => {
+    await signOutAccount();
+  }, []);
+
+  const makeInvite = useCallback(async () => createInvite(), []);
+
+  const acceptCode = useCallback(async (inviteCode: string) => {
+    await acceptInviteCode(inviteCode);
+    await reload();
+  }, [reload]);
+
+  const sync = useCallback(async () => {
+    await syncNow();
+  }, []);
+
+  const storeInvite = useCallback(async (inviteCode: string) => {
+    await rememberInvite(inviteCode);
+  }, []);
+
   const value = useMemo<AppData>(
     () => ({
       ready,
@@ -180,6 +237,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       getSetting,
       setSetting,
       exportData,
+      account,
+      sendCode,
+      verifyCode,
+      signOut,
+      createInvite: makeInvite,
+      acceptCode,
+      syncNow: sync,
+      rememberInvite: storeInvite,
     }),
     [
       ready,
@@ -200,6 +265,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       getSetting,
       setSetting,
       exportData,
+      account,
+      sendCode,
+      verifyCode,
+      signOut,
+      makeInvite,
+      acceptCode,
+      sync,
+      storeInvite,
     ],
   );
 

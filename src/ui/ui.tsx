@@ -153,12 +153,16 @@ export function TextField({
   onChangeText,
   placeholder,
   keyboard,
+  autoCapitalize,
+  maxLength,
   label,
 }: {
   value: string;
   onChangeText: (value: string) => void;
   placeholder?: string;
-  keyboard?: "default" | "decimal-pad" | "number-pad" | "numbers-and-punctuation";
+  keyboard?: "default" | "decimal-pad" | "number-pad" | "numbers-and-punctuation" | "email-address";
+  autoCapitalize?: "none" | "characters";
+  maxLength?: number;
   label: string;
 }) {
   const colors = useColors();
@@ -170,6 +174,8 @@ export function TextField({
       placeholder={placeholder}
       placeholderTextColor={colors.muted}
       keyboardType={keyboard ?? "default"}
+      autoCapitalize={autoCapitalize}
+      maxLength={maxLength}
       autoCorrect={false}
       style={[
         styles.input,
