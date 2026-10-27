@@ -1,6 +1,13 @@
 import type { Baby, Diaper, Feed, Todo, VaccineRecord, WeightEntry } from "@/domain/types";
 import type { SyncEntity } from "@/sync/merge";
 
+export type OutboxEntry = {
+  entity: SyncEntity;
+  entityId: string;
+  attempts: number;
+  nextAttemptAt: string | null;
+};
+
 /**
  * Phone-local store. Screens depend on this interface, not on SQLite.
  *
@@ -43,8 +50,10 @@ export interface Repository {
     todos: Todo[];
     diapers: Diaper[];
   }>;
-  listOutbox(): Promise<{ entity: SyncEntity; entityId: string }[]>;
+  listOutbox(): Promise<OutboxEntry[]>;
   enqueueRow(entity: SyncEntity, entityId: string): Promise<void>;
+  /** Postpone one op. The rest of the queue can still flush. */
+  scheduleOutboxRetry(entity: SyncEntity, entityId: string, attempts: number, nextAttemptAt: string): Promise<void>;
   removeOutbox(entity: SyncEntity, entityId: string): Promise<void>;
   reassignHousehold(fromId: string, toId: string): Promise<void>;
 }
