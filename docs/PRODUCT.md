@@ -4,7 +4,7 @@ This is the handoff for future agents and engineers. Read it before changing the
 
 **Every feature or product-decision pull request updates this file in the same change.** A decision that is only in chat will be lost.
 
-Shipped app version: **1.2.0** (Android `versionCode` 8). Prerelease: [feeding-tracker-1.2.0.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.2.0-prototype/feeding-tracker-1.2.0.apk). Working rules for agents are in [AGENTS.md](../AGENTS.md).
+Shipped app version: **1.3.0** (Android `versionCode` 9). Prerelease: [feeding-tracker-1.3.0.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.0-prototype/feeding-tracker-1.3.0.apk). Working rules for agents are in [AGENTS.md](../AGENTS.md).
 
 ## What and why
 
@@ -24,7 +24,8 @@ Baby Log (formerly Feeding Tracker, and briefly Baby Feed Tracker in 1.1.1) is a
 | Feed logging (left, right, bottle, timer, past entry, edit, delete) | Shipped | 1.0.0 | Timer stores the start time. An open breastfeed (`ended_at` null) syncs. |
 | English default, Korean available | Shipped | 1.0.1 | `src/i18n/index.ts`. Korean is the source object; English must stay key-aligned. |
 | WHO weight-for-age chart | Shipped | 1.0.0 | Days 0–730. Bands at the 3rd, 15th, 50th, 85th, and 97th. |
-| Home layout: Left / Right / Bottle, compact chart | Shipped | 1.0.2 | Optional current weight on the baby form. |
+| Home layout: Left / Right / Bottle, compact chart | Replaced | 1.0.2 | Optional current weight on the baby form. Home itself was replaced in 1.3.0. |
+| Home: Feed and Change tiles, pinned timer, paged logs, weight card | Shipped | 1.3.0 | Tabs are Home / History / Growth / Care. Volume, wet, poop, and gain charts stay on Growth. The age reference card moved there too. |
 | Daily bottle-ml and monthly weight-gain bar charts | Shipped | 1.0.3 | Replaced the radar chart. Breastfeeding is minutes, never ml. |
 | Native date and time pickers | Shipped | 1.0.2–1.0.4 | |
 | Two-parent household sync and invites | Shipped | 1.1.0 | Optional. Signed-out and offline use still work. |
@@ -80,7 +81,8 @@ Decisions below were made on 2026-10-25, while the prototype was built, unless t
 | One bad row does not block the outbox | The outbox is one op per row in SQLite, so it survives a restart and a later edit replaces the earlier one. Pushing the same id twice is an upsert. A unique violation updates the row that already landed. A constraint or permission error postpones that op. Network errors pause the cycle and retry the rest together. |
 | Cursor overlaps equal timestamps | Pulls are ordered by `updated_at`, then id, in pages of 1000. The stored cursor is the max timestamp. The next pull uses `>=`, so rows that share that timestamp are read again. |
 | Session refresh follows foreground, and a failed refresh is not a sign-out | Auto-refresh stops in the background and starts when the app is active or the network returns. If the access token is expired and the refresh fails because the network is down, the saved session stays and sync retries. Signed-out logging never needs a session. |
-| Sync state stays available without the Home status line | `useSyncState()` returns the snapshot, including how many rows were postponed. `syncAttention(phase, deferred)` is offline, error, or nothing. `src/sync/status.ts` stays for copy. |
+| Sync state stays available without the Home status line | `useSyncState()` returns the snapshot, including how many rows were postponed. `syncAttention(phase, deferred)` is offline, error, or nothing. `src/sync/status.ts` stays for copy. Home does not render that line. Settings still does. Pull-to-refresh on Home still syncs. |
+| Home is Feed and Change, with the log underneath | The old dock stacked side buttons, Bottle, three diaper buttons, and Add past feed, and a running feed replaced that whole dock. Two tiles open those choices. A running breastfeed is a compact card pinned above the scroll, with no diaper buttons on it. Diapers save in one tap, then Undo or Edit. Recent feeds and diapers page in SQLite: first 10, then 20 at a time. The next side is the opposite of the side the last completed breastfeed ended on. |
 
 ## Data and licensing
 

@@ -18,6 +18,7 @@ export function WeightChart({
   birthWeightG,
   weights,
   height = 250,
+  compact = false,
 }: {
   locale: Locale;
   sex: Sex;
@@ -25,10 +26,13 @@ export function WeightChart({
   birthWeightG: number;
   weights: { measuredOn: string; weightG: number }[];
   height?: number;
+  compact?: boolean;
 }) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
-  const pad = { left: 40, right: 10, top: 12, bottom: 26 };
+  const pad = compact
+    ? { left: 30, right: 6, top: 6, bottom: 16 }
+    : { left: 40, right: 10, top: 12, bottom: 26 };
 
   const model = useMemo(() => {
     const ages = weights
@@ -84,18 +88,23 @@ export function WeightChart({
   };
 
   const yTicks = [0, 1, 2, 3].map((index) => model.yMin + ((model.yMax - model.yMin) * index) / 3);
-  const xTicks = Array.from({ length: Math.floor(model.xMax / 30) + 1 }, (_, index) => index * 30).filter(
+  const xStep = compact ? 90 : 30;
+  const xTicks = Array.from({ length: Math.floor(model.xMax / xStep) + 1 }, (_, index) => index * xStep).filter(
     (day) => day <= model.xMax,
   );
+  const labelSize = compact ? 9 : 11;
+  const dot = compact ? 3.5 : 4.5;
 
   return (
     <View
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       accessibilityLabel={translate(locale, "chartTitle")}
     >
-      <Text style={[styles.axis, { color: colors.muted }]}>
-        {translate(locale, "chartWeight")} · {translate(locale, "chartAge")}
-      </Text>
+      {compact ? null : (
+        <Text style={[styles.axis, { color: colors.muted }]}>
+          {translate(locale, "chartWeight")} · {translate(locale, "chartAge")}
+        </Text>
+      )}
       {width > 0 ? (
         <Svg width={width} height={height}>
           {yTicks.map((tick) => (
@@ -110,7 +119,7 @@ export function WeightChart({
             />
           ))}
           {yTicks.map((tick) => (
-            <SvgText key={`y-${tick}`} x={2} y={yOf(tick) + 4} fill={colors.muted} fontSize={11}>
+            <SvgText key={`y-${tick}`} x={2} y={yOf(tick) + 3} fill={colors.muted} fontSize={labelSize}>
               {tick.toFixed(1)}
             </SvgText>
           ))}
@@ -120,16 +129,16 @@ export function WeightChart({
           <Circle
             cx={xOf(0)}
             cy={yOf(birthWeightG / 1000)}
-            r={4}
+            r={dot}
             fill="none"
             stroke={colors.growthStrong}
             strokeWidth={2}
           />
           {model.ages.map((point) => (
-            <Circle key={`${point.day}-${point.kg}`} cx={xOf(point.day)} cy={yOf(point.kg)} r={4.5} fill={colors.growthStrong} />
+            <Circle key={`${point.day}-${point.kg}`} cx={xOf(point.day)} cy={yOf(point.kg)} r={dot} fill={colors.growthStrong} />
           ))}
           {xTicks.map((day) => (
-            <SvgText key={`x-${day}`} x={xOf(day) - 8} y={height - 6} fill={colors.muted} fontSize={11}>
+            <SvgText key={`x-${day}`} x={xOf(day) - 8} y={height - 4} fill={colors.muted} fontSize={labelSize}>
               {day}
             </SvgText>
           ))}
@@ -137,12 +146,14 @@ export function WeightChart({
       ) : (
         <View style={{ height }} />
       )}
-      <View style={styles.legend}>
-        <Legend swatch={colors.growth} label="3 / 97" />
-        <Legend swatch={colors.primary} label="15 / 85" />
-        <Legend swatch={colors.primaryStrong} label="50" />
-        <Legend swatch={colors.growthStrong} label={translate(locale, "legendBaby")} />
-      </View>
+      {compact ? null : (
+        <View style={styles.legend}>
+          <Legend swatch={colors.growth} label="3 / 97" />
+          <Legend swatch={colors.primary} label="15 / 85" />
+          <Legend swatch={colors.primaryStrong} label="50" />
+          <Legend swatch={colors.growthStrong} label={translate(locale, "legendBaby")} />
+        </View>
+      )}
     </View>
   );
 }

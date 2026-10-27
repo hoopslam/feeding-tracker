@@ -2,7 +2,7 @@ export type Locale = "ko" | "en";
 
 const ko = {
   appName: "베이비 로그",
-  tabLog: "기록",
+  tabLog: "홈",
   tabHistory: "히스토리",
   tabGrowth: "성장",
   tabCare: "케어",
@@ -274,11 +274,22 @@ const ko = {
   deleteDiaperBody: "삭제해도 기기 안에는 지운 표시로 남습니다. 나중에 동기화할 때 다른 기기에도 반영됩니다.",
   wetCount: "젖음 {count}",
   poopCount: "대변 {count}",
+  homeFeed: "수유",
+  homeChange: "기저귀",
+  nextSide: "다음: {side}",
+  showMore: "더 보기",
+  undo: "되돌리기",
+  changeSaved: "저장됨",
+  howTodayCompares: "오늘은 참고 범위와 어떻게 비교되나요?",
+  gainSinceBirth: "출생 이후 {amount}",
+  gainSinceWeighIn: "{date} 이후 {amount}",
+  noDiapersYet: "아직 기저귀 기록이 없습니다.",
+  homeAddWeight: "+ 체중 추가",
 } as const;
 
 const en: { [K in keyof typeof ko]: string } = {
   appName: "Baby Log",
-  tabLog: "Log",
+  tabLog: "Home",
   tabHistory: "History",
   tabGrowth: "Growth",
   tabCare: "Care",
@@ -553,6 +564,17 @@ const en: { [K in keyof typeof ko]: string } = {
   deleteDiaperBody: "It stays on this phone as a deleted row, so a later sync can remove it on the other phone too.",
   wetCount: "Wet {count}",
   poopCount: "Poop {count}",
+  homeFeed: "Feed",
+  homeChange: "Change",
+  nextSide: "Next: {side}",
+  showMore: "Show more",
+  undo: "Undo",
+  changeSaved: "Saved",
+  howTodayCompares: "How does today compare?",
+  gainSinceBirth: "{amount} since birth",
+  gainSinceWeighIn: "{amount} since {date}",
+  noDiapersYet: "No diaper changes yet.",
+  homeAddWeight: "+ Add weight",
 };
 
 export type MessageKey = keyof typeof ko;

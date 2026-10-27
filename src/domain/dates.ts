@@ -71,6 +71,22 @@ export function todayDateKey(now: Date = new Date()): string {
   return localDateKey(now.toISOString(), now);
 }
 
+/**
+ * Local midnight inclusive through the next local midnight exclusive, as ISO instants.
+ * Home uses this window so today's counts stay in SQL instead of scanning the log.
+ */
+export function localDayIsoRange(dateKey: string): { startIso: string; endIso: string } {
+  if (!isIsoDate(dateKey)) throw new Error(`Invalid date: ${dateKey}`);
+  const match = DATE.exec(dateKey);
+  if (!match) throw new Error(`Invalid date: ${dateKey}`);
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const start = new Date(year, month - 1, day, 0, 0, 0, 0);
+  const end = new Date(year, month - 1, day + 1, 0, 0, 0, 0);
+  return { startIso: start.toISOString(), endIso: end.toISOString() };
+}
+
 /** Local calendar date of a `Date`, as `YYYY-MM-DD`. */
 export function dateKeyFromLocalDate(date: Date): string {
   const year = date.getFullYear();

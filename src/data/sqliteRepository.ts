@@ -1,7 +1,14 @@
 import * as SQLite from "expo-sqlite";
 
+import {
+  DIAPER_DAY_COUNT_SQL,
+  DIAPER_PAGE_SQL,
+  FEEDS_BETWEEN_SQL,
+  FEED_PAGE_SQL,
+  assertPage,
+} from "@/data/homeQueries";
 import { createId } from "@/data/id";
-import type { Repository } from "@/data/repository";
+import type { PageResult, Repository } from "@/data/repository";
 import type {
   Baby,
   BottleContents,
@@ -420,6 +427,17 @@ class SqliteRepository implements Repository {
     return rows.map(toFeed);
   }
 
+  async listFeedsPage(babyId: string, limit: number, offset: number): Promise<PageResult<Feed>> {
+    assertPage(limit, offset);
+    const rows = await this.db.getAllAsync<FeedRow>(FEED_PAGE_SQL, babyId, limit + 1, offset);
+    return { rows: rows.slice(0, limit).map(toFeed), hasMore: rows.length > limit };
+  }
+
+  async listFeedsStartedBetween(babyId: string, startIso: string, endIso: string): Promise<Feed[]> {
+    const rows = await this.db.getAllAsync<FeedRow>(FEEDS_BETWEEN_SQL, babyId, startIso, endIso);
+    return rows.map(toFeed);
+  }
+
   async getFeedById(id: string): Promise<Feed | null> {
     const row = await this.db.getFirstAsync<FeedRow>("select * from feeds where id = ?", id);
     return row ? toFeed(row) : null;
@@ -519,6 +537,26 @@ class SqliteRepository implements Repository {
       babyId,
     );
     return rows.map(toDiaper);
+  }
+
+  async listDiapersPage(babyId: string, limit: number, offset: number): Promise<PageResult<Diaper>> {
+    assertPage(limit, offset);
+    const rows = await this.db.getAllAsync<DiaperRow>(DIAPER_PAGE_SQL, babyId, limit + 1, offset);
+    return { rows: rows.slice(0, limit).map(toDiaper), hasMore: rows.length > limit };
+  }
+
+  async countDiapersBetween(
+    babyId: string,
+    startIso: string,
+    endIso: string,
+  ): Promise<{ wet: number; poop: number }> {
+    const row = await this.db.getFirstAsync<{ wet: number | null; poop: number | null }>(
+      DIAPER_DAY_COUNT_SQL,
+      babyId,
+      startIso,
+      endIso,
+    );
+    return { wet: Number(row?.wet) || 0, poop: Number(row?.poop) || 0 };
   }
 
   async getDiaperById(id: string): Promise<Diaper | null> {
