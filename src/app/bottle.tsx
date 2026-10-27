@@ -111,7 +111,7 @@ export default function BottleScreen() {
               onPress={() => setMl(String(preset))}
               style={[
                 styles.preset,
-                { borderColor: colors.line, backgroundColor: Number(ml) === preset ? colors.accent : colors.card },
+                { borderColor: colors.line, backgroundColor: Number(ml) === preset ? colors.primaryStrong : colors.card },
               ]}
             >
               <Text style={{ color: Number(ml) === preset ? colors.onAccent : colors.ink, fontWeight: "800" }}>
@@ -140,7 +140,7 @@ export default function BottleScreen() {
         />
         <TimeField label={t("when")} value={time} onChange={setTime} locale={app.locale} />
         {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-        <BigButton label={t("saveBottle")} background={colors.bottle} color={colors.onAccent} onPress={() => void save()} />
+        <BigButton label={t("saveBottle")} background={colors.bottleStrong} color={colors.onAccent} onPress={() => void save()} />
         <Disclaimer text={t("disclaimerShort")} />
       </ScrollView>
     </Screen>
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     minWidth: 64,
     minHeight: 44,
     borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 8,

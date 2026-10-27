@@ -52,7 +52,7 @@ export default function JoinScreen() {
         {signedIn ? (
           <BigButton
             label={busy ? "…" : t("joinSubmit")}
-            background={colors.accent}
+            background={colors.primaryStrong}
             color={colors.onAccent}
             onPress={() => {
               setBusy(true);
@@ -67,7 +67,7 @@ export default function JoinScreen() {
         ) : (
           <BigButton
             label={t("verifyCode")}
-            background={colors.accent}
+            background={colors.primaryStrong}
             color={colors.onAccent}
             onPress={() => router.push("/settings")}
           />

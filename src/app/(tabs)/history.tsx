@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   dayTitle: { fontSize: 20, fontWeight: "800" },
   row: {
     minHeight: 52,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,

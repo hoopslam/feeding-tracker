@@ -1,30 +1,31 @@
 /**
- * Light newborn palette. Text and button fills are darkened enough for WCAG AA
- * (4.5:1) on cream and white. Soft fills (butter, blush, powder, mint) are for
- * shapes, not for small text.
+ * Light-only palette. Each activity is a pastel fill plus a *Strong shade
+ * for text, icons, and solid buttons. White `onAccent` sits on those strong
+ * fills. Pastels are for tiles and washes, not for small text. Cards are
+ * white with a 1px `line`, because the pastels are too close to `bg`.
+ *
+ * feed mint, bottle cream, change pink (diapers), growth lavender, primary sky.
  */
 export const palette = {
   light: {
-    bg: "#FBF6F0",
+    bg: "#FAF5EC",
     card: "#FFFFFF",
-    ink: "#3A4652",
-    muted: "#5A6874",
-    line: "#E6DCD2",
-    accent: "#1E6484",
+    line: "#E8DFD3",
+    ink: "#33404C",
+    muted: "#505C68",
     onAccent: "#FFFFFF",
-    left: "#1E6484",
-    right: "#8E4458",
-    bottle: "#1C6E58",
-    butter: "#E4C15A",
+    feed: "#E0F7F2",
+    feedStrong: "#1F6B5C",
+    bottle: "#FFFBD7",
+    bottleStrong: "#7A5A12",
+    change: "#FFD6E8",
+    changeStrong: "#9A3A63",
+    growth: "#E6E1F9",
+    growthStrong: "#5B4A9E",
+    primary: "#DCEFFF",
+    primaryStrong: "#245F8C",
     danger: "#8A3544",
-    bandOuter: "#F4D5DE",
-    bandInner: "#D4E7F4",
-    median: "#7A6A55",
-    point: "#1E6484",
-    overdueBg: "#F8E4E6",
-    powderSoft: "#E4F1F8",
-    mintSoft: "#E3F3EC",
-    butterSoft: "#F8E7B0",
+    dangerSoft: "#F8E4E6",
   },
 } as const;
 

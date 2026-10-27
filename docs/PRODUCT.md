@@ -32,8 +32,8 @@ Baby Log (formerly Feeding Tracker, and briefly Baby Feed Tracker in 1.1.1) is a
 | Email magic link | Shipped | 1.2.0 | Landed in source after the 1.1.1 APK. A 6-digit code still works if the email shows one. |
 | Formula as the bottle default | Shipped | 1.1.1 | |
 | Automatic sync | Shipped | 1.2.0 | Replaced the manual Sync button. |
-| Pastel theme and Baby Log name and icon | Shipped | 1.2.0 | Light only. Package and scheme unchanged. |
-| Care tab (KDCA 0–24 month vaccines, to-dos, local reminders) | Shipped | 1.2.0 | Reminders default off: 09:00 local the day before. Seoul SQL still needs applying. |
+| Pastel theme and Baby Log name and icon | Shipped | 1.2.0 | Light only. Package and scheme unchanged. Palette updated 2026-10-28: beige background, white cards with a 1px line, mint feed, cream bottle, pink change, lavender growth, sky primary. |
+| Care tab (KDCA 0–24 month vaccines, to-dos, local reminders) | Shipped | 1.2.0 | Reminders default off: 09:00 local the day before. |
 | Diapers (Pee, Poop, Both, note, stool color, charts) | Shipped | 1.2.0 | Same migration as Care. |
 | Radar chart | Dropped | 1.0.3 | Bar charts replaced it. |
 | Kakao Login | Dropped | 1.1.0 | |
@@ -49,7 +49,7 @@ Baby Log (formerly Feeding Tracker, and briefly Baby Feed Tracker in 1.1.1) is a
 
 ## Decision log
 
-All of these were made on 2026-10-25, while the prototype was built.
+Decisions below were made on 2026-10-25, while the prototype was built, unless the row gives another date.
 
 | Decision | Reason |
 | --- | --- |
@@ -69,6 +69,7 @@ All of these were made on 2026-10-25, while the prototype was built.
 | Supabase moved from Sydney to Seoul | The family is in Seoul. The only project is `https://mzcywfgoueflqorpaoil.supabase.co`. Ignore any Sydney project. |
 | No emulator testing | Nested virtualization on the build machine is unreliable. David installs the APK on his Android phone. |
 | Stable debug signing key, GitHub prereleases | The same debug keystore signs every APK so an update keeps the on-phone SQLite file. Releases are prereleases, not Play Store uploads. |
+| Pastel palette, 2026-10-28 | Background is beige #FAF5EC. Cards are white with a 1px line #E8DFD3, because the pastel fills sit too close to beige to be flush. Each activity is a pastel fill plus a deep shade for text, icons, and solid buttons: feed mint #E0F7F2 / #1F6B5C, bottle cream #FFFBD7 / #7A5A12, change (diapers) pink #FFD6E8 / #9A3A63, growth lavender #E6E1F9 / #5B4A9E, primary sky #DCEFFF / #245F8C. Ink is #33404C. Muted is #505C68 so it stays WCAG AA on the pastels, including pink. Primary actions, including Stop & save, use the deep shade with white text. Errors use danger #8A3544, and overdue care rows use a light wash #F8E4E6. The right-breast button uses the change deep shade so it stays distinct from the left (feed). Stool-color swatches stay realistic data colors. Light theme only. |
 
 ## Data and licensing
 
@@ -116,7 +117,7 @@ Seoul project only. SQL is in `supabase/migrations/`. David applies it. Agents d
 | `20261025190000_harden_function_grants.sql` | Revokes `EXECUTE` on those functions from `anon` and `public`. Grants them to `authenticated`. |
 | `20261025200000_care_and_realtime.sql` | `vaccine_records`, `todos`, `diapers`. Same membership policies. Adds those tables, plus babies, feeds, weights, and household members, to `supabase_realtime` when missing. |
 
-The first two were applied on Seoul while 1.1.x shipped. The Care and diaper migration is in the repo for David to apply before those rows can sync. All three are written to be safe to run again.
+All three are applied on Seoul. The first two landed while 1.1.x shipped. `20261025200000_care_and_realtime.sql` was applied on 2026-10-25. All three are written to be safe to run again.
 
 Remote tables: `households`, `household_members`, `invites`, `babies`, `feeds`, `weights`, `diapers`, `vaccine_records`, `todos`.
 
@@ -169,7 +170,6 @@ Web (`npx expo start --web`) is useful for a quick look. `expo-sqlite` on web ne
 
 ## Known gaps and next up
 
-- Apply `supabase/migrations/20261025200000_care_and_realtime.sql` on Seoul before Care or diaper sync works. The phone already has the tables locally.
 - Milestones.
 - Remote push notifications. Local day-before reminders already exist and default off.
 - Custom SMTP, so the auth email can include an OTP code. Until then the magic link is the email path.

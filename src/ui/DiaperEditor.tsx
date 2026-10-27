@@ -20,13 +20,14 @@ const COLOR_KEY: Record<PoopColor, MessageKey> = {
   white: "colorWhite",
 };
 
+/** Realistic stool colors. Data, not theme tokens. */
 const SWATCH: Record<PoopColor, string> = {
-  yellow: "#E4C15A",
-  green: "#1C6E58",
-  brown: "#7A6A55",
-  black: "#3A4652",
-  red: "#8A3544",
-  white: "#FFFFFF",
+  yellow: "#E2B340",
+  green: "#7A8F3A",
+  brown: "#8D5A32",
+  black: "#241F1C",
+  red: "#C44536",
+  white: "#F4F1E8",
 };
 
 export function DiaperEditor({
@@ -149,7 +150,7 @@ export function DiaperEditor({
         <TextField label={t("note")} value={note} onChangeText={setNote} />
       </View>
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-      <BigButton label={t("save")} onPress={() => void save()} background={colors.accent} color={colors.onAccent} />
+      <BigButton label={t("save")} onPress={() => void save()} background={colors.primaryStrong} color={colors.onAccent} />
       <Pressable accessibilityRole="button" onPress={() => void remove()} style={styles.delete}>
         <Text style={{ color: colors.danger, fontWeight: "700" }}>{t("delete")}</Text>
       </Pressable>
@@ -179,7 +180,7 @@ function ColorChip({
       style={[
         styles.chip,
         {
-          backgroundColor: selected ? colors.accent : colors.card,
+          backgroundColor: selected ? colors.primaryStrong : colors.card,
           borderColor: colors.line,
         },
       ]}
@@ -188,7 +189,7 @@ function ColorChip({
         <View
           style={[
             styles.dot,
-            { backgroundColor: swatch, borderColor: swatch === "#FFFFFF" ? colors.line : swatch },
+            { backgroundColor: swatch, borderColor: swatch === SWATCH.white ? colors.line : swatch },
           ]}
         />
       ) : null}
@@ -203,14 +204,14 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     minHeight: 44,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderRadius: 14,
     paddingHorizontal: 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
   },
-  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: StyleSheet.hairlineWidth },
+  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1 },
   hint: { fontSize: 15, lineHeight: 22 },
   delete: { minHeight: 44, alignItems: "center", justifyContent: "center" },
 });

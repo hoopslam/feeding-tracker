@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
   block: { gap: 6 },
   button: {
     minHeight: 52,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderRadius: 14,
     paddingHorizontal: 14,
     justifyContent: "center",
