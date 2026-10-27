@@ -47,7 +47,7 @@ export function VolumeChart({
                 style={[
                   styles.switch,
                   {
-                    backgroundColor: selected ? colors.primaryStrong : colors.card,
+                    backgroundColor: selected ? colors.primary : colors.card,
                     borderColor: colors.line,
                   },
                 ]}
@@ -64,8 +64,8 @@ export function VolumeChart({
       {hasBand ? <Muted>{t("volumeBand")}</Muted> : null}
       {hasLine ? <Muted>{t("volumeLine")}</Muted> : null}
       <View style={styles.legend}>
-        <Swatch color={colors.feedStrong} label={t("breastMilk")} />
-        <Swatch color={colors.bottleStrong} label={t("formula")} />
+        <Swatch color={colors.feed} label={t("breastMilk")} />
+        <Swatch color={colors.bottle} label={t("formula")} />
         <Swatch color={colors.muted} label={t("unspecifiedContents")} />
       </View>
       {width > 0 ? (
@@ -185,19 +185,19 @@ function BottleBars({
             y={yOf(band.max)}
             width={slot}
             height={Math.max(0, yOf(band.min) - yOf(band.max))}
-            fill={colors.primary}
+            fill={colors.wash}
           />
         ) : null;
       })}
       {days.length > 1 ? (
-        <Polyline points={line} fill="none" stroke={colors.primaryStrong} strokeWidth={1.5} strokeDasharray="4 3" />
+        <Polyline points={line} fill="none" stroke={colors.primary} strokeWidth={1.5} strokeDasharray="4 3" />
       ) : null}
       {days.map((day, index) => {
         const x = pad.left + slot * index + slot * 0.2;
         const barW = slot * 0.6;
         const parts = [
-          { value: day.formulaMl, color: colors.bottleStrong },
-          { value: day.breastMilkMl, color: colors.feedStrong },
+          { value: day.formulaMl, color: colors.bottle },
+          { value: day.breastMilkMl, color: colors.feed },
           { value: day.unspecifiedMl, color: colors.muted },
         ];
         let stacked = 0;
@@ -260,7 +260,7 @@ function MinuteBars({
             y={y}
             width={barW}
             height={Math.max(0, yOf(0) - y)}
-            fill={colors.feedStrong}
+            fill={colors.feed}
           />
         );
       })}
@@ -327,12 +327,12 @@ function GainBars({
             y={Math.min(top, bottom)}
             width={slot}
             height={Math.abs(bottom - top)}
-            fill={colors.growth}
+            fill={colors.wash}
           />
         );
       })}
       {months.length > 1 ? (
-        <Polyline points={median} fill="none" stroke={colors.primaryStrong} strokeWidth={1.5} strokeDasharray="4 3" />
+        <Polyline points={median} fill="none" stroke={colors.primary} strokeWidth={1.5} strokeDasharray="4 3" />
       ) : null}
       {months.map((month, index) => {
         if (month.gramsPerDay == null) return null;
@@ -348,7 +348,7 @@ function GainBars({
             y={y}
             width={barW}
             height={Math.max(1, Math.abs(yValue - yZero))}
-            fill={month.gramsPerDay < 0 ? colors.danger : colors.growthStrong}
+            fill={month.gramsPerDay < 0 ? colors.danger : colors.growth}
           />
         );
       })}

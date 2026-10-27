@@ -28,7 +28,7 @@ export default function SourcesScreen() {
             <Card>
               <Text style={{ color: colors.ink, fontWeight: "800" }}>{source.title}</Text>
               <Muted>{source.detail}</Muted>
-              <Text style={{ color: colors.primaryStrong }}>{source.url}</Text>
+              <Text style={{ color: colors.primary }}>{source.url}</Text>
             </Card>
           </Pressable>
         ))}

@@ -2,6 +2,7 @@ import { Tabs } from "expo-router/js-tabs";
 
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
+import { TabIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
 
 export default function TabLayout() {
@@ -11,7 +12,7 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primaryStrong,
+        tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
           backgroundColor: colors.bg,
@@ -21,10 +22,34 @@ export default function TabLayout() {
         tabBarLabelStyle: { fontSize: 13, fontWeight: "700" },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: translate(locale, "tabLog") }} />
-      <Tabs.Screen name="history" options={{ title: translate(locale, "tabHistory") }} />
-      <Tabs.Screen name="growth" options={{ title: translate(locale, "tabGrowth") }} />
-      <Tabs.Screen name="care" options={{ title: translate(locale, "tabCare") }} />
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: translate(locale, "tabLog"),
+          tabBarIcon: ({ color, size }) => <TabIcon name="home" color={String(color)} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="history"
+        options={{
+          title: translate(locale, "tabHistory"),
+          tabBarIcon: ({ color, size }) => <TabIcon name="history" color={String(color)} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="growth"
+        options={{
+          title: translate(locale, "tabGrowth"),
+          tabBarIcon: ({ color, size }) => <TabIcon name="growth" color={String(color)} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="care"
+        options={{
+          title: translate(locale, "tabCare"),
+          tabBarIcon: ({ color, size }) => <TabIcon name="care" color={String(color)} size={size} />,
+        }}
+      />
     </Tabs>
   );
 }

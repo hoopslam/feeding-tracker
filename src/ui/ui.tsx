@@ -54,7 +54,7 @@ export function NavBar({ title, onBack, backLabel }: { title: string; onBack: ()
         onPress={onBack}
         style={styles.back}
       >
-        <Text style={[styles.backText, { color: colors.primaryStrong }]}>{backLabel}</Text>
+        <Text style={[styles.backText, { color: colors.primary }]}>{backLabel}</Text>
       </Pressable>
       <Text style={[styles.navTitle, { color: colors.ink }]} numberOfLines={1}>
         {title}
@@ -122,7 +122,7 @@ export function Choice({
   value,
   onChange,
 }: {
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; icon?: (color: string) => ReactNode }[];
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -137,9 +137,25 @@ export function Choice({
             accessibilityRole="button"
             accessibilityState={{ selected }}
             onPress={() => onChange(option.value)}
-            style={[styles.choiceItem, { backgroundColor: selected ? colors.primaryStrong : "transparent" }]}
+            style={[
+              styles.choiceItem,
+              {
+                backgroundColor: selected ? colors.primary : "transparent",
+                flexDirection: option.icon ? "column" : "row",
+                gap: 2,
+                paddingHorizontal: 4,
+              },
+            ]}
           >
-            <Text style={{ color: selected ? colors.onAccent : colors.ink, fontWeight: "700", fontSize: 16 }}>
+            {option.icon ? option.icon(selected ? colors.onAccent : colors.ink) : null}
+            <Text
+              style={{
+                color: selected ? colors.onAccent : colors.ink,
+                fontWeight: "700",
+                fontSize: option.icon ? 13 : 16,
+                textAlign: "center",
+              }}
+            >
               {option.label}
             </Text>
           </Pressable>
@@ -228,7 +244,7 @@ const styles = StyleSheet.create({
   big: { minHeight: 64, borderRadius: 16, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
   bigText: { fontSize: 20, fontWeight: "800" },
   choice: { flexDirection: "row", borderWidth: 1, borderRadius: 14, overflow: "hidden" },
-  choiceItem: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  choiceItem: { flex: 1, minHeight: 64, alignItems: "center", justifyContent: "center", paddingVertical: 6 },
   input: { minHeight: 52, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, fontSize: 18 },
   disclaimer: { fontSize: 13, lineHeight: 19 },
 });

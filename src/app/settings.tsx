@@ -41,8 +41,8 @@ export default function SettingsScreen() {
               accessibilityLabel={t("careReminders")}
               value={app.remindersEnabled}
               onValueChange={(value) => void app.setRemindersEnabled(value)}
-              trackColor={{ true: colors.primaryStrong, false: colors.line }}
-              thumbColor={colors.card}
+              trackColor={{ true: colors.primary, false: colors.line }}
+              thumbColor={colors.onAccent}
             />
           </View>
           {app.remindersDenied ? <Muted>{t("careRemindersDenied")}</Muted> : null}
@@ -61,7 +61,7 @@ export default function SettingsScreen() {
         {app.baby ? (
           <BigButton
             label={t("editBaby")}
-            background={colors.primaryStrong}
+            background={colors.primary}
             color={colors.onAccent}
             onPress={() => router.push("/baby")}
           />

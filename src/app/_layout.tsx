@@ -2,11 +2,13 @@ import { useEffect, useRef } from "react";
 import { Stack } from "expo-router/stack";
 import { usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import * as SystemUI from "expo-system-ui";
 import * as Linking from "expo-linking";
 import * as SplashScreen from "expo-splash-screen";
 import { AppStateProvider, useApp } from "@/state/AppState";
 import { authCallbackFromUrl } from "@/sync/authCallback";
 import { inviteCodeFromUrl } from "@/sync/config";
+import { useColors } from "@/ui/theme";
 import { Screen, Title, Muted } from "@/ui/ui";
 
 import "../global.css";
@@ -23,10 +25,15 @@ export default function RootLayout() {
 
 function RootNavigator() {
   const { ready, error, baby, rememberInvite, completeAuthLink } = useApp();
+  const colors = useColors();
   const pathname = usePathname();
   const router = useRouter();
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
+
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(colors.bg);
+  }, [colors.bg]);
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
@@ -71,7 +78,7 @@ function RootNavigator() {
 
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="onboarding" />

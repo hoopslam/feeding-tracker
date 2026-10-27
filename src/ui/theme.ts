@@ -1,19 +1,22 @@
 /**
- * Light-only palette. Each activity is a pastel fill plus a *Strong shade
- * for text, icons, and solid buttons. White `onAccent` sits on those strong
- * fills. Pastels are for tiles and washes, not for small text. Cards are
- * white with a 1px `line`, because the pastels are too close to `bg`.
+ * Night palette. The page is warm charcoal. Cards are a step lighter.
+ * The five pastels are tiles, buttons, links, and chart marks.
+ * `*Strong` is only for text and icons that sit on that activity's pastel.
+ * `onAccent` is the dark label used on every pastel fill.
+ * `wash` is the chart band so a pastel bar still shows on top of it.
  *
  * feed mint, bottle cream, change pink (diapers), growth lavender, primary sky.
+ * Stool swatches are realistic data colors, still tokens so screens do not
+ * hardcode them. app.json splash and global.css use the same `bg`.
  */
 export const palette = {
-  light: {
-    bg: "#FAF5EC",
-    card: "#FFFFFF",
-    line: "#E8DFD3",
-    ink: "#33404C",
-    muted: "#505C68",
-    onAccent: "#FFFFFF",
+  night: {
+    bg: "#2A2622",
+    card: "#3A342C",
+    line: "#9A8B7A",
+    ink: "#F7F1E8",
+    muted: "#CDBBA8",
+    onAccent: "#241C18",
     feed: "#E0F7F2",
     feedStrong: "#1F6B5C",
     bottle: "#FFFBD7",
@@ -24,15 +27,22 @@ export const palette = {
     growthStrong: "#5B4A9E",
     primary: "#DCEFFF",
     primaryStrong: "#245F8C",
-    danger: "#8A3544",
-    dangerSoft: "#F8E4E6",
+    danger: "#E8A099",
+    dangerSoft: "#4A3834",
+    wash: "#4A433C",
+    stoolYellow: "#E2B340",
+    stoolGreen: "#7A8F3A",
+    stoolBrown: "#8D5A32",
+    stoolBlack: "#241F1C",
+    stoolRed: "#C44536",
+    stoolWhite: "#F4F1E8",
   },
 } as const;
 
-export type Colors = { [Key in keyof typeof palette.light]: string };
+export type Colors = { [Key in keyof typeof palette.night]: string };
 
 export function useColors(): Colors {
-  return palette.light;
+  return palette.night;
 }
 
 /** Relative luminance contrast, used to keep the palette at WCAG AA. */
