@@ -114,19 +114,19 @@ export function WeightChart({
               {tick.toFixed(1)}
             </SvgText>
           ))}
-          <Path d={area("p3", "p97")} fill={colors.bandOuter} />
-          <Path d={area("p15", "p85")} fill={colors.bandInner} />
-          <Polyline points={line("p50")} fill="none" stroke={colors.median} strokeWidth={1.5} />
+          <Path d={area("p3", "p97")} fill={colors.growth} />
+          <Path d={area("p15", "p85")} fill={colors.primary} />
+          <Polyline points={line("p50")} fill="none" stroke={colors.primaryStrong} strokeWidth={1.5} />
           <Circle
             cx={xOf(0)}
             cy={yOf(birthWeightG / 1000)}
             r={4}
             fill="none"
-            stroke={colors.point}
+            stroke={colors.growthStrong}
             strokeWidth={2}
           />
           {model.ages.map((point) => (
-            <Circle key={`${point.day}-${point.kg}`} cx={xOf(point.day)} cy={yOf(point.kg)} r={4.5} fill={colors.point} />
+            <Circle key={`${point.day}-${point.kg}`} cx={xOf(point.day)} cy={yOf(point.kg)} r={4.5} fill={colors.growthStrong} />
           ))}
           {xTicks.map((day) => (
             <SvgText key={`x-${day}`} x={xOf(day) - 8} y={height - 6} fill={colors.muted} fontSize={11}>
@@ -138,10 +138,10 @@ export function WeightChart({
         <View style={{ height }} />
       )}
       <View style={styles.legend}>
-        <Legend swatch={colors.bandOuter} label="3 / 97" />
-        <Legend swatch={colors.bandInner} label="15 / 85" />
-        <Legend swatch={colors.median} label="50" />
-        <Legend swatch={colors.point} label={translate(locale, "legendBaby")} />
+        <Legend swatch={colors.growth} label="3 / 97" />
+        <Legend swatch={colors.primary} label="15 / 85" />
+        <Legend swatch={colors.primaryStrong} label="50" />
+        <Legend swatch={colors.growthStrong} label={translate(locale, "legendBaby")} />
       </View>
     </View>
   );
@@ -151,7 +151,7 @@ function Legend({ swatch, label }: { swatch: string; label: string }) {
   const colors = useColors();
   return (
     <View style={styles.legendItem}>
-      <View style={[styles.swatch, { backgroundColor: swatch }]} />
+      <View style={[styles.swatch, { backgroundColor: swatch, borderColor: colors.line, borderWidth: 1 }]} />
       <Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text>
     </View>
   );

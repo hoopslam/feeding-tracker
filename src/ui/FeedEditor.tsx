@@ -167,7 +167,7 @@ export function FeedEditor({
         <TextField label={t("note")} value={note} onChangeText={setNote} />
       </View>
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-      <BigButton label={t("save")} onPress={() => void save()} background={colors.accent} color={colors.onAccent} />
+      <BigButton label={t("save")} onPress={() => void save()} background={colors.primaryStrong} color={colors.onAccent} />
       {existing && onDelete ? (
         <Pressable accessibilityRole="button" onPress={() => void remove()} style={styles.delete}>
           <Text style={{ color: colors.danger, fontWeight: "700" }}>{t("delete")}</Text>

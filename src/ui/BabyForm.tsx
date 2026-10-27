@@ -169,7 +169,7 @@ export function BabyForm({
       <BigButton
         label={saving ? "…" : submitLabel}
         onPress={() => void submit()}
-        background={colors.accent}
+        background={colors.primaryStrong}
         color={colors.onAccent}
       />
       <Disclaimer text={t("disclaimerShort")} />
