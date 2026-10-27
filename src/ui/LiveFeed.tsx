@@ -49,7 +49,7 @@ export function LiveFeed({
     <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
       <Text style={[styles.kicker, { color: colors.muted }]}>{paused ? t("paused") : t("inProgress")}</Text>
       <Text style={[styles.timer, { color: colors.ink }]}>{formatTimer(breastElapsedMs(feed, now))}</Text>
-      <Text style={[styles.side, { color: side === "right" ? colors.right : colors.left }]}>
+      <Text style={[styles.side, { color: side === "right" ? colors.changeStrong : colors.feedStrong }]}>
         {side === "right" ? t("right") : t("left")}
       </Text>
       <Card>
@@ -63,7 +63,7 @@ export function LiveFeed({
         {paused ? (
           <BigButton
             label={t("resume")}
-            background={colors.accent}
+            background={colors.feedStrong}
             color={colors.onAccent}
             onPress={() => void save(resumeFeed(feed, side ?? "left", nowIso()))}
           />
@@ -71,7 +71,7 @@ export function LiveFeed({
           <>
             <BigButton
               label={t("switchSide")}
-              background={side === "left" ? colors.right : colors.left}
+              background={side === "left" ? colors.changeStrong : colors.feedStrong}
               color={colors.onAccent}
               onPress={() => void save(switchSide(feed, nowIso()))}
             />
@@ -85,8 +85,8 @@ export function LiveFeed({
         )}
         <BigButton
           label={t("stopSave")}
-          background={colors.ink}
-          color={colors.bg}
+          background={colors.primaryStrong}
+          color={colors.onAccent}
           onPress={() => void save(stopFeed(feed, nowIso()))}
         />
       </View>

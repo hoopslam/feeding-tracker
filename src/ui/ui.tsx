@@ -54,7 +54,7 @@ export function NavBar({ title, onBack, backLabel }: { title: string; onBack: ()
         onPress={onBack}
         style={styles.back}
       >
-        <Text style={[styles.backText, { color: colors.accent }]}>{backLabel}</Text>
+        <Text style={[styles.backText, { color: colors.primaryStrong }]}>{backLabel}</Text>
       </Pressable>
       <Text style={[styles.navTitle, { color: colors.ink }]} numberOfLines={1}>
         {title}
@@ -101,6 +101,7 @@ export function BigButton({
   color: string;
   accessibilityLabel?: string;
 }) {
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -108,7 +109,7 @@ export function BigButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.big,
-        { backgroundColor: background, opacity: pressed ? 0.86 : 1 },
+        { backgroundColor: background, borderColor: colors.line, opacity: pressed ? 0.86 : 1 },
       ]}
     >
       <Text style={[styles.bigText, { color }]}>{label}</Text>
@@ -136,7 +137,7 @@ export function Choice({
             accessibilityRole="button"
             accessibilityState={{ selected }}
             onPress={() => onChange(option.value)}
-            style={[styles.choiceItem, { backgroundColor: selected ? colors.accent : "transparent" }]}
+            style={[styles.choiceItem, { backgroundColor: selected ? colors.primaryStrong : "transparent" }]}
           >
             <Text style={{ color: selected ? colors.onAccent : colors.ink, fontWeight: "700", fontSize: 16 }}>
               {option.label}
@@ -215,19 +216,19 @@ const styles = StyleSheet.create({
   root: { flex: 1, alignItems: "center" },
   column: { flex: 1, width: "100%", maxWidth: 480 },
   flex: { flex: 1 },
-  footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingTop: 12, gap: 8 },
+  footer: { borderTopWidth: 1, paddingHorizontal: 16, paddingTop: 12, gap: 8 },
   nav: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, minHeight: 48 },
   back: { minWidth: 72, minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
   backText: { fontSize: 16, fontWeight: "700" },
   navTitle: { flex: 1, textAlign: "center", fontSize: 17, fontWeight: "700" },
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 18, padding: 16, gap: 6 },
+  card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 6 },
   title: { fontSize: 28, lineHeight: 34, fontWeight: "700" },
   muted: { fontSize: 15, lineHeight: 22 },
   label: { fontSize: 13, fontWeight: "700", letterSpacing: 0.2 },
-  big: { minHeight: 64, borderRadius: 16, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
+  big: { minHeight: 64, borderRadius: 16, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
   bigText: { fontSize: 20, fontWeight: "800" },
-  choice: { flexDirection: "row", borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, overflow: "hidden" },
+  choice: { flexDirection: "row", borderWidth: 1, borderRadius: 14, overflow: "hidden" },
   choiceItem: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center" },
-  input: { minHeight: 52, borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, paddingHorizontal: 14, fontSize: 18 },
+  input: { minHeight: 52, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, fontSize: 18 },
   disclaimer: { fontSize: 13, lineHeight: 19 },
 });

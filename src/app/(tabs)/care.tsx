@@ -133,7 +133,14 @@ export default function CareScreen() {
           {upcoming.dated.map((item) => (
             <View
               key={`${item.kind}-${item.id}`}
-              style={[styles.row, { backgroundColor: item.pastWindow ? colors.overdueBg : colors.powderSoft }]}
+              style={[
+                styles.row,
+                {
+                  backgroundColor: item.pastWindow ? colors.dangerSoft : colors.primary,
+                  borderColor: colors.line,
+                  borderWidth: 1,
+                },
+              ]}
             >
               <View style={styles.grow}>
                 <Text style={{ color: colors.ink, fontWeight: "700" }}>{item.title}</Text>
@@ -180,18 +187,18 @@ export default function CareScreen() {
                 onChange={setDueOn}
               />
               <Pressable accessibilityRole="button" onPress={() => setDueOn(null)}>
-                <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("careClearDate")}</Text>
+                <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{t("careClearDate")}</Text>
               </Pressable>
             </>
           ) : (
             <Pressable accessibilityRole="button" onPress={() => setDueOn(today)}>
-              <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("careDueOptional")}</Text>
+              <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{t("careDueOptional")}</Text>
             </Pressable>
           )}
           <Pressable
             accessibilityRole="button"
             onPress={() => void saveTodo()}
-            style={[styles.save, { backgroundColor: colors.accent }]}
+            style={[styles.save, { backgroundColor: colors.primaryStrong }]}
           >
             <Text style={{ color: colors.onAccent, fontWeight: "800" }}>{t("save")}</Text>
           </Pressable>
@@ -239,7 +246,14 @@ export default function CareScreen() {
               return (
                 <View
                   key={item.code}
-                  style={[styles.dose, { backgroundColor: past ? colors.overdueBg : "transparent" }]}
+                  style={[
+                    styles.dose,
+                    {
+                      backgroundColor: past ? colors.dangerSoft : "transparent",
+                      borderColor: colors.line,
+                      borderWidth: past ? 1 : 0,
+                    },
+                  ]}
                 >
                   <Pressable
                     accessibilityRole="checkbox"
@@ -259,7 +273,7 @@ export default function CareScreen() {
                   </Pressable>
                   {record ? (
                     <Pressable accessibilityRole="button" onPress={() => setEditingDose(editingDose === item.code ? null : item.code)}>
-                      <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("edit")}</Text>
+                      <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{t("edit")}</Text>
                     </Pressable>
                   ) : null}
                   {record && editingDose === item.code ? (
@@ -282,7 +296,7 @@ export default function CareScreen() {
 
         <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(KDCA_SCHEDULE_URL)}>
           <Muted>{t("careSource")}</Muted>
-          <Text style={{ color: colors.accent }}>{KDCA_SCHEDULE_URL}</Text>
+          <Text style={{ color: colors.primaryStrong }}>{KDCA_SCHEDULE_URL}</Text>
         </Pressable>
         <Disclaimer text={t("careDisclaimer")} />
       </ScrollView>

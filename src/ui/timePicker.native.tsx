@@ -52,7 +52,7 @@ export function TimeField({
       ) : null}
       {Platform.OS === "ios" && open ? (
         <Pressable accessibilityRole="button" onPress={() => setOpen(false)} style={styles.done}>
-          <Text style={{ color: colors.accent, fontWeight: "700" }}>{translate(locale, "close")}</Text>
+          <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{translate(locale, "close")}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   block: { gap: 6 },
   button: {
     minHeight: 52,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderRadius: 14,
     paddingHorizontal: 14,
     justifyContent: "center",

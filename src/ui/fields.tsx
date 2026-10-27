@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   step: {
     minWidth: 52,
     minHeight: 52,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
