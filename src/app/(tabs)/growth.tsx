@@ -74,7 +74,7 @@ export default function GrowthScreen() {
       footer={
         <BigButton
           label={t("addWeight")}
-          background={colors.accent}
+          background={colors.primaryStrong}
           color={colors.onAccent}
           onPress={() => router.push("/weight/new")}
         />
@@ -111,7 +111,7 @@ export default function GrowthScreen() {
           <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("wetChartTitle")}</Text>
           <WetDiaperChart days={diaperDays} locale={app.locale} />
           <Pressable accessibilityRole="button" onPress={() => router.push("/sources")}>
-            <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("contextSources")}</Text>
+            <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{t("contextSources")}</Text>
           </Pressable>
           <Disclaimer text={t("disclaimerShort")} />
         </Card>
@@ -120,7 +120,7 @@ export default function GrowthScreen() {
           <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("poopChartTitle")}</Text>
           <PoopChart days={diaperDays} locale={app.locale} />
           <Pressable accessibilityRole="button" onPress={() => router.push("/sources")}>
-            <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("contextSources")}</Text>
+            <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{t("contextSources")}</Text>
           </Pressable>
           <Disclaimer text={t("disclaimerShort")} />
         </Card>
@@ -207,7 +207,7 @@ export default function GrowthScreen() {
           </Pressable>
         ))}
         <Pressable accessibilityRole="button" onPress={() => router.push("/sources")}>
-          <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("sourcesTitle")}</Text>
+          <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{t("sourcesTitle")}</Text>
         </Pressable>
         <Disclaimer text={t("disclaimerFull")} />
       </ScrollView>
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   gain: { gap: 4, paddingTop: 8 },
   weightRow: {
     minHeight: 48,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 1,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",

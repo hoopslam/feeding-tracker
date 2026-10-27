@@ -105,13 +105,13 @@ export default function HomeScreen() {
   const diaperButtons = (
     <View style={styles.row}>
       <View style={styles.grow}>
-        <BigButton label={t("pee")} background={colors.accent} color={colors.onAccent} onPress={() => void logDiaper("pee")} />
+        <BigButton label={t("pee")} background={colors.primaryStrong} color={colors.onAccent} onPress={() => void logDiaper("pee")} />
       </View>
       <View style={styles.grow}>
-        <BigButton label={t("poop")} background={colors.right} color={colors.onAccent} onPress={() => void logDiaper("poop")} />
+        <BigButton label={t("poop")} background={colors.changeStrong} color={colors.onAccent} onPress={() => void logDiaper("poop")} />
       </View>
       <View style={styles.grow}>
-        <BigButton label={t("both")} background={colors.bottle} color={colors.onAccent} onPress={() => void logDiaper("both")} />
+        <BigButton label={t("both")} background={colors.bottleStrong} color={colors.onAccent} onPress={() => void logDiaper("both")} />
       </View>
     </View>
   );
@@ -162,7 +162,7 @@ export default function HomeScreen() {
       {isPaused(active) ? (
         <BigButton
           label={t("resume")}
-          background={colors.accent}
+          background={colors.feedStrong}
           color={colors.onAccent}
           onPress={() =>
             void app.persistFeed(resumeFeed(active, endingSide(active) ?? "left", new Date().toISOString()))
@@ -173,7 +173,7 @@ export default function HomeScreen() {
           <View style={styles.grow}>
             <BigButton
               label={t("switchSide")}
-              background={endingSide(active) === "left" ? colors.right : colors.left}
+              background={endingSide(active) === "left" ? colors.changeStrong : colors.feedStrong}
               color={colors.onAccent}
               onPress={() => void app.persistFeed(switchSide(active, new Date().toISOString()))}
             />
@@ -190,8 +190,8 @@ export default function HomeScreen() {
       )}
       <BigButton
         label={t("stopSave")}
-        background={colors.ink}
-        color={colors.bg}
+        background={colors.primaryStrong}
+        color={colors.onAccent}
         onPress={() => void app.persistFeed(stopFeed(active, new Date().toISOString()))}
       />
       {diaperButtons}
@@ -200,21 +200,21 @@ export default function HomeScreen() {
     <View style={styles.dock}>
       <View style={styles.row}>
         <View style={styles.grow}>
-          <BigButton label={t("left")} background={colors.left} color={colors.onAccent} onPress={() => void start("left")} />
+          <BigButton label={t("left")} background={colors.feedStrong} color={colors.onAccent} onPress={() => void start("left")} />
         </View>
         <View style={styles.grow}>
-          <BigButton label={t("right")} background={colors.right} color={colors.onAccent} onPress={() => void start("right")} />
+          <BigButton label={t("right")} background={colors.changeStrong} color={colors.onAccent} onPress={() => void start("right")} />
         </View>
       </View>
       <BigButton
         label={t("bottle")}
-        background={colors.bottle}
+        background={colors.bottleStrong}
         color={colors.onAccent}
         onPress={() => router.push("/bottle")}
       />
       {diaperButtons}
       <Pressable accessibilityRole="button" onPress={() => router.push("/feed/new")} style={styles.link}>
-        <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("addPast")}</Text>
+        <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{t("addPast")}</Text>
       </Pressable>
     </View>
   );
@@ -227,8 +227,8 @@ export default function HomeScreen() {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            tintColor={colors.accent}
-            colors={[colors.accent]}
+            tintColor={colors.primaryStrong}
+            colors={[colors.primaryStrong]}
             onRefresh={() => {
               setRefreshing(true);
               void app.syncNow().finally(() => setRefreshing(false));
@@ -244,7 +244,7 @@ export default function HomeScreen() {
             <SyncStatusLine />
           </View>
           <Pressable accessibilityRole="button" onPress={() => router.push("/settings")} style={styles.link}>
-            <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("settings")}</Text>
+            <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{t("settings")}</Text>
           </Pressable>
         </View>
 
@@ -312,7 +312,7 @@ export default function HomeScreen() {
               weights={app.weights}
               height={168}
             />
-            <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("chartOpen")}</Text>
+            <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{t("chartOpen")}</Text>
           </Card>
         </Pressable>
 
@@ -320,7 +320,7 @@ export default function HomeScreen() {
           <Card>
             <Text style={[styles.section, { color: colors.ink }]}>{t("volumeTitle")}</Text>
             <VolumeChart days={volumeDays} locale={app.locale} compact />
-            <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("chartOpen")}</Text>
+            <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{t("chartOpen")}</Text>
           </Card>
         </Pressable>
 
@@ -328,7 +328,7 @@ export default function HomeScreen() {
           <Card>
             <Text style={[styles.section, { color: colors.ink }]}>{t("wetChartTitle")}</Text>
             <WetDiaperChart days={diaperDays} locale={app.locale} compact />
-            <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("chartOpen")}</Text>
+            <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{t("chartOpen")}</Text>
           </Card>
         </Pressable>
 
@@ -336,7 +336,7 @@ export default function HomeScreen() {
           <Card>
             <Text style={[styles.section, { color: colors.ink }]}>{t("poopChartTitle")}</Text>
             <PoopChart days={diaperDays} locale={app.locale} compact />
-            <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("chartOpen")}</Text>
+            <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{t("chartOpen")}</Text>
           </Card>
         </Pressable>
 
@@ -344,7 +344,7 @@ export default function HomeScreen() {
           <Card>
             <Text style={[styles.section, { color: colors.ink }]}>{t("gainChartTitle")}</Text>
             <GainChart months={monthGains} locale={app.locale} compact />
-            <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("chartOpen")}</Text>
+            <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{t("chartOpen")}</Text>
           </Card>
         </Pressable>
 
@@ -417,7 +417,7 @@ export default function HomeScreen() {
           ) : null}
           <Muted>{t("contextFormulaOnly")}</Muted>
           <Pressable accessibilityRole="button" onPress={() => router.push("/sources")}>
-            <Text style={{ color: colors.accent, fontWeight: "700" }}>{t("contextSources")}</Text>
+            <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{t("contextSources")}</Text>
           </Pressable>
         </Card>
         <Disclaimer text={t("disclaimerFull")} />
