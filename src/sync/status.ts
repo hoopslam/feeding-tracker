@@ -11,6 +11,13 @@ export type SyncStatusCopy =
   | { key: "syncedDays"; days: number }
   | { key: "syncNever" };
 
+/** Small indicator for a later UI. `deferred` covers a row the queue skipped without failing the cycle. */
+export function syncAttention(phase: SyncPhase, deferred = 0): "offline" | "error" | null {
+  if (phase === "offline") return "offline";
+  if (phase === "error" || deferred > 0) return "error";
+  return null;
+}
+
 export function syncStatusCopy(
   phase: SyncPhase,
   lastSyncedAt: string | null,
