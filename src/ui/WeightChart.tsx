@@ -125,17 +125,26 @@ export function WeightChart({
           ))}
           <Path d={area("p3", "p97")} fill={colors.growth} />
           <Path d={area("p15", "p85")} fill={colors.primary} />
-          <Polyline points={line("p50")} fill="none" stroke={colors.primaryStrong} strokeWidth={1.5} />
+          <Polyline points={line("p50")} fill="none" stroke={colors.ink} strokeWidth={4} />
+          <Polyline points={line("p50")} fill="none" stroke={colors.onAccent} strokeWidth={1.75} />
           <Circle
             cx={xOf(0)}
             cy={yOf(birthWeightG / 1000)}
             r={dot}
-            fill="none"
-            stroke={colors.growthStrong}
+            fill={colors.onAccent}
+            stroke={colors.growth}
             strokeWidth={2}
           />
           {model.ages.map((point) => (
-            <Circle key={`${point.day}-${point.kg}`} cx={xOf(point.day)} cy={yOf(point.kg)} r={dot} fill={colors.growthStrong} />
+            <Circle
+              key={`${point.day}-${point.kg}`}
+              cx={xOf(point.day)}
+              cy={yOf(point.kg)}
+              r={dot}
+              fill={colors.onAccent}
+              stroke={colors.growth}
+              strokeWidth={2}
+            />
           ))}
           {xTicks.map((day) => (
             <SvgText key={`x-${day}`} x={xOf(day) - 8} y={height - 4} fill={colors.muted} fontSize={labelSize}>
@@ -150,8 +159,8 @@ export function WeightChart({
         <View style={styles.legend}>
           <Legend swatch={colors.growth} label="3 / 97" />
           <Legend swatch={colors.primary} label="15 / 85" />
-          <Legend swatch={colors.primaryStrong} label="50" />
-          <Legend swatch={colors.growthStrong} label={translate(locale, "legendBaby")} />
+          <Legend swatch={colors.onAccent} label="50" />
+          <Legend swatch={colors.growth} label={translate(locale, "legendBaby")} />
         </View>
       )}
     </View>

@@ -7,8 +7,9 @@ import { createDiaper, POOP_COLORS, stoolColorAsksPediatrician } from "@/domain/
 import type { Diaper, DiaperKind, PoopColor } from "@/domain/types";
 import { translate, type Locale, type MessageKey } from "@/i18n";
 import { DateField } from "@/ui/datePicker";
+import { DirtyIcon, WetIcon } from "@/ui/icons";
 import { TimeField } from "@/ui/timePicker";
-import { useColors } from "@/ui/theme";
+import { useColors, type Colors } from "@/ui/theme";
 import { BigButton, Choice, Disclaimer, FieldLabel, TextField, confirmAction } from "@/ui/ui";
 
 const COLOR_KEY: Record<PoopColor, MessageKey> = {
@@ -20,15 +21,16 @@ const COLOR_KEY: Record<PoopColor, MessageKey> = {
   white: "colorWhite",
 };
 
-/** Realistic stool colors. Data, not theme tokens. */
-const SWATCH: Record<PoopColor, string> = {
-  yellow: "#E2B340",
-  green: "#7A8F3A",
-  brown: "#8D5A32",
-  black: "#241F1C",
-  red: "#C44536",
-  white: "#F4F1E8",
-};
+function stoolSwatch(colors: Colors): Record<PoopColor, string> {
+  return {
+    yellow: colors.stoolYellow,
+    green: colors.stoolGreen,
+    brown: colors.stoolBrown,
+    black: colors.stoolBlack,
+    red: colors.stoolRed,
+    white: colors.stoolWhite,
+  };
+}
 
 export function DiaperEditor({
   locale,
@@ -104,9 +106,18 @@ export function DiaperEditor({
           if (next === "pee") setColor(null);
         }}
         options={[
-          { value: "pee", label: t("pee") },
-          { value: "poop", label: t("poop") },
-          { value: "both", label: t("both") },
+          { value: "pee", label: t("pee"), icon: (color) => <WetIcon color={color} size={18} /> },
+          { value: "poop", label: t("poop"), icon: (color) => <DirtyIcon color={color} size={18} /> },
+          {
+            value: "both",
+            label: t("both"),
+            icon: (color) => (
+              <View style={styles.bothIcons}>
+                <WetIcon color={color} size={16} />
+                <DirtyIcon color={color} size={16} />
+              </View>
+            ),
+          },
         ]}
       />
       <DateField
@@ -135,7 +146,7 @@ export function DiaperEditor({
                 key={value}
                 label={t(COLOR_KEY[value])}
                 selected={color === value}
-                swatch={SWATCH[value]}
+                swatch={stoolSwatch(colors)[value]}
                 onPress={() => setColor(value)}
               />
             ))}
@@ -150,7 +161,7 @@ export function DiaperEditor({
         <TextField label={t("note")} value={note} onChangeText={setNote} />
       </View>
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-      <BigButton label={t("save")} onPress={() => void save()} background={colors.primaryStrong} color={colors.onAccent} />
+      <BigButton label={t("save")} onPress={() => void save()} background={colors.primary} color={colors.onAccent} />
       <Pressable accessibilityRole="button" onPress={() => void remove()} style={styles.delete}>
         <Text style={{ color: colors.danger, fontWeight: "700" }}>{t("delete")}</Text>
       </Pressable>
@@ -180,7 +191,7 @@ function ColorChip({
       style={[
         styles.chip,
         {
-          backgroundColor: selected ? colors.primaryStrong : colors.card,
+          backgroundColor: selected ? colors.primary : colors.card,
           borderColor: colors.line,
         },
       ]}
@@ -189,7 +200,7 @@ function ColorChip({
         <View
           style={[
             styles.dot,
-            { backgroundColor: swatch, borderColor: swatch === SWATCH.white ? colors.line : swatch },
+            { backgroundColor: swatch, borderColor: colors.line },
           ]}
         />
       ) : null}
@@ -211,6 +222,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
+  bothIcons: { flexDirection: "row", alignItems: "center" },
   dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1 },
   hint: { fontSize: 15, lineHeight: 22 },
   delete: { minHeight: 44, alignItems: "center", justifyContent: "center" },

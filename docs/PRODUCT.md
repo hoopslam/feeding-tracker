@@ -4,7 +4,7 @@ This is the handoff for future agents and engineers. Read it before changing the
 
 **Every feature or product-decision pull request updates this file in the same change.** A decision that is only in chat will be lost.
 
-Shipped app version: **1.3.0** (Android `versionCode` 9). Prerelease: [feeding-tracker-1.3.0.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.0-prototype/feeding-tracker-1.3.0.apk). Working rules for agents are in [AGENTS.md](../AGENTS.md).
+Shipped app version: **1.3.1** (Android `versionCode` 10). Prerelease: [feeding-tracker-1.3.1.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.1-prototype/feeding-tracker-1.3.1.apk). Working rules for agents are in [AGENTS.md](../AGENTS.md).
 
 ## What and why
 
@@ -33,9 +33,9 @@ Baby Log (formerly Feeding Tracker, and briefly Baby Feed Tracker in 1.1.1) is a
 | Email magic link | Shipped | 1.2.0 | Landed in source after the 1.1.1 APK. A 6-digit code still works if the email shows one. |
 | Formula as the bottle default | Shipped | 1.1.1 | |
 | Automatic sync | Shipped | 1.2.0 | Replaced the manual Sync button. |
-| Pastel theme and Baby Log name and icon | Shipped | 1.2.0 | Light only. Package and scheme unchanged. Palette updated 2026-10-28: beige background, white cards with a 1px line, mint feed, cream bottle, pink change, lavender growth, sky primary. |
+| Pastel theme and Baby Log name and icon | Shipped | 1.2.0 | Package and scheme unchanged. 1.3.1 is a night page: charcoal background, lighter cards, light text, and the same five pastels for tiles, buttons, and charts. The icon is a bottle only. |
 | Care tab (KDCA 0–24 month vaccines, to-dos, local reminders) | Shipped | 1.2.0 | Reminders default off: 09:00 local the day before. |
-| Diapers (Pee, Poop, Both, note, stool color, charts) | Shipped | 1.2.0 | Same migration as Care. |
+| Diapers (Wet, Dirty, Wet + Dirty, note, stool color, charts) | Shipped | 1.2.0 | Labels changed in 1.3.1. Stored kinds stay `pee`, `poop`, and `both`. |
 | Radar chart | Dropped | 1.0.3 | Bar charts replaced it. |
 | Kakao Login | Dropped | 1.1.0 | |
 | Birth-time field | Dropped | 1.0.4 | Column `birth_time` remains in the database and is preserved on edit. |
@@ -70,7 +70,7 @@ Decisions below were made on 2026-10-25, while the prototype was built, unless t
 | Supabase moved from Sydney to Seoul | The family is in Seoul. The only project is `https://mzcywfgoueflqorpaoil.supabase.co`. Ignore any Sydney project. |
 | No emulator testing | Nested virtualization on the build machine is unreliable. David installs the APK on his Android phone. |
 | Stable debug signing key, GitHub prereleases | The same debug keystore signs every APK so an update keeps the on-phone SQLite file. Releases are prereleases, not Play Store uploads. |
-| Pastel palette, 2026-10-28 | Background is beige #FAF5EC. Cards are white with a 1px line #E8DFD3, because the pastel fills sit too close to beige to be flush. Each activity is a pastel fill plus a deep shade for text, icons, and solid buttons: feed mint #E0F7F2 / #1F6B5C, bottle cream #FFFBD7 / #7A5A12, change (diapers) pink #FFD6E8 / #9A3A63, growth lavender #E6E1F9 / #5B4A9E, primary sky #DCEFFF / #245F8C. Ink is #33404C. Muted is #505C68 so it stays WCAG AA on the pastels, including pink. Primary actions, including Stop & save, use the deep shade with white text. Errors use danger #8A3544, and overdue care rows use a light wash #F8E4E6. The right-breast button uses the change deep shade so it stays distinct from the left (feed). Stool-color swatches stay realistic data colors. Light theme only. |
+| Pastel palette, 2026-10-28 | First pass was a light page. Superseded the same day by the night palette below. The five pastel hex values and the deep shades did not change. |
 
 ### 2026-10-28
 
@@ -83,6 +83,11 @@ Decisions below were made on 2026-10-25, while the prototype was built, unless t
 | Session refresh follows foreground, and a failed refresh is not a sign-out | Auto-refresh stops in the background and starts when the app is active or the network returns. If the access token is expired and the refresh fails because the network is down, the saved session stays and sync retries. Signed-out logging never needs a session. |
 | Sync state stays available without the Home status line | `useSyncState()` returns the snapshot, including how many rows were postponed. `syncAttention(phase, deferred)` is offline, error, or nothing. `src/sync/status.ts` stays for copy. Home does not render that line. Settings still does. Pull-to-refresh on Home still syncs. |
 | Home is Feed and Change, with the log underneath | The old dock stacked side buttons, Bottle, three diaper buttons, and Add past feed, and a running feed replaced that whole dock. Two tiles open those choices. A running breastfeed is a compact card pinned above the scroll, with no diaper buttons on it. Diapers save in one tap, then Undo or Edit. Recent feeds and diapers page in SQLite: first 10, then 20 at a time. The next side is the opposite of the side the last completed breastfeed ended on. |
+| Night palette, 2026-10-28 | The page is warm charcoal #2A2622. Cards are #3A342C with a #9A8B7A line. Ink is #F7F1E8 and muted is #CDBBA8. The pastels stay the tiles, buttons, links, tabs, and chart marks: mint #E0F7F2 feed, sky #DCEFFF primary, cream #FFFBD7 bottle, pink #FFD6E8 change, lavender #E6E1F9 growth. Dark text on those fills is #241C18. The deep shades (#1F6B5C, #7A5A12, #9A3A63, #5B4A9E, #245F8C) are only for text and icons sitting on their own pastel. Chart bands use wash #4A433C so a pastel bar still shows. Danger text is #E8A099 on a dark wash #4A3834. Stool swatches stay realistic and live in the same token file. Status bar, splash, and the Android window use the charcoal background. Every text pair in the contrast test is at least 4.5:1. |
+| Tab icons are SVG | The release tab bar was drawing the empty fallback glyph because the tabs had no `tabBarIcon`. The fix is a react-native-svg icon per tab, the same approach as the Home tiles. No icon font is added to the bundle. |
+| App icon is a bottle only | The previous mark put a heart on the bottle. The launcher, adaptive foreground, monochrome, splash, and favicon are a bottle in the pastel colors on the charcoal background, with no heart. |
+| Diaper labels are Wet and Dirty | Buttons, lists, the day strip, and both languages say Wet, Dirty, and Wet + Dirty (젖음, 응가, 젖음 + 응가). Keys stay `pee`, `poop`, and `both`, and the database kinds do not change. Each option has an icon. Stool-color copy still says stool, not Dirty. |
+| Henry test household | A separate shared household named Henry test, for a baby named Henry, so a join code does not touch the real log. `scripts/seed-henry.mjs` signs in with the public publishable key, calls `create_household` and `create_invite`, and writes rows the same way the app does. It does not use a service-role key and it does not run SQL. Rows are tagged `henry-test-seed` in `note`. Rerunning the script soft-deletes that tag and writes the schedule again, then prints a new join code. Credentials stay in the environment or `scripts/.henry-test.local`, which is gitignored. |
 
 ## Data and licensing
 
@@ -94,7 +99,7 @@ Decisions below were made on 2026-10-25, while the prototype was built, unless t
 
 ## Architecture
 
-Expo SDK 58, React Native, expo-router, TypeScript strict. Path alias `@/*` → `src/*`. Light theme tokens live in `src/ui/theme.ts` (`userInterfaceStyle: "light"`).
+Expo SDK 58, React Native, expo-router, TypeScript strict. Path alias `@/*` → `src/*`. Night theme tokens live in `src/ui/theme.ts` (`userInterfaceStyle: "dark"`). `app.json` splash and status bar, and `src/global.css`, use the same charcoal background.
 
 ### On the phone
 

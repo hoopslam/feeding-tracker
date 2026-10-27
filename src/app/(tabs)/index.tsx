@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { localDateKey, todayDateKey, calendarDaysBetween } from "@/domain/dates";
@@ -26,7 +26,7 @@ import { translate } from "@/i18n";
 import { formatAge, formatClock, formatDay, formatMinutes, formatSince, formatTimer, percentileCopy } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { clearDiaperToast, subscribeDiaperToast, type DiaperToast } from "@/ui/diaperToast";
-import { BottleIcon, DiaperIcon, GearIcon } from "@/ui/icons";
+import { BottleIcon, DiaperIcon, DiaperKindMarks, DirtyIcon, GearIcon, WetIcon } from "@/ui/icons";
 import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
 import { Card, Disclaimer, Muted, Screen } from "@/ui/ui";
@@ -96,7 +96,7 @@ export default function HomeScreen() {
             }}
             style={[styles.iconButton, { borderColor: colors.line, backgroundColor: colors.card }]}
           >
-            <GearIcon color={colors.primaryStrong} />
+            <GearIcon color={colors.primary} />
           </Pressable>
         </View>
 
@@ -113,7 +113,7 @@ export default function HomeScreen() {
                 <Text
                   style={[
                     styles.timerSide,
-                    { color: endingSide(active) === "right" ? colors.changeStrong : colors.feedStrong },
+                    { color: endingSide(active) === "right" ? colors.change : colors.feed },
                   ]}
                 >
                   {endingSide(active) === "right" ? t("right") : t("left")}
@@ -124,9 +124,9 @@ export default function HomeScreen() {
                 {isPaused(active) ? (
                   <MiniButton
                     label={t("resume")}
-                    background={colors.feedStrong}
+                    background={colors.feed}
                     color={colors.onAccent}
-                    border={colors.feedStrong}
+                    border={colors.line}
                     onPress={() =>
                       void app.persistFeed(resumeFeed(active, endingSide(active) ?? "left", new Date().toISOString()))
                     }
@@ -135,9 +135,9 @@ export default function HomeScreen() {
                   <>
                     <MiniButton
                       label={t("switchSide")}
-                      background={endingSide(active) === "left" ? colors.changeStrong : colors.feedStrong}
+                      background={endingSide(active) === "left" ? colors.change : colors.feed}
                       color={colors.onAccent}
-                      border={endingSide(active) === "left" ? colors.changeStrong : colors.feedStrong}
+                      border={colors.line}
                       onPress={() => void app.persistFeed(switchSide(active, new Date().toISOString()))}
                     />
                     <MiniButton
@@ -151,9 +151,9 @@ export default function HomeScreen() {
                 )}
                 <MiniButton
                   label={t("stopSave")}
-                  background={colors.primaryStrong}
+                  background={colors.primary}
                   color={colors.onAccent}
-                  border={colors.primaryStrong}
+                  border={colors.line}
                   onPress={() => void app.persistFeed(stopFeed(active, new Date().toISOString()))}
                 />
               </View>
@@ -167,8 +167,8 @@ export default function HomeScreen() {
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              tintColor={colors.primaryStrong}
-              colors={[colors.primaryStrong]}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
               onRefresh={() => {
                 setRefreshing(true);
                 void app.syncNow().finally(() => setRefreshing(false));
@@ -212,15 +212,19 @@ export default function HomeScreen() {
 
           <Card>
             <Muted>{t("today")}</Muted>
-            <Text style={[styles.stat, { color: colors.ink }]}>
-              {t("wetCount", { count: todayLog.counts.wet })} · {t("poopCount", { count: todayLog.counts.poop })}
-            </Text>
+            <View style={styles.countStrip}>
+              <WetIcon color={colors.primary} size={18} />
+              <Text style={[styles.stat, { color: colors.ink }]}>{t("wetCount", { count: todayLog.counts.wet })}</Text>
+              <DirtyIcon color={colors.change} size={18} />
+              <Text style={[styles.stat, { color: colors.ink }]}>{t("poopCount", { count: todayLog.counts.poop })}</Text>
+            </View>
             {pagedDiapers.rows.length === 0 ? <Muted>{t("noDiapersYet")}</Muted> : null}
             {pagedDiapers.rows.map((row) => (
               <LogRow
                 key={row.id}
                 when={whenLabel(row.at, today, app.locale)}
                 detail={diaperDetail(row, t)}
+                icon={<DiaperKindMarks kind={row.kind} color={row.kind === "poop" ? colors.change : colors.primary} size={18} />}
                 onPress={() => router.push(`/diaper/${row.id}`)}
               />
             ))}
@@ -247,7 +251,7 @@ export default function HomeScreen() {
               <Text
                 style={[
                   styles.next,
-                  { color: nextSide === "right" ? colors.changeStrong : colors.feedStrong },
+                  { color: nextSide === "right" ? colors.change : colors.feed },
                 ]}
               >
                 {t("nextSide", { side: t(nextSide) })}
@@ -289,7 +293,7 @@ export default function HomeScreen() {
                 {formatWeight(weight.latestG, app.weightUnit)}
               </Text>
               <Muted>{formatDay(weight.measuredOn, app.locale)}</Muted>
-              <Text style={[styles.gain, { color: colors.growthStrong }]}>
+              <Text style={[styles.gain, { color: colors.growth }]}>
                 {weight.basis === "previous" && weight.previousOn
                   ? t("gainSinceWeighIn", {
                       amount: signed,
@@ -320,7 +324,7 @@ export default function HomeScreen() {
               }}
               style={({ pressed }) => [
                 styles.addWeight,
-                { backgroundColor: colors.growthStrong, opacity: pressed ? 0.88 : 1 },
+                { backgroundColor: colors.growth, opacity: pressed ? 0.88 : 1 },
               ]}
             >
               <Text style={{ color: colors.onAccent, fontWeight: "800", fontSize: 16 }}>{t("homeAddWeight")}</Text>
@@ -333,7 +337,7 @@ export default function HomeScreen() {
             style={[styles.compareLink, { backgroundColor: colors.card, borderColor: colors.line }]}
           >
             <Text style={[styles.compareText, { color: colors.ink }]}>{t("howTodayCompares")}</Text>
-            <Text style={{ color: colors.primaryStrong, fontSize: 22, fontWeight: "700" }}>›</Text>
+            <Text style={{ color: colors.primary, fontSize: 22, fontWeight: "700" }}>›</Text>
           </Pressable>
           <Disclaimer text={t("disclaimerFull")} />
         </ScrollView>
@@ -351,7 +355,7 @@ export default function HomeScreen() {
               }}
               style={styles.toastAction}
             >
-              <Text style={{ color: colors.primaryStrong, fontWeight: "800" }}>{t("undo")}</Text>
+              <Text style={{ color: colors.primary, fontWeight: "800" }}>{t("undo")}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -363,7 +367,7 @@ export default function HomeScreen() {
               }}
               style={styles.toastAction}
             >
-              <Text style={{ color: colors.primaryStrong, fontWeight: "800" }}>{t("edit")}</Text>
+              <Text style={{ color: colors.primary, fontWeight: "800" }}>{t("edit")}</Text>
             </Pressable>
           </View>
         ) : null}
@@ -415,16 +419,27 @@ function ShowMore({ label, onPress }: { label: string; onPress: () => void }) {
       }}
       style={styles.showMore}
     >
-      <Text style={{ color: colors.primaryStrong, fontWeight: "800", fontSize: 16 }}>{label}</Text>
+      <Text style={{ color: colors.primary, fontWeight: "800", fontSize: 16 }}>{label}</Text>
     </Pressable>
   );
 }
 
-function LogRow({ when, detail, onPress }: { when: string; detail: string; onPress: () => void }) {
+function LogRow({
+  when,
+  detail,
+  icon,
+  onPress,
+}: {
+  when: string;
+  detail: string;
+  icon?: ReactNode;
+  onPress: () => void;
+}) {
   const colors = useColors();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={[styles.row, { borderColor: colors.line }]}>
       <Text style={{ color: colors.ink, fontWeight: "700" }}>{when}</Text>
+      {icon}
       <Text style={{ color: colors.muted, flex: 1 }} numberOfLines={2}>
         {detail}
       </Text>
@@ -523,6 +538,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   tileLabel: { fontSize: 22, fontWeight: "800" },
+  countStrip: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
   stat: { fontSize: 16, lineHeight: 24, fontWeight: "700" },
   since: { fontSize: 32, lineHeight: 38, fontWeight: "800" },
   side: { fontSize: 18, fontWeight: "700" },

@@ -9,6 +9,7 @@ import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
 import { showDiaperToast } from "@/ui/diaperToast";
 import { tapHaptic } from "@/ui/haptics";
+import { DiaperKindMarks } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
 import { NavBar, Screen } from "@/ui/ui";
 
@@ -48,20 +49,22 @@ export default function DiaperPickScreen() {
     <Screen>
       <NavBar title={t("homeChange")} backLabel={t("close")} onBack={() => router.back()} />
       <View style={styles.body}>
-        <KindButton label={t("pee")} background={colors.primaryStrong} color={colors.onAccent} onPress={() => void save("pee")} />
-        <KindButton label={t("poop")} background={colors.changeStrong} color={colors.onAccent} onPress={() => void save("poop")} />
-        <KindButton label={t("both")} background={colors.bottleStrong} color={colors.onAccent} onPress={() => void save("both")} />
+        <KindButton kind="pee" label={t("pee")} background={colors.primary} color={colors.onAccent} onPress={() => void save("pee")} />
+        <KindButton kind="poop" label={t("poop")} background={colors.change} color={colors.onAccent} onPress={() => void save("poop")} />
+        <KindButton kind="both" label={t("both")} background={colors.bottle} color={colors.onAccent} onPress={() => void save("both")} />
       </View>
     </Screen>
   );
 }
 
 function KindButton({
+  kind,
   label,
   background,
   color,
   onPress,
 }: {
+  kind: DiaperKind;
   label: string;
   background: string;
   color: string;
@@ -73,7 +76,10 @@ function KindButton({
       onPress={onPress}
       style={({ pressed }) => [styles.kind, { backgroundColor: background, opacity: pressed ? 0.88 : 1 }]}
     >
-      <Text style={[styles.kindText, { color }]}>{label}</Text>
+      <View style={styles.kindRow}>
+        <DiaperKindMarks kind={kind} color={color} size={28} />
+        <Text style={[styles.kindText, { color }]}>{label}</Text>
+      </View>
     </Pressable>
   );
 }
@@ -81,5 +87,6 @@ function KindButton({
 const styles = StyleSheet.create({
   body: { padding: 20, gap: 12 },
   kind: { minHeight: 76, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  kindRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   kindText: { fontSize: 22, fontWeight: "800" },
 });

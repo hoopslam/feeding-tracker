@@ -24,7 +24,7 @@ export function WetDiaperChart({
       compact={compact}
       noteKey="wetChartNote"
       pick={(day) => day.wet}
-      colorKey="primaryStrong"
+      colorKey="primary"
       band
     />
   );
@@ -46,7 +46,7 @@ export function PoopChart({
       compact={compact}
       noteKey="poopChartNote"
       pick={(day) => day.poop}
-      colorKey="changeStrong"
+      colorKey="change"
       band={false}
     />
   );
@@ -66,7 +66,7 @@ function CountChart({
   compact: boolean;
   noteKey: "wetChartNote" | "poopChartNote";
   pick: (day: DiaperDay) => number;
-  colorKey: "primaryStrong" | "changeStrong";
+  colorKey: "primary" | "change";
   band: boolean;
 }) {
   const colors = useColors();
@@ -151,7 +151,7 @@ function Bars({
                 y={bandTop}
                 width={slot}
                 height={Math.max(0, bandBottom - bandTop)}
-                fill={colors.primary}
+                fill={colors.wash}
               />
             ),
           )
@@ -163,7 +163,7 @@ function Bars({
             x2={pad.left + slot * (days.findLastIndex((day) => day.wetReference != null) + 1)}
             y1={bandBottom}
             y2={bandBottom}
-            stroke={colors.primaryStrong}
+            stroke={colors.primary}
             strokeWidth={1}
             strokeDasharray="4 3"
           />

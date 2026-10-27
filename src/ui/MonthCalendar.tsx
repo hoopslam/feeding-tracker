@@ -24,11 +24,11 @@ export function MonthCalendar({
     <View style={styles.block}>
       <View style={styles.nav}>
         <Pressable accessibilityRole="button" accessibilityLabel={previousLabel} onPress={() => onMonth(shiftMonth(month, -1))}>
-          <Text style={[styles.navText, { color: colors.primaryStrong }]}>{previousLabel}</Text>
+          <Text style={[styles.navText, { color: colors.primary }]}>{previousLabel}</Text>
         </Pressable>
         <Text style={[styles.month, { color: colors.ink }]}>{label}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={nextLabel} onPress={() => onMonth(shiftMonth(month, 1))}>
-          <Text style={[styles.navText, { color: colors.primaryStrong }]}>{nextLabel}</Text>
+          <Text style={[styles.navText, { color: colors.primary }]}>{nextLabel}</Text>
         </Pressable>
       </View>
       <View style={styles.row}>
@@ -48,7 +48,7 @@ export function MonthCalendar({
                 <View
                   style={[
                     styles.dot,
-                    { backgroundColor: mark.past ? colors.danger : colors.primaryStrong },
+                    { backgroundColor: mark.past ? colors.danger : colors.primary },
                   ]}
                 />
               ) : (

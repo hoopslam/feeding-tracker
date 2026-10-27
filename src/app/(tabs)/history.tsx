@@ -8,6 +8,7 @@ import { translate } from "@/i18n";
 import type { PoopColor } from "@/domain/types";
 import { formatClock, formatDay, formatMinutes } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
+import { DiaperKindMarks, DirtyIcon, WetIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
 import { Card, Disclaimer, Muted, Screen, Title } from "@/ui/ui";
 import { useNow } from "@/ui/useNow";
@@ -72,9 +73,12 @@ export default function HistoryScreen() {
             ) : null}
             {diapers.length > 0 ? (
               <Card>
-                <Text style={{ color: colors.ink, fontWeight: "700" }}>
-                  {t("wetCount", { count: counts.wet })} · {t("poopCount", { count: counts.poop })}
-                </Text>
+                <View style={styles.countStrip}>
+                  <WetIcon color={colors.primary} size={18} />
+                  <Text style={{ color: colors.ink, fontWeight: "700" }}>{t("wetCount", { count: counts.wet })}</Text>
+                  <DirtyIcon color={colors.change} size={18} />
+                  <Text style={{ color: colors.ink, fontWeight: "700" }}>{t("poopCount", { count: counts.poop })}</Text>
+                </View>
               </Card>
             ) : null}
             {diapers.map((diaper) => (
@@ -87,6 +91,13 @@ export default function HistoryScreen() {
                 <Text style={{ color: colors.ink, fontWeight: "700" }}>
                   {formatClock(diaper.at, app.locale)}
                 </Text>
+                <View style={styles.kind}>
+                  <DiaperKindMarks
+                    kind={diaper.kind}
+                    color={diaper.kind === "poop" ? colors.change : colors.primary}
+                    size={18}
+                  />
+                </View>
                 <Text style={{ color: colors.muted, flex: 1 }}>
                   {t(diaper.kind)}
                   {diaper.poopColor ? ` · ${t(COLOR_KEY[diaper.poopColor])}` : ""}
@@ -141,6 +152,8 @@ const styles = StyleSheet.create({
   content: { padding: 20, gap: 16, paddingBottom: 32 },
   day: { gap: 8 },
   dayTitle: { fontSize: 20, fontWeight: "800" },
+  countStrip: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
+  kind: { flexDirection: "row", alignItems: "center" },
   row: {
     minHeight: 52,
     borderBottomWidth: 1,

@@ -61,7 +61,7 @@ export default function FeedPickScreen() {
       <NavBar title={t("homeFeed")} backLabel={t("close")} onBack={() => router.back()} />
       <View style={styles.body}>
         {nextSide ? (
-          <Text style={[styles.next, { color: nextSide === "right" ? colors.changeStrong : colors.feedStrong }]}>
+          <Text style={[styles.next, { color: nextSide === "right" ? colors.change : colors.feed }]}>
             {t("nextSide", { side: t(nextSide) })}
           </Text>
         ) : null}
@@ -69,15 +69,15 @@ export default function FeedPickScreen() {
           <SideButton
             label={t("left")}
             hint={nextSide === "left" ? t("nextSide", { side: t("left") }) : null}
-            fill={nextSide === "left" ? colors.feedStrong : colors.feed}
-            color={nextSide === "left" ? colors.onAccent : colors.feedStrong}
+            fill={nextSide === "left" ? colors.feed : colors.card}
+            color={nextSide === "left" ? colors.feedStrong : colors.ink}
             onPress={() => void start("left")}
           />
           <SideButton
             label={t("right")}
             hint={nextSide === "right" ? t("nextSide", { side: t("right") }) : null}
-            fill={nextSide === "right" ? colors.changeStrong : colors.change}
-            color={nextSide === "right" ? colors.onAccent : colors.changeStrong}
+            fill={nextSide === "right" ? colors.change : colors.card}
+            color={nextSide === "right" ? colors.changeStrong : colors.ink}
             onPress={() => void start("right")}
           />
         </View>
@@ -89,7 +89,7 @@ export default function FeedPickScreen() {
           }}
           style={({ pressed }) => [
             styles.bottle,
-            { backgroundColor: colors.bottleStrong, opacity: pressed ? 0.88 : 1 },
+            { backgroundColor: colors.bottle, opacity: pressed ? 0.88 : 1 },
           ]}
         >
           <Text style={[styles.bottleText, { color: colors.onAccent }]}>{t("bottle")}</Text>
@@ -102,7 +102,7 @@ export default function FeedPickScreen() {
           }}
           style={styles.link}
         >
-          <Text style={{ color: colors.primaryStrong, fontWeight: "800", fontSize: 16 }}>{t("addPast")}</Text>
+          <Text style={{ color: colors.primary, fontWeight: "800", fontSize: 16 }}>{t("addPast")}</Text>
         </Pressable>
       </View>
     </Screen>

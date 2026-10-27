@@ -105,7 +105,7 @@ export function FeedContextCard() {
       ) : null}
       <Muted>{t("contextFormulaOnly")}</Muted>
       <Pressable accessibilityRole="button" onPress={() => router.push("/sources")}>
-        <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{t("contextSources")}</Text>
+        <Text style={{ color: colors.primary, fontWeight: "700" }}>{t("contextSources")}</Text>
       </Pressable>
     </Card>
   );

@@ -86,7 +86,7 @@ export default function GrowthScreen() {
       footer={
         <BigButton
           label={t("addWeight")}
-          background={colors.primaryStrong}
+          background={colors.primary}
           color={colors.onAccent}
           onPress={() => router.push("/weight/new")}
         />
@@ -133,7 +133,7 @@ export default function GrowthScreen() {
           <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("wetChartTitle")}</Text>
           <WetDiaperChart days={diaperDays} locale={app.locale} />
           <Pressable accessibilityRole="button" onPress={() => router.push("/sources")}>
-            <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{t("contextSources")}</Text>
+            <Text style={{ color: colors.primary, fontWeight: "700" }}>{t("contextSources")}</Text>
           </Pressable>
           <Disclaimer text={t("disclaimerShort")} />
         </Card>
@@ -142,7 +142,7 @@ export default function GrowthScreen() {
           <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("poopChartTitle")}</Text>
           <PoopChart days={diaperDays} locale={app.locale} />
           <Pressable accessibilityRole="button" onPress={() => router.push("/sources")}>
-            <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{t("contextSources")}</Text>
+            <Text style={{ color: colors.primary, fontWeight: "700" }}>{t("contextSources")}</Text>
           </Pressable>
           <Disclaimer text={t("disclaimerShort")} />
         </Card>
@@ -229,7 +229,7 @@ export default function GrowthScreen() {
           </Pressable>
         ))}
         <Pressable accessibilityRole="button" onPress={() => router.push("/sources")}>
-          <Text style={{ color: colors.primaryStrong, fontWeight: "700" }}>{t("sourcesTitle")}</Text>
+          <Text style={{ color: colors.primary, fontWeight: "700" }}>{t("sourcesTitle")}</Text>
         </Pressable>
         <Disclaimer text={t("disclaimerFull")} />
       </ScrollView>
