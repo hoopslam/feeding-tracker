@@ -91,6 +91,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     lastSyncedAt: null,
     message: null,
     members: [],
+    deferred: 0,
   });
 
   const reload = useCallback(async () => {

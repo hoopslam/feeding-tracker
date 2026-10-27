@@ -71,6 +71,17 @@ Decisions below were made on 2026-10-25, while the prototype was built, unless t
 | Stable debug signing key, GitHub prereleases | The same debug keystore signs every APK so an update keeps the on-phone SQLite file. Releases are prereleases, not Play Store uploads. |
 | Pastel palette, 2026-10-28 | Background is beige #FAF5EC. Cards are white with a 1px line #E8DFD3, because the pastel fills sit too close to beige to be flush. Each activity is a pastel fill plus a deep shade for text, icons, and solid buttons: feed mint #E0F7F2 / #1F6B5C, bottle cream #FFFBD7 / #7A5A12, change (diapers) pink #FFD6E8 / #9A3A63, growth lavender #E6E1F9 / #5B4A9E, primary sky #DCEFFF / #245F8C. Ink is #33404C. Muted is #505C68 so it stays WCAG AA on the pastels, including pink. Primary actions, including Stop & save, use the deep shade with white text. Errors use danger #8A3544, and overdue care rows use a light wash #F8E4E6. The right-breast button uses the change deep shade so it stays distinct from the left (feed). Stool-color swatches stay realistic data colors. Light theme only. |
 
+### 2026-10-28
+
+| Decision | Reason |
+| --- | --- |
+| A pending local edit is not overwritten by a pull | Offline edits are stamped with the phone clock. The server trigger sets `updated_at` only when the edit is pushed. Last-write-wins on a newer remote timestamp would drop hours of offline work. The pull skips any row that still has an outbox op. The later push wins that row. Other rows still merge by server time. |
+| Fast retries, then a one-minute watch | The ladder is 1s, 2s, 4s, 8s, 16s, 32s. It used to stop there. Foreground, reconnect, and the next local write still reset it. After that, a failed cycle retries every 60s so the queue cannot sit forever while the app is open. Offline at the start of a cycle still does not count as a failure. |
+| One bad row does not block the outbox | The outbox is one op per row in SQLite, so it survives a restart and a later edit replaces the earlier one. Pushing the same id twice is an upsert. A unique violation updates the row that already landed. A constraint or permission error postpones that op. Network errors pause the cycle and retry the rest together. |
+| Cursor overlaps equal timestamps | Pulls are ordered by `updated_at`, then id, in pages of 1000. The stored cursor is the max timestamp. The next pull uses `>=`, so rows that share that timestamp are read again. |
+| Session refresh follows foreground, and a failed refresh is not a sign-out | Auto-refresh stops in the background and starts when the app is active or the network returns. If the access token is expired and the refresh fails because the network is down, the saved session stays and sync retries. Signed-out logging never needs a session. |
+| Sync state stays available without the Home status line | `useSyncState()` returns the snapshot, including how many rows were postponed. `syncAttention(phase, deferred)` is offline, error, or nothing. `src/sync/status.ts` stays for copy. |
+
 ## Data and licensing
 
 - WHO Child Growth Standards tables in `src/data/who/` are © WHO, used under [CC BY-NC-SA 3.0 IGO](https://creativecommons.org/licenses/by-nc-sa/3.0/igo/). That requires attribution and non-commercial use. ShareAlike applies to that folder. Monetizing the app needs WHO's permission first. See `src/data/who/NOTICE.md`.
@@ -89,23 +100,21 @@ SQLite file `feeding-tracker.db` is the screen source of truth, including when n
 
 Local tables: `settings`, `babies`, `feeds`, `weights`, `diapers`, `vaccine_records`, `todos`, `outbox`.
 
-Client ids are UUIDs from `expo-crypto`, except vaccine rows. `vaccineRecordId(babyId, code)` is deterministic so both phones share one row per dose. Local writes enqueue the outbox unless the caller passes `{ enqueue: false }` (that path is for rows just pulled). A listener on enqueue starts a sync cycle.
+Client ids are UUIDs from `expo-crypto`, except vaccine rows. `vaccineRecordId(babyId, code)` is deterministic so both phones share one row per dose. Local writes enqueue the outbox unless the caller passes `{ enqueue: false }` (that path is for rows just pulled). A listener on a user enqueue starts a sync cycle. Rows the engine re-queues do not.
 
 ### Sync
 
 `src/sync/engine.ts`:
 
-- Pull, then push, so a stale push does not clobber a newer remote row.
-- Cursor is the max remote `updated_at`.
-- Last-write-wins on `updated_at`.
-- Soft deletes (`deleted_at`).
-- The database trigger sets `updated_at` to `now()` on write. After a successful push, the phone stores that server timestamp only if the local row is still the one that was sent.
-- A local save does not overwrite `household_id` or `baby_id` on conflict. A remote apply does.
-- `created_by` is coalesced and is never overwritten with null.
-- Realtime `postgres_changes` on `babies`, `feeds`, `weights`, `diapers`, `household_members`, `vaccine_records`, and `todos`, filtered by household. Events debounce about 400ms, then pull since the cursor.
-- Also pull on foreground, NetInfo reconnect, and Home pull-to-refresh. Resubscribe after foreground or reconnect. There is no 30-second poll.
-- Retry backoff is 1s, 2s, 4s, 8s, 16s, 32s, then stop until the next reset (`MAX_SYNC_RETRIES` is 6). Offline at the start of a cycle does not count as a failure.
-- Status copy is in `src/sync/status.ts` (“Synced · just now”, “Offline, will sync”, and the other states).
+- Pull, then push. One cycle runs at a time. Writes and realtime events that arrive together wait about 400ms and then run at most one follow-up cycle.
+- The outbox lives in SQLite (`attempts`, `next_attempt_at`). It is still there after the app is killed, and `startSync` flushes it. One row per entity id. A newer local edit resets that row's backoff. Replaying a push upserts the same id. A unique violation (`23505`) updates the row that already landed.
+- A pull does not apply a remote row, and does not clear the outbox, when that id is still pending. Last-write-wins on `updated_at` applies to rows with no pending op. Soft deletes (`deleted_at`) use the same rule.
+- The database trigger sets `updated_at` to `now()` on write. After a successful push, the phone stores that server timestamp only if the local row is still the one that was sent. A local save does not overwrite `household_id` or `baby_id` on conflict. A remote apply does. `created_by` is coalesced and is never overwritten with null.
+- Cursor is the max remote `updated_at`. Pages are ordered by `updated_at`, then id (1000 rows). The next pull uses `>=`, so equal timestamps are not skipped. The first signed-in phone uploads its log, including soft-deleted rows. A household that already has a baby is adopted instead.
+- A constraint or permission error postpones that one op. Network and auth errors pause the cycle. Retry backoff is 1s, 2s, 4s, 8s, 16s, 32s, then every 60s until a cycle succeeds. Foreground, reconnect, and the next local write reset the ladder. Offline at the start of a cycle does not count as a failure.
+- Realtime `postgres_changes` on `babies`, `feeds`, `weights`, `diapers`, `household_members`, `vaccine_records`, and `todos`, filtered by household. Also pull on foreground, NetInfo reconnect, and Home pull-to-refresh. Resubscribe after foreground or reconnect. There is no 30-second poll while sync is healthy.
+- Auto-refresh stops in the background and starts on foreground and reconnect. A refresh that fails because the network is down keeps the saved session. Signed-out use does not call the network.
+- `useSyncState()` returns the snapshot, including `deferred` when a row was postponed. `syncAttention(phase, deferred)` is `"offline"`, `"error"`, or null. Copy for a status line stays in `src/sync/status.ts`. A postponed row does not by itself mark the cycle as failed.
 
 ### Server
 

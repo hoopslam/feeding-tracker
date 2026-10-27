@@ -7,8 +7,24 @@ import { getRepository, setLocalWriteListener } from "@/data/sqliteRepository";
 import type { Baby, BottleContents, Diaper, DiaperKind, Feed, FeedKind, PoopColor, Segment, Sex, Todo, VaccineRecord, WeightEntry } from "@/domain/types";
 import { getSupabase } from "@/sync/client";
 import { inviteLink } from "@/sync/config";
-import { nextCursor, planPull, pushDisposition, type Stamp, type SyncEntity } from "@/sync/merge";
-import { MAX_SYNC_RETRIES, retryDelayMs } from "@/sync/retry";
+import { failureDisposition, isJwtError, partitionOutbox, postponeOutbox } from "@/sync/outbox";
+import {
+  advanceCursor,
+  advanceWrite,
+  compareStamp,
+  initialUpload,
+  nextCursor,
+  planPull,
+  pushDisposition,
+  SYNC_PAGE_SIZE,
+  type Stamp,
+  type SyncCursor,
+  type SyncEntity,
+  type WritePhase,
+} from "@/sync/merge";
+import { createCoalescedQueue, SYNC_BURST_MS } from "@/sync/queue";
+import { deferredFlushDelayMs, OUTBOX_WATCH_MS, planRetry } from "@/sync/retry";
+import { isRetryableAuthError } from "@/sync/session";
 
 const EPOCH = "1970-01-01T00:00:00.000Z";
 
@@ -26,6 +42,8 @@ export type SyncSnapshot = {
   lastSyncedAt: string | null;
   message: string | null;
   members: HouseholdMember[];
+  /** Outbox rows postponed after a constraint or permission error. The cycle still finishes. */
+  deferred: number;
 };
 
 type SyncHooks = {
@@ -45,42 +63,52 @@ const emptySnapshot = (): SyncSnapshot => ({
   lastSyncedAt: null,
   message: null,
   members: [],
+  deferred: 0,
 });
 
 const REALTIME_TABLES = ["babies", "feeds", "weights", "diapers", "household_members", "vaccine_records", "todos"] as const;
 
 let hooks: SyncHooks | null = null;
 let snapshot: SyncSnapshot = emptySnapshot();
-let tail: Promise<void> = Promise.resolve();
+const coalesce = createCoalescedQueue();
 let channel: RealtimeChannel | null = null;
 let channelHousehold: string | null = null;
 let realtimeTimer: ReturnType<typeof setTimeout> | null = null;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let writeTimer: ReturnType<typeof setTimeout> | null = null;
 let failures = 0;
 let generation = 0;
 let subscribeChain: Promise<void> = Promise.resolve();
 let stopListeners: (() => void) | null = null;
 let wasOnline = true;
 
-function publish(next: SyncSnapshot): void {
-  snapshot = next;
-  hooks?.onStatus(next);
+export function getSyncSnapshot(): SyncSnapshot {
+  return snapshot;
+}
+
+function publish(next: Omit<SyncSnapshot, "deferred"> & { deferred?: number }): void {
+  snapshot = { ...next, deferred: next.deferred ?? snapshot.deferred };
+  hooks?.onStatus(snapshot);
 }
 
 export function startSync(nextHooks: SyncHooks): () => void {
   hooks = nextHooks;
-  setLocalWriteListener(() => nudgeSync());
+  setLocalWriteListener(() => scheduleWriteNudge());
   const appState = AppState.addEventListener("change", (state) => {
     if (state === "active") {
+      void getSupabase().auth.startAutoRefresh();
       resubscribeRealtime();
       nudgeSync();
+      return;
     }
+    void getSupabase().auth.stopAutoRefresh();
   });
   const network = NetInfo.addEventListener((state) => {
     const online = state.isConnected !== false && state.isInternetReachable !== false;
     const reconnected = online && !wasOnline;
     wasOnline = online;
     if (reconnected) {
+      void getSupabase().auth.startAutoRefresh();
       resubscribeRealtime();
       nudgeSync();
       return;
@@ -88,13 +116,17 @@ export function startSync(nextHooks: SyncHooks): () => void {
     if (!online) requestSync();
   });
   const auth = getSupabase().auth.onAuthStateChange(() => nudgeSync());
+  void getSupabase().auth.startAutoRefresh();
   stopListeners = () => {
     appState.remove();
     network();
     auth.data.subscription.unsubscribe();
     if (realtimeTimer) clearTimeout(realtimeTimer);
     if (retryTimer) clearTimeout(retryTimer);
+    if (writeTimer) clearTimeout(writeTimer);
     retryTimer = null;
+    writeTimer = null;
+    void getSupabase().auth.stopAutoRefresh();
     setLocalWriteListener(null);
     void stopRealtime();
   };
@@ -104,6 +136,14 @@ export function startSync(nextHooks: SyncHooks): () => void {
     stopListeners = null;
     hooks = null;
   };
+}
+
+function scheduleWriteNudge(): void {
+  if (writeTimer) clearTimeout(writeTimer);
+  writeTimer = setTimeout(() => {
+    writeTimer = null;
+    nudgeSync();
+  }, SYNC_BURST_MS);
 }
 
 export function requestSync(): void {
@@ -165,26 +205,46 @@ export async function createInvite(): Promise<{ code: string; expiresAt: string;
 }
 
 function enqueueCycle(): Promise<void> {
-  const run = tail.then(() => cycle());
-  tail = run.then(
-    () => undefined,
-    () => undefined,
-  );
-  return run;
+  return coalesce(() => cycle());
 }
 
-async function cycle(): Promise<void> {
+async function cycle(retriedJwt = false): Promise<void> {
   const repository = await getRepository();
-  const session = (await getSupabase().auth.getSession()).data.session;
+  const sessionResult = await getSupabase().auth.getSession();
+  const session = sessionResult.data.session;
   const lastSyncedAt = await repository.getSetting("lastSyncedAt");
   if (!session?.user) {
+    if (isRetryableAuthError(sessionResult.error)) {
+      const online = await isOnline();
+      const message =
+        sessionResult.error instanceof Error ? sessionResult.error.message : "Sync failed";
+      publish({
+        phase: online ? "error" : "offline",
+        email: snapshot.email,
+        members: snapshot.members,
+        message: online ? message : null,
+        lastSyncedAt,
+      });
+      if (online) {
+        failures += 1;
+        scheduleRetry();
+      } else if (failures > 0) {
+        scheduleRetry();
+      } else {
+        scheduleAfter(OUTBOX_WATCH_MS);
+      }
+      return;
+    }
+    failures = 0;
+    clearRetry();
     await stopRealtime();
-    publish({ phase: "signed-out", email: null, members: [], message: null, lastSyncedAt });
+    publish({ phase: "signed-out", email: null, members: [], message: null, lastSyncedAt, deferred: 0 });
     return;
   }
   const email = session.user.email ?? null;
   if (!(await isOnline())) {
     publish({ phase: "offline", email, members: snapshot.members, message: null, lastSyncedAt });
+    if (failures > 0) scheduleRetry();
     return;
   }
   publish({ phase: "syncing", email, members: snapshot.members, message: null, lastSyncedAt });
@@ -197,9 +257,25 @@ async function cycle(): Promise<void> {
     const syncedAt = new Date().toISOString();
     await repository.setSetting("lastSyncedAt", syncedAt);
     failures = 0;
-    publish({ phase: "idle", email, members, message: null, lastSyncedAt: syncedAt });
+    clearRetry();
+    const postponed = (await repository.listOutbox()).filter((item) => item.attempts > 0 || item.nextAttemptAt);
+    if (postponed.length > 0) {
+      scheduleAfter(deferredFlushDelayMs(Date.now(), postponed.map((item) => item.nextAttemptAt)));
+    }
+    publish({
+      phase: "idle",
+      email,
+      members,
+      message: null,
+      lastSyncedAt: syncedAt,
+      deferred: postponed.length,
+    });
     await hooks?.reload();
   } catch (caught) {
+    if (!retriedJwt && isJwtError(caught)) {
+      const refreshed = await getSupabase().auth.refreshSession();
+      if (!refreshed.error) return cycle(true);
+    }
     failures += 1;
     const message = caught instanceof Error ? caught.message : "Sync failed";
     publish({
@@ -209,16 +285,26 @@ async function cycle(): Promise<void> {
       message,
       lastSyncedAt,
     });
-    if (failures < MAX_SYNC_RETRIES) scheduleRetry();
+    scheduleRetry();
   }
 }
 
+function clearRetry(): void {
+  if (!retryTimer) return;
+  clearTimeout(retryTimer);
+  retryTimer = null;
+}
+
 function scheduleRetry(): void {
-  if (retryTimer) clearTimeout(retryTimer);
+  scheduleAfter(planRetry(failures).delayMs);
+}
+
+function scheduleAfter(delayMs: number): void {
+  clearRetry();
   retryTimer = setTimeout(() => {
     retryTimer = null;
     requestSync();
-  }, retryDelayMs(failures));
+  }, delayMs);
 }
 
 async function ensureHousehold(repository: Repository, userId: string, email: string | null): Promise<string> {
@@ -246,16 +332,21 @@ async function ensureHousehold(repository: Repository, userId: string, email: st
   if (memberships.length > 0) {
     const householdId = memberships[0].household_id;
     const localId = await repository.getHouseholdId();
-    if (localId !== householdId) {
-      const remoteBabies = await countBabies(householdId);
-      const localBaby = await repository.getBaby();
-      if (remoteBabies === 0 && localBaby) {
-        await repository.reassignHousehold(localId, householdId);
-        await enqueueHousehold(repository, householdId);
-      } else {
-        await repository.setSetting("householdId", householdId);
-        await dropForeignOutbox(repository, householdId);
-      }
+    const householdChanged = localId !== householdId;
+    const remoteBabies = householdChanged ? await countBabies(householdId) : 0;
+    const localBaby = householdChanged ? await repository.getBaby() : null;
+    const plan = initialUpload({
+      joinedExisting: true,
+      householdChanged,
+      remoteBabies,
+      hasLocalBaby: Boolean(localBaby),
+    });
+    if (plan === "upload") {
+      await repository.reassignHousehold(localId, householdId);
+      await enqueueHousehold(repository, householdId);
+    } else if (plan === "adopt-remote") {
+      await repository.setSetting("householdId", householdId);
+      await dropForeignOutbox(repository, householdId);
     }
     return householdId;
   }
@@ -333,28 +424,31 @@ async function pullHousehold(repository: Repository, householdId: string): Promi
     selectChanged("vaccine_records", householdId, cursor),
     selectChanged("todos", householdId, cursor),
   ]);
+  const pending = await repository.listOutbox();
+  const pendingIds = (entity: SyncEntity) =>
+    new Set(pending.filter((item) => item.entity === entity).map((item) => item.entityId));
   const remoteBabies = (babies as RemoteBaby[]).map(toBaby);
   const remoteFeeds = (feeds as RemoteFeed[]).map(toFeed);
   const remoteWeights = (weights as RemoteWeight[]).map(toWeight);
   const remoteDiapers = (diapers as RemoteDiaper[]).map(toDiaper);
   const remoteVaccines = (vaccines as RemoteVaccine[]).map(toVaccine);
   const remoteTodos = (todos as RemoteTodo[]).map(toTodo);
-  await applyPull(repository, "baby", remoteBabies, (id) => repository.getBabyById(id), (row) =>
+  await applyPull(repository, "baby", remoteBabies, pendingIds("baby"), (id) => repository.getBabyById(id), (row) =>
     repository.saveBaby(row, { enqueue: false }),
   );
-  await applyPull(repository, "feed", remoteFeeds, (id) => repository.getFeedById(id), (row) =>
+  await applyPull(repository, "feed", remoteFeeds, pendingIds("feed"), (id) => repository.getFeedById(id), (row) =>
     repository.saveFeed(row, { enqueue: false }),
   );
-  await applyPull(repository, "weight", remoteWeights, (id) => repository.getWeightById(id), (row) =>
+  await applyPull(repository, "weight", remoteWeights, pendingIds("weight"), (id) => repository.getWeightById(id), (row) =>
     repository.saveWeight(row, { enqueue: false }),
   );
-  await applyPull(repository, "diaper", remoteDiapers, (id) => repository.getDiaperById(id), (row) =>
+  await applyPull(repository, "diaper", remoteDiapers, pendingIds("diaper"), (id) => repository.getDiaperById(id), (row) =>
     repository.saveDiaper(row, { enqueue: false }),
   );
-  await applyPull(repository, "vaccine", remoteVaccines, (id) => repository.getVaccineById(id), (row) =>
+  await applyPull(repository, "vaccine", remoteVaccines, pendingIds("vaccine"), (id) => repository.getVaccineById(id), (row) =>
     repository.saveVaccine(row, { enqueue: false }),
   );
-  await applyPull(repository, "todo", remoteTodos, (id) => repository.getTodoById(id), (row) =>
+  await applyPull(repository, "todo", remoteTodos, pendingIds("todo"), (id) => repository.getTodoById(id), (row) =>
     repository.saveTodo(row, { enqueue: false }),
   );
   const stamped: Stamp[] = [
@@ -368,24 +462,96 @@ async function pullHousehold(repository: Repository, householdId: string): Promi
   await repository.setSetting("syncCursor", nextCursor(cursor, stamped));
 }
 
+type ChangedRow = { id: string; updated_at: string };
+
 async function selectChanged(
   table: "babies" | "feeds" | "weights" | "diapers" | "vaccine_records" | "todos",
   householdId: string,
-  cursor: string,
-) {
-  const { data, error } = await getSupabase()
-    .from(table)
-    .select("*")
-    .eq("household_id", householdId)
-    .gte("updated_at", cursor);
-  if (error) throw error;
-  return data ?? [];
+  since: string,
+): Promise<ChangedRow[]> {
+  const collected: ChangedRow[] = [];
+  const seen = new Set<string>();
+  let cursor: SyncCursor = { updatedAt: since, id: "" };
+  let boundaryRaw: string | null = null;
+  let guard = 0;
+  while (guard < 100) {
+    guard += 1;
+    const page = await selectPage(table, householdId, cursor, boundaryRaw);
+    if (page.length === 0) break;
+    let added = 0;
+    for (const row of page) {
+      if (seen.has(row.id)) continue;
+      seen.add(row.id);
+      collected.push(row);
+      added += 1;
+    }
+    const stamps = page.map((row) => ({ id: row.id, updatedAt: asIso(row.updated_at) }));
+    const step = advanceCursor(cursor, stamps, SYNC_PAGE_SIZE);
+    if (step.done || added === 0) break;
+    const ordered = [...page].sort((left, right) =>
+      compareStamp({ id: left.id, updatedAt: asIso(left.updated_at) }, { id: right.id, updatedAt: asIso(right.updated_at) }),
+    );
+    const last = ordered[ordered.length - 1];
+    if (!last) break;
+    cursor = step.cursor;
+    boundaryRaw = last.updated_at;
+  }
+  return collected;
+}
+
+async function selectPage(
+  table: "babies" | "feeds" | "weights" | "diapers" | "vaccine_records" | "todos",
+  householdId: string,
+  cursor: SyncCursor,
+  boundaryRaw: string | null,
+): Promise<ChangedRow[]> {
+  const supabase = getSupabase();
+  if (!cursor.id || !boundaryRaw) {
+    const { data, error } = await supabase
+      .from(table)
+      .select("*")
+      .eq("household_id", householdId)
+      .gte("updated_at", cursor.updatedAt)
+      .order("updated_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(SYNC_PAGE_SIZE);
+    if (error) throw error;
+    return (data ?? []) as ChangedRow[];
+  }
+  const [same, later] = await Promise.all([
+    supabase
+      .from(table)
+      .select("*")
+      .eq("household_id", householdId)
+      .eq("updated_at", boundaryRaw)
+      .gt("id", cursor.id)
+      .order("id", { ascending: true })
+      .limit(SYNC_PAGE_SIZE),
+    supabase
+      .from(table)
+      .select("*")
+      .eq("household_id", householdId)
+      .gt("updated_at", boundaryRaw)
+      .order("updated_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(SYNC_PAGE_SIZE),
+  ]);
+  if (same.error) throw same.error;
+  if (later.error) throw later.error;
+  const merged = new Map<string, ChangedRow>();
+  for (const row of [...(same.data ?? []), ...(later.data ?? [])] as ChangedRow[]) merged.set(row.id, row);
+  return [...merged.values()]
+    .sort((left, right) =>
+      compareStamp({ id: left.id, updatedAt: asIso(left.updated_at) }, { id: right.id, updatedAt: asIso(right.updated_at) }),
+    )
+    .slice(0, SYNC_PAGE_SIZE);
 }
 
 async function applyPull<T extends Stamp & { householdId: string }>(
   repository: Repository,
   entity: SyncEntity,
   remoteRows: T[],
+  pendingIds: ReadonlySet<string>,
   load: (id: string) => Promise<T | null>,
   save: (row: T) => Promise<void>,
 ): Promise<void> {
@@ -394,12 +560,12 @@ async function applyPull<T extends Stamp & { householdId: string }>(
     const row = await load(remote.id);
     if (row) local.push(row);
   }
-  for (const change of planPull(local, remoteRows)) {
+  for (const change of planPull(local, remoteRows, pendingIds)) {
     if ("row" in change) {
       await save(change.row);
       await repository.removeOutbox(entity, change.row.id);
     } else if (change.decision === "keep-local") {
-      await repository.enqueueRow(entity, change.id);
+      if (!pendingIds.has(change.id)) await repository.enqueueRow(entity, change.id);
     } else {
       await repository.removeOutbox(entity, change.id);
     }
@@ -408,7 +574,9 @@ async function applyPull<T extends Stamp & { householdId: string }>(
 
 async function pushOutbox(repository: Repository, householdId: string, userId: string): Promise<void> {
   const rank: Record<SyncEntity, number> = { baby: 0, feed: 1, weight: 2, diaper: 3, vaccine: 4, todo: 5 };
-  const items = (await repository.listOutbox()).sort((left, right) => rank[left.entity] - rank[right.entity]);
+  const nowIso = new Date().toISOString();
+  const { due } = partitionOutbox(await repository.listOutbox(), nowIso);
+  const items = due.sort((left, right) => rank[left.entity] - rank[right.entity]);
   for (const item of items) {
     const row = await loadRow(repository, item.entity, item.entityId);
     if (!row || row.householdId !== householdId) {
@@ -416,7 +584,15 @@ async function pushOutbox(repository: Repository, householdId: string, userId: s
       continue;
     }
     const sentUpdatedAt = row.updatedAt;
-    const saved = await pushRow(item.entity, row, userId);
+    let saved: { updated_at: string; created_by: string };
+    try {
+      saved = await pushRow(item.entity, row, userId);
+    } catch (caught) {
+      if (failureDisposition(caught) === "pause-queue") throw caught;
+      const postponed = postponeOutbox(item, nowIso);
+      await repository.scheduleOutboxRetry(item.entity, item.entityId, postponed.attempts, postponed.nextAttemptAt ?? nowIso);
+      continue;
+    }
     const fresh = await loadRow(repository, item.entity, item.entityId);
     if (!fresh) {
       await repository.removeOutbox(item.entity, item.entityId);
@@ -466,18 +642,30 @@ async function writeRow(
     if (error) throw error;
     return data as { updated_at: string; created_by: string } | null;
   };
-  if (row.createdBy) {
-    const updated = await update();
-    if (updated) return updated;
+  let phase: WritePhase = row.createdBy ? "prefer-update" : "insert";
+  let saved: { updated_at: string; created_by: string } | null = null;
+  let insertError: { code?: string; message?: string } | null = null;
+  if (phase === "prefer-update") {
+    saved = await update();
+    phase = advanceWrite(phase, saved ? "updated" : "missed");
   }
-  const { data, error } = await supabase.from(table).insert(insertRow).select("updated_at, created_by").maybeSingle();
-  if (error?.code === "23505") {
-    const updated = await update();
-    if (updated) return updated;
+  if (phase === "insert") {
+    const inserted = await supabase.from(table).insert(insertRow).select("updated_at, created_by").maybeSingle();
+    if (inserted.error) {
+      insertError = inserted.error;
+      phase = advanceWrite(phase, inserted.error.code === "23505" ? "unique" : "error");
+    } else {
+      saved = (inserted.data as { updated_at: string; created_by: string } | null) ?? null;
+      phase = advanceWrite(phase, saved ? "inserted" : "error");
+    }
   }
-  if (error) throw error;
-  if (!data) throw new Error("Sync did not return the saved row.");
-  return data as { updated_at: string; created_by: string };
+  if (phase === "conflict-update") {
+    saved = await update();
+    phase = advanceWrite(phase, saved ? "updated" : "missed");
+  }
+  if (phase === "done" && saved) return saved;
+  if (insertError) throw insertError;
+  throw new Error("Sync did not return the saved row.");
 }
 
 async function loadMembers(householdId: string): Promise<HouseholdMember[]> {
@@ -534,7 +722,7 @@ function scheduleRealtime(): void {
   realtimeTimer = setTimeout(() => {
     realtimeTimer = null;
     requestSync();
-  }, 400);
+  }, SYNC_BURST_MS);
 }
 
 async function stopRealtime(): Promise<void> {

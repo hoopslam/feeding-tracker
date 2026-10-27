@@ -123,6 +123,8 @@ create index if not exists todos_household_updated on todos (household_id, updat
 create table if not exists outbox (
   entity text not null,
   entity_id text not null,
+  attempts integer not null default 0,
+  next_attempt_at text,
   primary key (entity, entity_id)
 );
 
@@ -699,17 +701,44 @@ class SqliteRepository implements Repository {
     await this.enqueue("weight", id);
   }
 
-  async listOutbox(): Promise<{ entity: SyncEntity; entityId: string }[]> {
-    const rows = await this.db.getAllAsync<{ entity: string; entity_id: string }>(
-      "select entity, entity_id from outbox",
-    );
+  async listOutbox(): Promise<{ entity: SyncEntity; entityId: string; attempts: number; nextAttemptAt: string | null }[]> {
+    const rows = await this.db.getAllAsync<{
+      entity: string;
+      entity_id: string;
+      attempts: number | null;
+      next_attempt_at: string | null;
+    }>("select entity, entity_id, attempts, next_attempt_at from outbox");
     return rows.flatMap((row) =>
-      isEntity(row.entity) ? [{ entity: row.entity, entityId: row.entity_id }] : [],
+      isEntity(row.entity)
+        ? [
+            {
+              entity: row.entity,
+              entityId: row.entity_id,
+              attempts: Number(row.attempts) || 0,
+              nextAttemptAt: row.next_attempt_at,
+            },
+          ]
+        : [],
     );
   }
 
   async enqueueRow(entity: SyncEntity, entityId: string): Promise<void> {
-    await this.enqueue(entity, entityId);
+    await this.enqueue(entity, entityId, false);
+  }
+
+  async scheduleOutboxRetry(
+    entity: SyncEntity,
+    entityId: string,
+    attempts: number,
+    nextAttemptAt: string,
+  ): Promise<void> {
+    await this.db.runAsync(
+      "update outbox set attempts = ?, next_attempt_at = ? where entity = ? and entity_id = ?",
+      attempts,
+      nextAttemptAt,
+      entity,
+      entityId,
+    );
   }
 
   async removeOutbox(entity: SyncEntity, entityId: string): Promise<void> {
@@ -728,13 +757,30 @@ class SqliteRepository implements Repository {
     await this.setSetting("householdId", toId);
   }
 
-  private async enqueue(entity: SyncEntity, entityId: string): Promise<void> {
+  /**
+   * User edits reset backoff and wake sync.
+   * The engine's enqueue leaves an existing op's attempts alone and does not wake sync,
+   * so a pull cannot reset the failure ladder by re-queueing a row.
+   */
+  private async enqueue(entity: SyncEntity, entityId: string, notify = true): Promise<void> {
+    if (notify) {
+      await this.db.runAsync(
+        `insert into outbox (entity, entity_id, attempts, next_attempt_at)
+         values (?, ?, 0, null)
+         on conflict (entity, entity_id) do update set attempts = 0, next_attempt_at = null`,
+        entity,
+        entityId,
+      );
+      onLocalWrite?.();
+      return;
+    }
     await this.db.runAsync(
-      "insert into outbox (entity, entity_id) values (?, ?) on conflict (entity, entity_id) do nothing",
+      `insert into outbox (entity, entity_id, attempts, next_attempt_at)
+       values (?, ?, 0, null)
+       on conflict (entity, entity_id) do nothing`,
       entity,
       entityId,
     );
-    onLocalWrite?.();
   }
 }
 
@@ -763,11 +809,23 @@ async function openRepository(): Promise<Repository> {
     // The web WASM build may not support WAL. The default journal still persists.
   }
   await db.execAsync(SCHEMA);
+  await ensureOutboxColumns(db);
   await dropWeightSourceColumn(db);
   await ensureTextColumn(db, "babies", "created_by");
   await ensureTextColumn(db, "feeds", "created_by");
   await ensureTextColumn(db, "weights", "created_by");
   return new SqliteRepository(db);
+}
+
+async function ensureOutboxColumns(db: SQLite.SQLiteDatabase): Promise<void> {
+  const columns = await db.getAllAsync<{ name: string }>("pragma table_info(outbox)");
+  const names = new Set(columns.map((column) => column.name));
+  if (!names.has("attempts")) {
+    await db.execAsync("alter table outbox add column attempts integer not null default 0");
+  }
+  if (!names.has("next_attempt_at")) {
+    await db.execAsync("alter table outbox add column next_attempt_at text");
+  }
 }
 
 async function ensureTextColumn(db: SQLite.SQLiteDatabase, table: string, column: string): Promise<void> {
