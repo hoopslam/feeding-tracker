@@ -1,6 +1,6 @@
-import { useRouter } from "expo-router";
-import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 
 import { calendarDaysBetween, todayDateKey } from "@/domain/dates";
 import { dailyDiapers } from "@/domain/diapers";
@@ -20,6 +20,7 @@ import { useApp } from "@/state/AppState";
 import { PoopChart, WetDiaperChart } from "@/ui/DiaperCharts";
 import { GainChart, VolumeChart } from "@/ui/TrendCharts";
 import { WeightChart } from "@/ui/WeightChart";
+import { FeedContextCard } from "@/ui/FeedContextCard";
 import { useColors } from "@/ui/theme";
 import { BigButton, Card, Disclaimer, Muted, Screen, Title } from "@/ui/ui";
 import { useNow } from "@/ui/useNow";
@@ -31,8 +32,19 @@ export default function GrowthScreen() {
   const baby = app.baby;
   const now = useNow(false);
   const [volumeWindow, setVolumeWindow] = useState<VolumeWindow>("14");
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const compareY = useRef(0);
+  const params = useLocalSearchParams<{ focus?: string | string[] }>();
+  const focus = Array.isArray(params.focus) ? params.focus[0] : params.focus;
   const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
     translate(app.locale, key, vars);
+  useEffect(() => {
+    if (focus !== "compare") return;
+    const timer = setTimeout(() => {
+      scrollRef.current?.scrollTo({ y: Math.max(0, compareY.current - 8), animated: false });
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [focus]);
   if (!baby) return null;
   const today = todayDateKey(new Date(now));
   const volumeDays = dailyFeedVolume({
@@ -80,11 +92,21 @@ export default function GrowthScreen() {
         />
       }
     >
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
+      <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={styles.content}>
         <Title>{baby.name}</Title>
         <Muted>
           {formatDay(baby.birthDate, app.locale)} · {formatWeight(baby.birthWeightG, app.weightUnit)}
         </Muted>
+        <View
+          onLayout={(event) => {
+            compareY.current = event.nativeEvent.layout.y;
+            if (focus === "compare") {
+              scrollRef.current?.scrollTo({ y: Math.max(0, event.nativeEvent.layout.y - 8), animated: false });
+            }
+          }}
+        >
+          <FeedContextCard />
+        </View>
         <Card>
           <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("chartTitle")}</Text>
           <WeightChart
