@@ -354,8 +354,19 @@ class SqliteRepository implements Repository {
     );
     if (row) return row.value;
     const id = createId();
-    await this.db.runAsync("insert into settings (key, value) values (?, ?)", "householdId", id);
-    return id;
+    // Home reads the id and the baby together, so two creates can overlap.
+    // Conflict keeps the first id. A plain insert then fails the whole open on web.
+    await this.db.runAsync(
+      "insert into settings (key, value) values (?, ?) on conflict(key) do nothing",
+      "householdId",
+      id,
+    );
+    const stored = await this.db.getFirstAsync<{ value: string }>(
+      "select value from settings where key = ?",
+      "householdId",
+    );
+    if (!stored) throw new Error("Could not store the household id.");
+    return stored.value;
   }
 
   async getSetting(key: string): Promise<string | null> {
