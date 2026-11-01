@@ -2,22 +2,36 @@ import { useColorScheme } from "react-native";
 import { useSyncExternalStore } from "react";
 
 /**
- * Light and dark tokens from the 1.3.4 palette.
+ * Soft Light, Slate Dark, and Amber Nightlight tokens.
  * Older names (bg, card, ink, feed, change, primary) point at these
  * so every screen follows the active theme.
  */
-const lightSpec = {
-  bgPrimary: "#FBF9F5",
-  surface: "#FFFFFF",
-  surfaceElevated: "#F4F1EA",
-  textPrimary: "#2D3142",
-  textSecondary: "#787D8E",
-  textInverse: "#FBF9F5",
-  borderDefault: "#EAE7E1",
-  borderSubtle: "#F0EDE6",
-  primaryButton: "#E8988A",
-  feeding: "#7FA9D6",
-  diaper: "#7CAE7A",
+const softSpec = {
+  bgPrimary: "#F2EFE9",
+  surface: "#FAFAFC",
+  surfaceElevated: "#E8E4DC",
+  textPrimary: "#3A3F50",
+  textSecondary: "#7E8394",
+  textInverse: "#F2EFE9",
+  borderDefault: "#DDD8CF",
+  borderSubtle: "#EBE7E0",
+  primaryButton: "#D98C7E",
+  feeding: "#7D9BC4",
+  diaper: "#7A9E78",
+} as const;
+
+const amberSpec = {
+  bgPrimary: "#1F1A17",
+  surface: "#2D2520",
+  surfaceElevated: "#3B312B",
+  textPrimary: "#F2E3D5",
+  textSecondary: "#A8988B",
+  textInverse: "#1F1A17",
+  borderDefault: "#3D332C",
+  borderSubtle: "#2B231D",
+  primaryButton: "#E69A5E",
+  feeding: "#DBB370",
+  diaper: "#9AA072",
 } as const;
 
 const darkSpec = {
@@ -34,7 +48,7 @@ const darkSpec = {
   diaper: "#BFD8B8",
 } as const;
 
-function build(spec: typeof lightSpec | typeof darkSpec, onButton: string, danger: string) {
+function build(spec: typeof softSpec | typeof darkSpec | typeof amberSpec, onButton: string, danger: string) {
   return {
     bgPrimary: spec.bgPrimary,
     surface: spec.surface,
@@ -80,12 +94,13 @@ function build(spec: typeof lightSpec | typeof darkSpec, onButton: string, dange
 }
 
 export const palette = {
-  light: build(lightSpec, lightSpec.textPrimary, "#8E3030"),
+  light: build(softSpec, softSpec.textPrimary, "#8E3030"),
   dark: build(darkSpec, darkSpec.textInverse, "#E7B4B4"),
+  amber: build(amberSpec, amberSpec.textInverse, "#E7B4B4"),
 } as const;
 
 export type Colors = { [Key in keyof typeof palette.light]: string };
-export type ThemeChoice = "system" | "light" | "dark";
+export type ThemeChoice = "system" | "light" | "dark" | "amber";
 
 let choice: ThemeChoice = "system";
 const listeners = new Set<() => void>();
@@ -104,10 +119,11 @@ export function useThemeChoice(): ThemeChoice {
   return useSyncExternalStore(subscribe, () => choice, () => choice);
 }
 
-export function useThemeMode(): "light" | "dark" {
+export function useThemeMode(): "light" | "dark" | "amber" {
   const system = useColorScheme();
   const selected = useThemeChoice();
-  return selected === "system" ? (system === "dark" ? "dark" : "light") : selected;
+  if (selected === "system") return system === "dark" ? "dark" : "light";
+  return selected;
 }
 
 export function useColors(): Colors {

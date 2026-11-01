@@ -1,10 +1,10 @@
 import { useRouter } from "expo-router";
-import { useRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { memo, useCallback, useRef } from "react";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { createDiaper } from "@/domain/diapers";
-import type { DiaperKind } from "@/domain/types";
+import type { Diaper, DiaperKind } from "@/domain/types";
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
 import { showDiaperToast } from "@/ui/diaperToast";
@@ -22,6 +22,13 @@ export default function DiaperPickScreen() {
   const busy = useRef(false);
   const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
   const history = usePagedDiapers(baby?.id ?? "", dataStamp(app.diapers));
+  const openRow = useCallback((path: string) => {
+    router.push(path);
+  }, [router]);
+  const renderChange = useCallback(
+    ({ item }: { item: Diaper }) => <ChangeHistoryRow row={item} locale={app.locale} onOpen={openRow} />,
+    [app.locale, openRow],
+  );
 
   if (!baby) return null;
 
@@ -50,23 +57,25 @@ export default function DiaperPickScreen() {
   return (
     <Screen>
       <NavBar title={t("homeChange")} backLabel={t("close")} onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={styles.body}>
+      <FlatList
+        data={history.rows}
+        keyExtractor={(row) => row.id}
+        getItemLayout={(_data, index) => ({ length: 56, offset: 56 * index, index })}
+        onEndReached={() => {
+          if (history.hasMore) history.loadMore();
+        }}
+        onEndReachedThreshold={0.4}
+        contentContainerStyle={styles.body}
+        ListHeaderComponent={
+          <View style={styles.header}>
         <KindButton kind="pee" label={t("pee")} background={colors.diaper} color={colors.onAccent} onPress={() => void save("pee")} />
         <KindButton kind="poop" label={t("poop")} background={colors.diaper} color={colors.onAccent} onPress={() => void save("poop")} />
         <KindButton kind="both" label={t("both")} background={colors.diaper} color={colors.onAccent} onPress={() => void save("both")} />
         <Muted>{t("latestActivity")}</Muted>
-        {history.rows.map((row) => (
-          <Pressable key={row.id} accessibilityRole="button" onPress={() => router.push(`/diaper/${row.id}`)} style={styles.history}>
-            <DiaperIcon color={colors.diaper} size={22} />
-            <Text style={{ color: colors.muted, flex: 1 }}>{row.kind === "both" ? t("mixed") : t(row.kind)}</Text>
-          </Pressable>
-        ))}
-        {history.hasMore ? (
-          <Pressable accessibilityRole="button" onPress={history.showMore}>
-            <Text style={{ color: colors.ink, fontWeight: "800" }}>{t("showMore")}</Text>
-          </Pressable>
-        ) : null}
-      </ScrollView>
+          </View>
+        }
+        renderItem={renderChange}
+      />
     </Screen>
   );
 }
@@ -98,9 +107,37 @@ function KindButton({
   );
 }
 
+const ROW_HEIGHT = 56;
+
+const ChangeHistoryRow = memo(function ChangeHistoryRow({
+  row,
+  locale,
+  onOpen,
+}: {
+  row: Diaper;
+  locale: "en" | "ko";
+  onOpen: (path: string) => void;
+}) {
+  const colors = useColors();
+  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => onOpen(`/diaper/${row.id}`)}
+      style={[styles.history, { height: ROW_HEIGHT }]}
+    >
+      <DiaperIcon color={colors.diaper} size={22} />
+      <Text style={{ color: colors.muted, flex: 1 }} numberOfLines={1}>
+        {row.kind === "both" ? t("mixed") : t(row.kind)}
+      </Text>
+    </Pressable>
+  );
+});
+
 const styles = StyleSheet.create({
-  body: { padding: 20, gap: 12 },
-  history: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10 },
+  body: { padding: 20, paddingBottom: 8 },
+  header: { gap: 12, marginBottom: 8 },
+  history: { flexDirection: "row", alignItems: "center", gap: 10 },
   kind: { minHeight: 76, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   kindRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   kindText: { fontSize: 22, fontWeight: "800" },

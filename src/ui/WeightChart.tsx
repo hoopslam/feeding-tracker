@@ -7,6 +7,7 @@ import { PERCENTILE_Z, valueAtZ } from "@/domain/lms";
 import type { Sex } from "@/domain/types";
 import { weightForAgeLms } from "@/domain/who";
 import { translate, type Locale } from "@/i18n";
+import { chartPad, XAxisTitle, xTickY, YAxisTitle, yTickX } from "@/ui/chartAxis";
 import { useColors } from "@/ui/theme";
 
 type Point = { day: number; kg: number };
@@ -34,9 +35,7 @@ export function WeightChart({
 }) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
-  const pad = compact
-    ? { left: 30, right: 6, top: 6, bottom: 16 }
-    : { left: 64, right: 10, top: 16, bottom: 32 };
+  const pad = chartPad(compact);
 
   const model = useMemo(() => {
     const ages = weights
@@ -118,12 +117,21 @@ export function WeightChart({
             />
           ))}
           {yTicks.map((tick) => (
-            <SvgText key={`y-${tick}`} x={18} y={yOf(tick) + 3} fill={colors.muted} fontSize={labelSize}>
+            <SvgText
+              key={`y-${tick}`}
+              x={yTickX(pad)}
+              y={yOf(tick) + 3}
+              fill={colors.muted}
+              fontSize={labelSize}
+              textAnchor="end"
+            >
               {tick.toFixed(1)}
             </SvgText>
           ))}
-          <Path d={area("p3", "p97")} fill={colors.bandWide} fillOpacity={0.3} stroke={colors.bandWideStroke} strokeWidth={1.25} />
-          <Path d={area("p15", "p85")} fill={colors.bandMid} fillOpacity={0.35} stroke={colors.bandMidStroke} strokeWidth={1.25} />
+          <Path d={area("p3", "p97")} fill={colors.primaryButton} fillOpacity={0.22} />
+          <Path d={area("p15", "p85")} fill={colors.primaryButton} fillOpacity={0.45} />
+          <Polyline points={line("p3")} fill="none" stroke={colors.primaryButton} strokeWidth={1.25} strokeDasharray="2 3" />
+          <Polyline points={line("p97")} fill="none" stroke={colors.primaryButton} strokeWidth={1.25} strokeDasharray="2 3" />
           <Polyline points={line("p50")} fill="none" stroke={colors.ink} strokeWidth={4} />
           <Polyline points={line("p50")} fill="none" stroke={colors.onAccent} strokeWidth={1.75} />
           <Circle
@@ -146,24 +154,27 @@ export function WeightChart({
             />
           ))}
           {xTicks.map((day) => (
-            <SvgText key={`x-${day}`} x={xOf(day) - 6} y={height - 16} fill={colors.muted} fontSize={labelSize}>
+            <SvgText key={`x-${day}`} x={xOf(day) - 6} y={xTickY(height, compact)} fill={colors.muted} fontSize={labelSize}>
               {Math.round(day / 7)}
             </SvgText>
           ))}
-          <SvgText x={0} y={14} fill={colors.ink} fontSize={11} fontWeight="700">
-            {weightUnit === "lbs" ? "lbs" : "kg"}
-          </SvgText>
-          <SvgText x={pad.left} y={height - 2} fill={colors.ink} fontSize={11} fontWeight="700">
-            {translate(locale, "chartAge")}
-          </SvgText>
+          <YAxisTitle
+            label={weightUnit === "lbs" ? "lbs" : translate(locale, "axisKg")}
+            height={height}
+            fill={colors.ink}
+            pad={pad}
+          />
+          {compact ? null : (
+            <XAxisTitle label={translate(locale, "chartAge")} height={height} fill={colors.ink} pad={pad} />
+          )}
         </Svg>
       ) : (
         <View style={{ height }} />
       )}
       {compact ? null : (
         <View style={styles.legend}>
-          <Legend swatch={colors.bandWide} label={translate(locale, "legendMost")} />
-          <Legend swatch={colors.bandMid} label={translate(locale, "legendMiddle")} />
+          <Legend swatch={colors.primaryButton} label={translate(locale, "legendMost")} opacity={0.22} />
+          <Legend swatch={colors.primaryButton} label={translate(locale, "legendMiddle")} opacity={0.45} />
           <Legend swatch={colors.ink} label={translate(locale, "legendAverage")} />
           <Legend swatch={colors.ink} label={translate(locale, "legendWeighIns", { name: babyName })} dot />
         </View>
@@ -172,14 +183,24 @@ export function WeightChart({
   );
 }
 
-function Legend({ swatch, label, dot = false }: { swatch: string; label: string; dot?: boolean }) {
+function Legend({
+  swatch,
+  label,
+  dot = false,
+  opacity = 1,
+}: {
+  swatch: string;
+  label: string;
+  dot?: boolean;
+  opacity?: number;
+}) {
   const colors = useColors();
   return (
     <View style={styles.legendItem}>
       <View
         style={[
           dot ? styles.dot : styles.swatch,
-          { backgroundColor: swatch, borderColor: colors.ink, borderWidth: 1, opacity: dot ? 1 : 0.45 },
+          { backgroundColor: swatch, borderColor: colors.ink, borderWidth: 1, opacity },
         ]}
       />
       <Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text>
@@ -190,32 +211,32 @@ function Legend({ swatch, label, dot = false }: { swatch: string; label: string;
 export function WeeklyGainChart({
   weeks,
   weightUnit,
+  locale,
 }: {
   weeks: { week: number; grams: number; measured: boolean }[];
   weightUnit: "kg" | "lbs";
+  locale: Locale;
 }) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
   const height = 180;
-  const unit = weightUnit === "lbs" ? "lbs" : "kg";
+  const pad = chartPad(false);
+  const unit = weightUnit === "lbs" ? "lbs" : translate(locale, "axisKg");
   const values = weeks.map((week) => (weightUnit === "lbs" ? week.grams / 453.59237 : week.grams / 1000));
   const max = Math.max(0.01, ...values.map((value) => Math.abs(value)));
+  const innerH = height - pad.top - pad.bottom;
   return (
     <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
       {width > 0 ? (
         <Svg width={width} height={height}>
-          <SvgText x={0} y={12} fill={colors.ink} fontSize={11} fontWeight="700">
-            {unit}
-          </SvgText>
-          <SvgText x={28} y={height - 2} fill={colors.ink} fontSize={11} fontWeight="700">
-            Age (weeks)
-          </SvgText>
+          <YAxisTitle label={unit} height={height} fill={colors.ink} pad={pad} />
+          <XAxisTitle label={translate(locale, "chartAge")} height={height} fill={colors.ink} pad={pad} />
           {weeks.map((week, index) => {
-            const slot = (width - 36) / weeks.length;
-            const value = values[index];
-            const barH = (Math.abs(value) / max) * (height - 36);
-            const x = 28 + slot * index + slot * 0.2;
-            const y = height - 18 - barH;
+            const slot = (width - pad.left - pad.right) / weeks.length;
+            const value = values[index] ?? 0;
+            const barH = (Math.abs(value) / max) * innerH;
+            const x = pad.left + slot * index + slot * 0.2;
+            const y = pad.top + innerH - barH;
             return (
               <Rect
                 key={week.week}
@@ -224,7 +245,7 @@ export function WeeklyGainChart({
                 width={slot * 0.6}
                 height={Math.max(1, barH)}
                 fill={colors.feeding}
-                fillOpacity={week.measured ? 0.9 : 0.28}
+                fillOpacity={week.measured ? 0.55 : 0.28}
                 stroke={colors.feeding}
                 strokeWidth={1}
                 strokeDasharray={week.measured ? undefined : "3 2"}
@@ -232,9 +253,9 @@ export function WeeklyGainChart({
             );
           })}
           {weeks.map((week, index) => {
-            const slot = (width - 36) / weeks.length;
+            const slot = (width - pad.left - pad.right) / weeks.length;
             return (
-              <SvgText key={`w-${week.week}`} x={28 + slot * index} y={height - 16} fill={colors.muted} fontSize={10}>
+              <SvgText key={`w-${week.week}`} x={pad.left + slot * index} y={xTickY(height)} fill={colors.muted} fontSize={10}>
                 {week.week}
               </SvgText>
             );

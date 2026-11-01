@@ -1,10 +1,10 @@
 import { useRouter } from "expo-router";
-import { useEffect, useRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { memo, useCallback, useEffect, useRef } from "react";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { activeFeed, breastElapsedMs, sideTotalsMs, startBreastFeed, suggestedNextSide } from "@/domain/feeds";
-import type { Side } from "@/domain/types";
+import type { Feed, Side } from "@/domain/types";
 import { translate } from "@/i18n";
 import { formatMinutes } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
@@ -27,6 +27,13 @@ export default function FeedPickScreen() {
   const history = usePagedFeeds(baby?.id ?? "", dataStamp(app.feeds));
   const busy = useRef(false);
   const checkedRunning = useRef(false);
+  const openRow = useCallback((path: string) => {
+    router.push(path);
+  }, [router]);
+  const renderFeed = useCallback(
+    ({ item }: { item: Feed }) => <FeedHistoryRow feed={item} now={now} locale={app.locale} onOpen={openRow} />,
+    [app.locale, now, openRow],
+  );
 
   useEffect(() => {
     if (checkedRunning.current) return;
@@ -65,7 +72,17 @@ export default function FeedPickScreen() {
   return (
     <Screen>
       <NavBar title={t("homeFeed")} backLabel={t("close")} onBack={() => router.back()} />
-      <ScrollView contentContainerStyle={styles.body}>
+      <FlatList
+        data={history.rows}
+        keyExtractor={(feed) => feed.id}
+        getItemLayout={(_data, index) => ({ length: 56, offset: 56 * index, index })}
+        onEndReached={() => {
+          if (history.hasMore) history.loadMore();
+        }}
+        onEndReachedThreshold={0.4}
+        contentContainerStyle={styles.body}
+        ListHeaderComponent={
+          <View style={styles.header}>
         {nextSide ? (
           <Text style={[styles.next, { color: nextSide === "right" ? colors.change : colors.feed }]}>
             {t("nextSide", { side: t(nextSide) })}
@@ -111,27 +128,10 @@ export default function FeedPickScreen() {
           <Text style={{ color: colors.ink, fontWeight: "800", fontSize: 16 }}>{t("addPast")}</Text>
         </Pressable>
         <Muted>{t("latestActivity")}</Muted>
-        {history.rows.map((feed) => (
-          <Pressable key={feed.id} accessibilityRole="button" onPress={() => router.push(`/feed/${feed.id}`)} style={styles.history}>
-            <BottleIcon color={colors.feeding} size={22} />
-            <Text style={{ color: colors.muted, flex: 1 }}>
-              {feed.endedAt == null
-                ? t("inProgress")
-                : feed.kind === "bottle"
-                  ? `${feed.bottleContents === "breast_milk" ? t("breastMilk") : t("formula")} ${feed.bottleMl ?? 0} ml`
-                  : `${sideTotalsMs(feed, now).right > sideTotalsMs(feed, now).left ? t("right") : t("left")} ${formatMinutes(
-                      breastElapsedMs(feed, now) / 60_000,
-                      app.locale,
-                    )}`}
-            </Text>
-          </Pressable>
-        ))}
-        {history.hasMore ? (
-          <Pressable accessibilityRole="button" onPress={history.showMore}>
-            <Text style={{ color: colors.ink, fontWeight: "800" }}>{t("showMore")}</Text>
-          </Pressable>
-        ) : null}
-      </ScrollView>
+          </View>
+        }
+        renderItem={renderFeed}
+      />
     </Screen>
   );
 }
@@ -165,8 +165,47 @@ function SideButton({
   );
 }
 
+const ROW_HEIGHT = 56;
+
+const FeedHistoryRow = memo(function FeedHistoryRow({
+  feed,
+  now,
+  locale,
+  onOpen,
+}: {
+  feed: Feed;
+  now: number;
+  locale: "en" | "ko";
+  onOpen: (path: string) => void;
+}) {
+  const colors = useColors();
+  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
+  const detail =
+    feed.endedAt == null
+      ? t("inProgress")
+      : feed.kind === "bottle"
+        ? `${feed.bottleContents === "breast_milk" ? t("breastMilk") : t("formula")} ${feed.bottleMl ?? 0} ml`
+        : `${sideTotalsMs(feed, now).right > sideTotalsMs(feed, now).left ? t("right") : t("left")} ${formatMinutes(
+            breastElapsedMs(feed, now) / 60_000,
+            locale,
+          )}`;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => onOpen(`/feed/${feed.id}`)}
+      style={[styles.history, { height: ROW_HEIGHT }]}
+    >
+      <BottleIcon color={colors.feeding} size={22} />
+      <Text style={{ color: colors.muted, flex: 1 }} numberOfLines={1}>
+        {detail}
+      </Text>
+    </Pressable>
+  );
+});
+
 const styles = StyleSheet.create({
-  body: { padding: 20, gap: 14 },
+  body: { padding: 20, paddingBottom: 8 },
+  header: { gap: 14, marginBottom: 8 },
   next: { fontSize: 16, fontWeight: "800" },
   row: { flexDirection: "row", gap: 12 },
   side: {

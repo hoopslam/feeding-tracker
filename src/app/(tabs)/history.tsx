@@ -1,164 +1,106 @@
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { memo, useCallback } from "react";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { localDateKey } from "@/domain/dates";
-import { countDiaper } from "@/domain/diapers";
-import { breastElapsedMs, groupFeedsByDay, sideTotalsMs } from "@/domain/feeds";
+import { breastElapsedMs, sideTotalsMs } from "@/domain/feeds";
 import { translate } from "@/i18n";
-import type { PoopColor } from "@/domain/types";
-import { formatClock, formatDay, formatMinutes } from "@/i18n/format";
+import { formatMinutes } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
-import { DiaperKindMarks, DirtyIcon, WetIcon } from "@/ui/icons";
+import { BottleIcon, DiaperIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
-import { Card, Disclaimer, Muted, Screen, Title } from "@/ui/ui";
+import { Disclaimer, Muted, Screen, Title } from "@/ui/ui";
+import { dataStamp, usePagedActivity, type ActivityItem } from "@/ui/useHomeLog";
 import { useNow } from "@/ui/useNow";
+
+const ROW_HEIGHT = 56;
 
 export default function HistoryScreen() {
   const app = useApp();
   const router = useRouter();
   const colors = useColors();
-  const now = useNow(app.feeds.some((feed) => feed.endedAt == null));
-  const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
-    translate(app.locale, key, vars);
-  const feedDays = groupFeedsByDay(app.feeds, now);
-  const diapersByDay = new Map<string, typeof app.diapers>();
-  for (const diaper of app.diapers) {
-    const key = localDateKey(diaper.at);
-    const list = diapersByDay.get(key);
-    if (list) list.push(diaper);
-    else diapersByDay.set(key, [diaper]);
-  }
-  for (const list of diapersByDay.values()) list.sort((a, b) => b.at.localeCompare(a.at));
-  const dates = [...new Set([...feedDays.map((day) => day.date), ...diapersByDay.keys()])].sort((a, b) =>
-    b.localeCompare(a),
+  const now = useNow(false);
+  const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
+  const babyId = app.baby?.id ?? "";
+  const page = usePagedActivity(babyId, `${dataStamp(app.feeds)}|${dataStamp(app.diapers)}`);
+  const openRow = useCallback((path: string) => {
+    router.push(path);
+  }, [router]);
+  const renderItem = useCallback(
+    ({ item }: { item: ActivityItem }) => (
+      <HistoryRow item={item} now={now} locale={app.locale} onOpen={openRow} />
+    ),
+    [app.locale, now, openRow],
   );
-
   return (
-    <Screen>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
-        <Title>{t("tabHistory")}</Title>
-        {dates.length === 0 ? <Muted>{t("historyEmpty")}</Muted> : null}
-        {dates.map((date) => {
-          const day = feedDays.find((item) => item.date === date);
-          const diapers = diapersByDay.get(date) ?? [];
-          const counts = diapers.reduce(
-            (sum, row) => {
-              const count = countDiaper(row.kind);
-              return { wet: sum.wet + count.wet, poop: sum.poop + count.poop };
-            },
-            { wet: 0, poop: 0 },
-          );
-          return (
-          <View key={date} style={styles.day}>
-            <Text style={[styles.dayTitle, { color: colors.ink }]}>{formatDay(date, app.locale)}</Text>
-            {day ? (
-            <Card>
-              <Text style={{ color: colors.ink, fontWeight: "700" }}>
-                {t("dayFeeds")} {t("countUnit", { count: day.summary.feedCount })} · {t("dayBottle")}{" "}
-                {day.summary.bottleMl} ml
-              </Text>
-              <Text style={{ color: colors.ink }}>
-                {t("dayBreast")} {formatMinutes(day.summary.breastMinutes, app.locale)} · {t("left")}{" "}
-                {formatMinutes(day.summary.leftMinutes, app.locale)} · {t("right")}{" "}
-                {formatMinutes(day.summary.rightMinutes, app.locale)}
-              </Text>
-              <Muted>
-                {day.summary.averageIntervalMinutes == null
-                  ? t("noInterval")
-                  : `${t("dayInterval")} ${Math.round(day.summary.averageIntervalMinutes)} ${
-                      app.locale === "ko" ? "분" : "min"
-                    }`}
-              </Muted>
-            </Card>
-            ) : null}
-            {diapers.length > 0 ? (
-              <Card>
-                <View style={styles.countStrip}>
-                  <WetIcon color={colors.primary} size={18} />
-                  <Text style={{ color: colors.ink, fontWeight: "700" }}>{t("wetCount", { count: counts.wet })}</Text>
-                  <DirtyIcon color={colors.change} size={18} />
-                  <Text style={{ color: colors.ink, fontWeight: "700" }}>{t("poopCount", { count: counts.poop })}</Text>
-                </View>
-              </Card>
-            ) : null}
-            {diapers.map((diaper) => (
-              <Pressable
-                key={diaper.id}
-                accessibilityRole="button"
-                onPress={() => router.push(`/diaper/${diaper.id}`)}
-                style={[styles.row, { borderColor: colors.line }]}
-              >
-                <Text style={{ color: colors.ink, fontWeight: "700" }}>
-                  {formatClock(diaper.at, app.locale)}
-                </Text>
-                <View style={styles.kind}>
-                  <DiaperKindMarks
-                    kind={diaper.kind}
-                    color={diaper.kind === "poop" ? colors.change : colors.primary}
-                    size={18}
-                  />
-                </View>
-                <Text style={{ color: colors.muted, flex: 1 }}>
-                  {t(diaper.kind)}
-                  {diaper.poopColor ? ` · ${t(COLOR_KEY[diaper.poopColor])}` : ""}
-                  {diaper.note ? ` · ${diaper.note}` : ""}
-                </Text>
-              </Pressable>
-            ))}
-            {(day?.feeds ?? []).map((feed) => {
-              const totals = sideTotalsMs(feed, now);
-              const label =
-                feed.kind === "bottle"
-                  ? `${t("bottle")} ${feed.bottleMl ?? 0} ml · ${
-                      feed.bottleContents === "formula" ? t("formula") : t("breastMilk")
-                    }`
-                  : `${t("left")} ${formatMinutes(totals.left / 60_000, app.locale)} · ${t("right")} ${formatMinutes(
-                      totals.right / 60_000,
-                      app.locale,
-                    )} · ${formatMinutes(breastElapsedMs(feed, now) / 60_000, app.locale)}`;
-              return (
-                <Pressable
-                  key={feed.id}
-                  accessibilityRole="button"
-                  onPress={() => router.push(`/feed/${feed.id}`)}
-                  style={[styles.row, { borderColor: colors.line }]}
-                >
-                  <Text style={{ color: colors.ink, fontWeight: "700" }}>
-                    {formatClock(feed.startedAt, app.locale)}
-                  </Text>
-                  <Text style={{ color: colors.muted, flex: 1 }}>{feed.endedAt == null ? t("inProgress") : label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          );
-        })}
-        <Disclaimer text={t("disclaimerShort")} />
-      </ScrollView>
+    <Screen padBottom={false}>
+      <FlatList
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.content}
+        data={page.rows}
+        keyExtractor={activityKey}
+        renderItem={renderItem}
+        getItemLayout={activityLayout}
+        onEndReached={() => {
+          if (page.hasMore) page.loadMore();
+        }}
+        onEndReachedThreshold={0.4}
+        ListHeaderComponent={<Title>{t("tabHistory")}</Title>}
+        ListEmptyComponent={<Muted>{t("historyEmpty")}</Muted>}
+        ListFooterComponent={<Disclaimer text={t("disclaimerShort")} />}
+      />
     </Screen>
   );
 }
 
-const COLOR_KEY = {
-  yellow: "colorYellow",
-  green: "colorGreen",
-  brown: "colorBrown",
-  black: "colorBlack",
-  red: "colorRed",
-  white: "colorWhite",
-} as const satisfies Record<PoopColor, "colorYellow" | "colorGreen" | "colorBrown" | "colorBlack" | "colorRed" | "colorWhite">;
+const HistoryRow = memo(function HistoryRow({
+  item,
+  now,
+  locale,
+  onOpen,
+}: {
+  item: ActivityItem;
+  now: number;
+  locale: "en" | "ko";
+  onOpen: (path: string) => void;
+}) {
+  const colors = useColors();
+  const label = (key: Parameters<typeof translate>[1]) => translate(locale, key);
+  const feed = item.kind === "feed";
+  const detail = feed
+    ? item.feed.endedAt == null
+      ? label("inProgress")
+      : item.feed.kind === "bottle"
+        ? `${item.feed.bottleContents === "breast_milk" ? label("breastMilk") : label("formula")} ${item.feed.bottleMl ?? 0} ml`
+        : `${sideTotalsMs(item.feed, now).right > sideTotalsMs(item.feed, now).left ? label("right") : label("left")} ${formatMinutes(
+            breastElapsedMs(item.feed, now) / 60_000,
+            locale,
+          )}`
+    : item.diaper.kind === "both"
+      ? label("mixed")
+      : label(item.diaper.kind);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => onOpen(feed ? `/feed/${item.feed.id}` : `/diaper/${item.diaper.id}`)}
+      style={[styles.row, { borderColor: colors.line }]}
+    >
+      {feed ? <BottleIcon color={colors.feeding} size={22} /> : <DiaperIcon color={colors.diaper} size={22} />}
+      <Text style={{ color: colors.muted, flex: 1 }} numberOfLines={1}>
+        {detail}
+      </Text>
+    </Pressable>
+  );
+});
+
+function activityKey(item: ActivityItem): string {
+  return item.kind === "feed" ? item.feed.id : item.diaper.id;
+}
+
+function activityLayout(_data: ArrayLike<ActivityItem> | null | undefined, index: number) {
+  return { length: ROW_HEIGHT, offset: ROW_HEIGHT * index, index };
+}
 
 const styles = StyleSheet.create({
-  content: { padding: 20, gap: 16, paddingBottom: 32 },
-  day: { gap: 8 },
-  dayTitle: { fontSize: 20, fontWeight: "800" },
-  countStrip: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
-  kind: { flexDirection: "row", alignItems: "center" },
-  row: {
-    minHeight: 52,
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
+  content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8 },
+  row: { height: ROW_HEIGHT, borderBottomWidth: 1, flexDirection: "row", alignItems: "center", gap: 12 },
 });

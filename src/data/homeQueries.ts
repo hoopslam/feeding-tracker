@@ -12,6 +12,14 @@ export const FEEDS_BETWEEN_SQL =
 export const DIAPER_PAGE_SQL =
   "select * from diapers where baby_id = ? and deleted_at is null order by at desc, id desc limit ? offset ?";
 
+export const ACTIVITY_PAGE_SQL = `select kind, id, at from (
+  select 'feed' as kind, id, started_at as at from feeds where baby_id = ? and deleted_at is null
+  union all
+  select 'diaper' as kind, id, at from diapers where baby_id = ? and deleted_at is null
+) as activity
+order by at desc, id desc
+limit ? offset ?`;
+
 export const DIAPER_DAY_COUNT_SQL = `select
   coalesce(sum(case when kind = 'pee' or kind = 'both' then 1 else 0 end), 0) as wet,
   coalesce(sum(case when kind = 'poop' or kind = 'both' then 1 else 0 end), 0) as poop

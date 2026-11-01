@@ -19,18 +19,27 @@ export function GearIcon({ color, size = 24 }: { color: string; size?: number })
   );
 }
 
-export function BottleIcon({ color, size = 28 }: { color: string; size?: number }) {
+/** Tabler Icons `baby-bottle`, MIT. https://github.com/tabler/tabler-icons */
+export function BottleIcon({ color, size = 24 }: { color: string; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M5 10h14" stroke={color} strokeWidth={2} strokeLinecap="round" />
+      <Path d="M8 6h8" stroke={color} strokeWidth={2} strokeLinecap="round" />
       <Path
-        d="M10.2 1.8h3.6c.7 0 1.2.5 1.2 1.2S14.5 4.2 13.8 4.2h-.4v1.1h2c.9 0 1.6.7 1.6 1.6v.5H7v-.5c0-.9.7-1.6 1.6-1.6h2V4.2h-.4c-.7 0-1.2-.5-1.2-1.2s.5-1.2 1.2-1.2Z"
-        fill={color}
+        d="M9 6v-2a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v2"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
       <Path
-        d="M4.6 8.4h14.8c1.3 0 2.2 1.3 2.2 2.8v6.2c0 2.6-2.6 4.8-5.8 4.8H8.2c-3.2 0-5.8-2.2-5.8-4.8v-6.2c0-1.5.9-2.8 2.2-2.8Z"
-        fill={color}
+        d="M7 10v10a2 2 0 0 0 2 2h6a2 2 0 0 0 2 -2v-10"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      <Path d="M7.4 14.6h9.2" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+      <Path d="M7 15h10" stroke={color} strokeWidth={2} strokeLinecap="round" />
     </Svg>
   );
 }
@@ -118,15 +127,19 @@ export function DiaperKindMarks({
   return <DirtyIcon color={color} size={size} />;
 }
 
-export function DiaperIcon({ color, size = 28 }: { color: string; size?: number }) {
+/** Custom diaper in the Tabler outline style: 24 grid, 2px round stroke. */
+export function DiaperIcon({ color, size = 24 }: { color: string; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
-        d="M6.2 5.2h11.6c.9 0 1.6.7 1.6 1.6v1.1c1.5.2 2.6 1.4 2.6 3v.4c0 4.4-3 7.7-7.8 7.7h-4.4C5 19 2 15.7 2 11.3v-.4c0-1.6 1.1-2.8 2.6-3V6.8c0-.9.7-1.6 1.6-1.6Z"
-        fill={color}
+        d="M7 5h10a1 1 0 0 1 1 1v2c1.5.3 2.5 1.5 2.5 3v.5c0 4-2.8 7-6.5 7h-5c-3.7 0-6.5-3-6.5-7V11c0-1.5 1-2.7 2.5-3V6a1 1 0 0 1 1-1Z"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      <Path d="M3.1 8.6h2.4v3.1H3.1zM18.5 8.6H21v3.1h-2.5z" fill={color} />
-      <Path d="M7 6.4h10M8.2 14.6h7.6" stroke={color} strokeWidth={1.4} strokeLinecap="round" />
+      <Path d="M4 9h2.2v3H4zM17.8 9H20v3h-2.2z" stroke={color} strokeWidth={2} strokeLinejoin="round" />
+      <Path d="M8 6.5h8M9 15h6" stroke={color} strokeWidth={2} strokeLinecap="round" />
     </Svg>
   );
 }

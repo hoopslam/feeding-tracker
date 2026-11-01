@@ -1,7 +1,7 @@
-"""Draw the Baby Log launcher art: a pastel bottle, no heart.
+"""Draw the launcher from the Tabler baby-bottle outline.
 
-Writes the Expo icon, adaptive foreground, monochrome, splash, and favicon.
-The charcoal background matches palette.night.bg in src/ui/theme.ts.
+The in-app icon is the same path in src/ui/icons.tsx (MIT, Tabler Icons).
+Background is Soft Light primaryButton #D98C7E.
 """
 
 from pathlib import Path
@@ -9,31 +9,26 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1] / "assets" / "images"
-BG = (232, 152, 138, 255)  # primaryButton #E8988A
-INK = (36, 28, 24, 255)  # #241C18
-SKY = (220, 239, 255, 255)  # #DCEFFF
-MINT = (224, 247, 242, 255)  # #E0F7F2
-CREAM = (255, 251, 215, 255)  # #FFFBD7
-MILK = (255, 255, 255, 255)
-WHITE = (255, 255, 255, 255)
+BG = (217, 140, 126, 255)  # #D98C7E
+INK = (255, 255, 255, 255)
+SCALE = 28
+ORIGIN = (1024 - 24 * SCALE) / 2
+STROKE = int(2 * SCALE)
 
 
-def bottle(draw: ImageDraw.ImageDraw, fill: bool) -> None:
-    outline = INK if fill else WHITE
-    nipple = SKY if fill else WHITE
-    collar = MINT if fill else WHITE
-    body = CREAM if fill else WHITE
-    milk = MILK if fill else WHITE
-    width = 26
+def pt(x: float, y: float) -> tuple[float, float]:
+    return (ORIGIN + x * SCALE, ORIGIN + y * SCALE)
 
-    # Short, chubby bottle: nipple, cap, wide rounded body, white milk.
-    draw.rounded_rectangle((250, 430, 774, 900), radius=180, fill=body, outline=outline, width=width)
-    if fill:
-        draw.rounded_rectangle((300, 640, 724, 860), radius=140, fill=milk)
-        draw.line((320, 640, 704, 640), fill=outline, width=12)
-    draw.rounded_rectangle((400, 340, 624, 470), radius=36, fill=body, outline=outline, width=width)
-    draw.rounded_rectangle((330, 250, 694, 380), radius=48, fill=collar, outline=outline, width=width)
-    draw.rounded_rectangle((456, 150, 568, 280), radius=56, fill=nipple, outline=outline, width=width)
+
+def bottle(draw: ImageDraw.ImageDraw, color: tuple[int, int, int, int]) -> None:
+    # Body, shoulder, collar, nipple, and milk line on the 24 grid.
+    body = (*pt(7, 10), *pt(17, 22))
+    draw.rounded_rectangle(body, radius=2 * SCALE, outline=color, width=STROKE)
+    draw.line([pt(5, 10), pt(19, 10)], fill=color, width=STROKE)
+    draw.line([pt(8, 6), pt(16, 6)], fill=color, width=STROKE)
+    nipple = (*pt(9, 3), *pt(15, 6))
+    draw.rounded_rectangle(nipple, radius=SCALE, outline=color, width=STROKE)
+    draw.line([pt(7, 15), pt(17, 15)], fill=color, width=STROKE)
 
 
 def save(image: Image.Image, name: str) -> None:
@@ -42,7 +37,7 @@ def save(image: Image.Image, name: str) -> None:
 
 def main() -> None:
     color = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-    bottle(ImageDraw.Draw(color), fill=True)
+    bottle(ImageDraw.Draw(color), INK)
     save(color, "android-icon-foreground.png")
     save(color, "splash-icon.png")
 
@@ -54,7 +49,7 @@ def main() -> None:
     save(Image.new("RGBA", (1024, 1024), BG), "android-icon-background.png")
 
     mono = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-    bottle(ImageDraw.Draw(mono), fill=False)
+    bottle(ImageDraw.Draw(mono), INK)
     save(mono, "android-icon-monochrome.png")
 
 

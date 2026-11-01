@@ -124,6 +124,7 @@ export default function SettingsScreen() {
               { value: "system", label: t("themeSystem") },
               { value: "light", label: t("themeLight") },
               { value: "dark", label: t("themeDark") },
+              { value: "amber", label: t("themeAmber") },
             ]}
           />
         </View>

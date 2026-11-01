@@ -5,12 +5,12 @@ import { DIAPER_PAGE_SQL, FEED_PAGE_SQL, assertPage } from "@/data/homeQueries";
 import { pageDescending, pageRequest, visibleLimit } from "@/domain/paging";
 
 describe("home list pages", () => {
-  it("starts at 10 rows and then pages 20 older rows at a time", () => {
-    expect(pageRequest(0)).toEqual({ limit: 10, offset: 0 });
-    expect(pageRequest(1)).toEqual({ limit: 20, offset: 10 });
-    expect(pageRequest(2)).toEqual({ limit: 20, offset: 30 });
-    expect(visibleLimit(0)).toBe(10);
-    expect(visibleLimit(2)).toBe(50);
+  it("loads 30 rows and then the next 30", () => {
+    expect(pageRequest(0)).toEqual({ limit: 30, offset: 0 });
+    expect(pageRequest(1)).toEqual({ limit: 30, offset: 30 });
+    expect(pageRequest(2)).toEqual({ limit: 30, offset: 60 });
+    expect(visibleLimit(0)).toBe(30);
+    expect(visibleLimit(2)).toBe(90);
   });
 
   it("covers the visible window with no gaps or overlap", () => {

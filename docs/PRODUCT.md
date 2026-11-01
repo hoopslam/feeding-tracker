@@ -1,51 +1,48 @@
 # Baby Log
 
-Personal log for two parents. Goal: log feeds, wet and dirty diapers, and weight, and compare them with published ranges, in calm wording. One baby per household in the UI. English default, Korean in `src/i18n/index.ts` (key-aligned). Not a store product.
+Personal log for two parents. Log feeds, wet and dirty diapers, and weight, and compare them with published ranges. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
 
-Shipped **1.3.4** (Android `versionCode` 13). [feeding-tracker-1.3.4.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.4-prototype/feeding-tracker-1.3.4.apk). Rules: [AGENTS.md](../AGENTS.md).
+**1.3.5** (`versionCode` 14) on branch `cursor/home-feed-change-cb6e`. PR #4 is unmerged (base `cursor/feeding-tracker-prototype-4b21`). APK: [feeding-tracker-1.3.5.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.5-prototype/feeding-tracker-1.3.5.apk). Rules: [AGENTS.md](../AGENTS.md).
 
-Settings theme is System, Light, or Dark. Light page `#FBF9F5`, dark page `#333945`. Feed uses the feeding blue, Change uses the diaper green, buttons use `primaryButton`. Home has one latest-activity list. Growth shows Weight by Week and Gain per week. The sync cursor is still per household.
+## Themes
+
+`src/ui/theme.ts`. Settings offers System, Soft Light, Slate Dark, and Amber Nightlight. System follows the phone: light is Soft Light, dark is Slate Dark.
+
+| Token | Soft Light | Slate Dark | Amber Nightlight |
+| --- | --- | --- | --- |
+| bg | #F2EFE9 | #333945 | #1F1A17 |
+| surface | #FAFAFC | #3E4554 | #2D2520 |
+| surfaceElevated | #E8E4DC | #4A5263 | #3B312B |
+| text | #3A3F50 | #F2E8D5 | #F2E3D5 |
+| secondary | #7E8394 | #B0B7C6 | #A8988B |
+| inverse | #F2EFE9 | #333945 | #1F1A17 |
+| border | #DDD8CF | #454D5D | #3D332C |
+| subtle | #EBE7E0 | #3B4250 | #2B231D |
+| primaryButton | #D98C7E | #E4AEB1 | #E69A5E |
+| feeding | #7D9BC4 | #B6CCE1 | #DBB370 |
+| diaper | #7A9E78 | #BFD8B8 | #9AA072 |
+
+Screens keep the old names (`bg`, `card`, `ink`, `feed`, `change`, `primary`). Those aliases point at the tokens above.
+
+## Icons
+
+The bottle is Tabler Icons `baby-bottle` (MIT, https://github.com/tabler/tabler-icons), copied into `src/ui/icons.tsx`. The diaper is an original 24-grid, 2px round-stroke briefs icon in that style. Launcher, adaptive icon, and splash are the same bottle outline on `#D98C7E`, from `scripts/render-bottle-icon.py`.
+
+## History paging
+
+Home Latest activity, Feed history, Change history, and the History tab each load 30 rows from SQLite (`LIMIT`/`OFFSET` in `src/data/homeQueries.ts`) and the next 30 from `FlatList` `onEndReached`. Rows are memoized, keyed, and 56px tall (`getItemLayout`).
 
 ## Stack
 
-Expo SDK 58, React Native, expo-router, TypeScript. `@/*` → `src/*`. Phone SQLite `feeding-tracker.db` is what screens read (`src/data/sqliteRepository.ts`). Tokens in `src/ui/theme.ts`. Icons are react-native-svg, including the tab bar. Launcher, adaptive icon, and splash are a chubby bottle of white milk on `#E8988A`. Package `com.hoopslam.feedingtracker`, scheme `feedinglog`.
-
-## Shipped
-
-Feeds (timer, sides, bottle, edit), diapers (stored `pee` / `poop` / `both`, labeled Wet / Dirty / Wet + Dirty), WHO weight-for-age, volume and gain charts, Care (KDCA vaccines, to-dos, local reminders off by default), Google sign-in and email magic link, automatic sync, Home / History / Growth / Care. Home is a header, pinned breastfeed timer, Feed and Change tiles, paged logs, and a weight card. Longer chart notes sit behind an info control. The disclaimer is one line.
+Expo SDK 58, React Native, expo-router, TypeScript. `@/*` → `src/*`. Phone SQLite `feeding-tracker.db` is what screens read. Package `com.hoopslam.feedingtracker`, scheme `feedinglog`.
 
 ## Decisions
 
-- Seoul project only: `https://mzcywfgoueflqorpaoil.supabase.co`. No service-role key in the repo.
-- Google is the fast sign-in. Email is a magic link to `feedinglog://auth-callback`. The Cloud project is in Testing.
-- Formula is the usual bottle. Breastfeeding is minutes, never ml.
-- Ranges stay descriptive. No “too much” or “not enough”.
-- Offline edits are not overwritten by a pull. One bad outbox row does not block the rest. Retries end in a one-minute watch.
-- The first signed-in phone uploads its log. A household that already has a baby is adopted instead.
-- Joining another household does not reassign or upload the phone’s existing rows. The phone stays on a household the account already belongs to until Settings switches it.
-- Invite codes last 7 days. `create_invite` uses the account’s earliest household.
-- No emulator. Same debug keystore for every APK so the on-phone database survives an update.
-- WHO tables in `src/data/who/` are CC BY-NC-SA 3.0 IGO. The rest of the repo is MIT, Copyright 2026 David Cho.
-
-## Sync, households, invites
-
-`src/sync/engine.ts` pulls, then pushes. SQLite is the screen source of truth. Signed-out use never calls the network.
-
-`accept_invite` adds the signed-in user as a caregiver and leaves other memberships in place. Settings shows a 6-character code and Join, including when signed out (that state asks them to sign in first). After a join, the phone shows that household and drops outbox rows that belong to another household, so the real log is not uploaded and not deleted. Other households this account belongs to appear as “Use {name}”. That only changes the local active household and pulls it. No server migration is required.
-
-Public config is in `src/sync/config.ts`: the URL above, publishable key `sb_publishable_vm8sVDnfNksj2j9vKeMwNg_ju_2ivST`, Google web client `289670250555-da7sl9j9v5q0glrfctbn9ronl7nf742j.apps.googleusercontent.com`.
-
-## Migrations
-
-All three are applied on Seoul. Agents add files under `supabase/migrations/` and do not run them.
-
-| File | Adds |
-| --- | --- |
-| `20261025180000_household_sync.sql` | Households, members, invites, babies, feeds, weights, RLS, RPCs. Applied with 1.1.x. |
-| `20261025190000_harden_function_grants.sql` | Execute granted to `authenticated` only. Applied with 1.1.x. |
-| `20261025200000_care_and_realtime.sql` | Diapers, vaccines, to-dos, realtime. Applied 2026-10-25. |
-
-RPCs, authenticated only: `is_member`, `create_household`, `create_invite`, `accept_invite`.
+- Seoul only: `https://mzcywfgoueflqorpaoil.supabase.co`. No service-role key. Do not apply SQL on the live project.
+- Ranges stay descriptive. No “too much” or “not enough”. One-line not-medical-advice disclaimer. Daily bottle ml draws a typical range of 150–200 ml/kg/day from the latest known weight, capped at 1000 ml/day (NHS/AAP), in the chart info control.
+- Joining a household does not reassign or upload the phone’s existing rows. The sync cursor is per household (`syncCursor:${householdId}`).
+- No emulator. Same debug keystore (`signing/debug.keystore`, SHA-1 `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`).
+- WHO tables are CC BY-NC-SA 3.0 IGO. The rest of the repo is MIT, Copyright 2026 David Cho. The Tabler bottle path is MIT.
 
 ## Test household
 
@@ -55,11 +52,12 @@ RPCs, authenticated only: `is_member`, `create_household`, `create_invite`, `acc
 ```bash
 CI=1 npx expo prebuild --platform android --no-install --clean
 git checkout -- package.json
+# set package.json version back to the app version
 cd android && ./gradlew assembleRelease --no-daemon
 ```
 
-Restore `package.json` scripts if prebuild rewrites them. Do not commit `android/` or `ios/`. APK: `android/app/build/outputs/apk/release/app-release.apk`. Publish a GitHub prerelease `vX.Y.Z-prototype` named `feeding-tracker-X.Y.Z.apk`. Bump `expo.version` and `android.versionCode` together. arm64-v8a, embedded bundle, debug SHA-1 `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`.
+Do not commit `android/` or `ios/`. Asset `feeding-tracker-X.Y.Z.apk`, prerelease `vX.Y.Z-prototype`, arm64-v8a, embedded bundle.
 
-## Open
+## Next
 
-Milestones, remote push, custom SMTP so email can show a code, Google consent verification, iOS, store listing, widgets, length and head circumference.
+Custom SMTP, Google consent verification, iOS, store listing. Do not start those unless asked.
