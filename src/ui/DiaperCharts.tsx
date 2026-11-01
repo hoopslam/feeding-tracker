@@ -6,7 +6,7 @@ import type { DiaperDay } from "@/domain/diapers";
 import { WET_REFERENCE_MIN } from "@/domain/diapers";
 import { translate, type Locale } from "@/i18n";
 import { useColors } from "@/ui/theme";
-import { AxisCaption, InfoLine } from "@/ui/ui";
+import { InfoLine } from "@/ui/ui";
 
 export function WetDiaperChart({
   days,
@@ -79,8 +79,7 @@ function CountChart({
   const slot = Math.max(width, days.length * (compact ? 0 : 28));
   return (
     <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.block}>
-      <InfoLine summary={translate(locale, lineKey)} detail={translate(locale, noteKey)} />
-      <AxisCaption y={translate(locale, "axisCount")} x={translate(locale, "axisWeeks")} />
+      <InfoLine summary={translate(locale, lineKey)} detail={`${translate(locale, noteKey)} ${translate(locale, "whoAttribution")}`} />
       {width > 0 ? (
         <ChartScroll width={width} contentWidth={slot}>
           <Bars
@@ -91,6 +90,7 @@ function CountChart({
             pick={pick}
             fill={colors[colorKey]}
             band={band}
+            locale={locale}
           />
         </ChartScroll>
       ) : (
@@ -125,6 +125,7 @@ function Bars({
   pick,
   fill,
   band,
+  locale,
 }: {
   days: DiaperDay[];
   width: number;
@@ -133,6 +134,7 @@ function Bars({
   pick: (day: DiaperDay) => number;
   fill: string;
   band: boolean;
+  locale: Locale;
 }) {
   const colors = useColors();
   const pad = { left: 28, right: 8, top: 8, bottom: compact ? 4 : 18 };
@@ -146,6 +148,12 @@ function Bars({
 
   return (
     <Svg width={width} height={height}>
+      <SvgText x={0} y={11} fill={colors.ink} fontSize={11} fontWeight="700">
+        {translate(locale, "axisCount")}
+      </SvgText>
+      <SvgText x={pad.left} y={height - 1} fill={colors.ink} fontSize={11} fontWeight="700">
+        {translate(locale, "axisWeeks")}
+      </SvgText>
       <Line x1={pad.left} x2={width - pad.right} y1={yOf(0)} y2={yOf(0)} stroke={colors.line} />
       {band
         ? days.map((day, index) =>
@@ -195,6 +203,8 @@ function Bars({
             width={barW}
             height={Math.max(0, yOf(0) - y)}
             fill={fill}
+            stroke={colors.ink}
+            strokeWidth={1}
             rx={3}
           />
         );

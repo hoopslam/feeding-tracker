@@ -122,7 +122,7 @@ export default function SettingsScreen() {
             onChange={(value) => void app.setWeightUnit(value as WeightUnit)}
             options={[
               { value: "kg", label: t("kilograms") },
-              { value: "g", label: t("grams") },
+              { value: "lbs", label: t("grams") },
             ]}
           />
         </View>
@@ -134,12 +134,6 @@ export default function SettingsScreen() {
             onPress={() => router.push("/baby")}
           />
         ) : null}
-        <BigButton
-          label={t("sourcesTitle")}
-          background={colors.card}
-          color={colors.ink}
-          onPress={() => router.push("/sources")}
-        />
         <InfoLine summary={t("aboutDeferred")} detail={t("deferredBody")} />
         <Disclaimer text={t("disclaimerFull")} />
       </ScrollView>

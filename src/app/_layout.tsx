@@ -24,7 +24,7 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { ready, error, baby, rememberInvite, completeAuthLink } = useApp();
+  const { ready, error, baby, account, rememberInvite, completeAuthLink } = useApp();
   const colors = useColors();
   const pathname = usePathname();
   const router = useRouter();
@@ -62,9 +62,9 @@ function RootNavigator() {
   useEffect(() => {
     if (!ready || error) return;
     const openWithoutBaby = pathname === "/onboarding" || pathname === "/join" || pathname === "/settings" || pathname === "/sources";
-    if (!baby && !openWithoutBaby) router.replace("/onboarding");
+    if (!baby && !openWithoutBaby && account.phase !== "syncing") router.replace("/onboarding");
     if (baby && pathname === "/onboarding") router.replace("/");
-  }, [ready, error, baby, pathname, router]);
+  }, [ready, error, baby, account.phase, pathname, router]);
 
   if (!ready) return null;
   if (error) {
@@ -78,7 +78,7 @@ function RootNavigator() {
 
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="onboarding" />

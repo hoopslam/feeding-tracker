@@ -19,6 +19,7 @@ export function WeightChart({
   weights,
   height = 250,
   compact = false,
+  weightUnit = "kg",
 }: {
   locale: Locale;
   sex: Sex;
@@ -27,12 +28,13 @@ export function WeightChart({
   weights: { measuredOn: string; weightG: number }[];
   height?: number;
   compact?: boolean;
+  weightUnit?: "kg" | "lbs";
 }) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
   const pad = compact
     ? { left: 30, right: 6, top: 6, bottom: 16 }
-    : { left: 40, right: 10, top: 12, bottom: 26 };
+    : { left: 44, right: 10, top: 16, bottom: 32 };
 
   const model = useMemo(() => {
     const ages = weights
@@ -100,9 +102,6 @@ export function WeightChart({
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       accessibilityLabel={translate(locale, "chartTitle")}
     >
-      <Text style={[styles.axis, { color: colors.ink }]}>
-        {translate(locale, "chartWeight")} · {translate(locale, "chartAge")}
-      </Text>
       {width > 0 ? (
         <Svg width={width} height={height}>
           {yTicks.map((tick) => (
@@ -121,8 +120,8 @@ export function WeightChart({
               {tick.toFixed(1)}
             </SvgText>
           ))}
-          <Path d={area("p3", "p97")} fill={colors.bandWide} />
-          <Path d={area("p15", "p85")} fill={colors.bandMid} />
+          <Path d={area("p3", "p97")} fill={colors.bandWide} stroke={colors.bandWideStroke} strokeWidth={1.5} />
+          <Path d={area("p15", "p85")} fill={colors.bandMid} stroke={colors.bandMidStroke} strokeWidth={1.5} />
           <Polyline points={line("p50")} fill="none" stroke={colors.ink} strokeWidth={4} />
           <Polyline points={line("p50")} fill="none" stroke={colors.onAccent} strokeWidth={1.75} />
           <Circle
@@ -145,10 +144,16 @@ export function WeightChart({
             />
           ))}
           {xTicks.map((day) => (
-            <SvgText key={`x-${day}`} x={xOf(day) - 8} y={height - 4} fill={colors.muted} fontSize={labelSize}>
+            <SvgText key={`x-${day}`} x={xOf(day) - 6} y={height - 16} fill={colors.muted} fontSize={labelSize}>
               {Math.round(day / 7)}
             </SvgText>
           ))}
+          <SvgText x={4} y={12} fill={colors.ink} fontSize={11} fontWeight="700">
+            {weightUnit === "lbs" ? "lbs" : "kg"}
+          </SvgText>
+          <SvgText x={pad.left} y={height - 2} fill={colors.ink} fontSize={11} fontWeight="700">
+            {translate(locale, "chartAge")}
+          </SvgText>
         </Svg>
       ) : (
         <View style={{ height }} />

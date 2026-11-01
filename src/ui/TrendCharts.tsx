@@ -6,7 +6,7 @@ import type { DailyVolume, MonthGain, VolumeWindow } from "@/domain/trends";
 import { translate, type Locale } from "@/i18n";
 import { monthWindowLabel } from "@/i18n/format";
 import { useColors } from "@/ui/theme";
-import { AxisCaption, InfoLine, Muted } from "@/ui/ui";
+import { InfoLine, Muted } from "@/ui/ui";
 
 const WINDOWS: VolumeWindow[] = ["14", "30", "all"];
 
@@ -62,9 +62,8 @@ export function VolumeChart({
       ) : null}
       <InfoLine
         summary={t("volumeLineShort")}
-        detail={`${t("volumeNote")} ${hasBand ? t("volumeBand") : ""} ${hasLine ? t("volumeLine") : ""}`}
+        detail={`${t("volumeNote")} ${hasBand ? t("volumeBand") : ""} ${hasLine ? t("volumeLine") : ""} ${t("whoAttribution")}`}
       />
-      <AxisCaption y={t("axisMl")} x={t("axisWeeks")} />
       <View style={styles.legend}>
         <Swatch color={colors.feed} label={t("breastMilk")} />
         <Swatch color={colors.bottle} label={t("formula")} />
@@ -102,8 +101,7 @@ export function GainChart({
 
   return (
     <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.block}>
-      <InfoLine summary={t("gainChartLine")} detail={t("gainChartNote")} />
-      <AxisCaption y={t("axisGain")} x={t("axisWeeks")} />
+      <InfoLine summary={t("gainChartLine")} detail={`${t("gainChartNote")} ${t("whoAttribution")}`} />
       {width > 0 ? (
         <ChartScroll width={width} contentWidth={slot}>
           <GainBars months={months} width={slot} height={height} locale={locale} compact={compact} />
@@ -174,6 +172,12 @@ function BottleBars({
 
   return (
     <Svg width={width} height={height}>
+      <SvgText x={0} y={11} fill={colors.ink} fontSize={11} fontWeight="700">
+        ml
+      </SvgText>
+      <SvgText x={pad.left} y={height - 1} fill={colors.ink} fontSize={11} fontWeight="700">
+        Age (weeks)
+      </SvgText>
       <Line x1={pad.left} x2={width - pad.right} y1={yOf(0)} y2={yOf(0)} stroke={colors.line} />
       <SvgText x={0} y={yOf(max) + 8} fill={colors.muted} fontSize={10}>
         {Math.round(max)}
@@ -193,7 +197,7 @@ function BottleBars({
         ) : null;
       })}
       {days.length > 1 ? (
-        <Polyline points={line} fill="none" stroke={colors.primary} strokeWidth={1.5} strokeDasharray="4 3" />
+        <Polyline points={line} fill="none" stroke={colors.primaryStrong} strokeWidth={1.5} strokeDasharray="4 3" />
       ) : null}
       {days.map((day, index) => {
         const x = pad.left + slot * index + slot * 0.2;
@@ -209,7 +213,18 @@ function BottleBars({
           const y = yOf(stacked + part.value);
           const h = yOf(stacked) - y;
           stacked += part.value;
-          return <Rect key={`${day.date}-${part.color}`} x={x} y={y} width={barW} height={Math.max(0, h)} fill={part.color} />;
+          return (
+            <Rect
+              key={`${day.date}-${part.color}`}
+              x={x}
+              y={y}
+              width={barW}
+              height={Math.max(0, h)}
+              fill={part.color}
+              stroke={colors.ink}
+              strokeWidth={1}
+            />
+          );
         });
       })}
       {days.map((day, index) =>
@@ -264,6 +279,8 @@ function MinuteBars({
             width={barW}
             height={Math.max(0, yOf(0) - y)}
             fill={colors.feed}
+            stroke={colors.feedStrong}
+            strokeWidth={1}
           />
         );
       })}
@@ -318,6 +335,12 @@ function GainBars({
 
   return (
     <Svg width={width} height={height}>
+      <SvgText x={0} y={12} fill={colors.ink} fontSize={11} fontWeight="700">
+        {translate(locale, "axisGain")}
+      </SvgText>
+      <SvgText x={pad.left} y={height - 1} fill={colors.ink} fontSize={11} fontWeight="700">
+        {translate(locale, "axisWeeks")}
+      </SvgText>
       <Line x1={pad.left} x2={width - pad.right} y1={yOf(0)} y2={yOf(0)} stroke={colors.line} />
       {months.map((month, index) => {
         const x = pad.left + slot * index;
@@ -335,7 +358,7 @@ function GainBars({
         );
       })}
       {months.length > 1 ? (
-        <Polyline points={median} fill="none" stroke={colors.primary} strokeWidth={1.5} strokeDasharray="4 3" />
+        <Polyline points={median} fill="none" stroke={colors.primaryStrong} strokeWidth={1.5} strokeDasharray="4 3" />
       ) : null}
       {months.map((month, index) => {
         if (month.gramsPerDay == null) return null;
@@ -352,6 +375,8 @@ function GainBars({
             width={barW}
             height={Math.max(1, Math.abs(yValue - yZero))}
             fill={month.gramsPerDay < 0 ? colors.danger : colors.growth}
+            stroke={month.gramsPerDay < 0 ? colors.danger : colors.growthStrong}
+            strokeWidth={1}
           />
         );
       })}

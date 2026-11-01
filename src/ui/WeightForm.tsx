@@ -88,10 +88,10 @@ export function WeightForm({
           value={text}
           onChangeText={setText}
           keyboard="decimal-pad"
-          placeholder={weightUnit === "kg" ? "5.40" : "5400"}
+          placeholder={weightUnit === "lbs" ? "11.9" : "5.40"}
         />
         {grams != null ? (
-          <Text style={{ color: colors.muted }}>{formatWeight(grams, weightUnit === "kg" ? "g" : "kg")}</Text>
+          <Text style={{ color: colors.muted }}>{formatWeight(grams, weightUnit === "lbs" ? "kg" : "lbs")}</Text>
         ) : null}
       </View>
       <View style={styles.block}>

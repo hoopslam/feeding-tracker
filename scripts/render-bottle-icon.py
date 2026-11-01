@@ -9,7 +9,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1] / "assets" / "images"
-BG = (220, 239, 255, 255)  # sky #DCEFFF
+BG = (248, 200, 196, 255)  # pink #F8C8C4
 INK = (36, 28, 24, 255)  # #241C18
 SKY = (220, 239, 255, 255)  # #DCEFFF
 MINT = (224, 247, 242, 255)  # #E0F7F2

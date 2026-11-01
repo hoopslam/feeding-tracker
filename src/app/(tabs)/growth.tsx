@@ -115,6 +115,7 @@ export default function GrowthScreen() {
             birthDate={baby.birthDate}
             birthWeightG={baby.birthWeightG}
             weights={app.weights}
+            weightUnit={app.weightUnit}
           />
           <InfoLine summary={t("chartAge")} detail={t("whoAttribution")} />
         </Card>
@@ -132,17 +133,11 @@ export default function GrowthScreen() {
         <Card>
           <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("wetChartTitle")}</Text>
           <WetDiaperChart days={diaperDays} locale={app.locale} />
-          <Pressable accessibilityRole="button" onPress={() => router.push("/sources")}>
-            <Text style={{ color: colors.primary, fontWeight: "700" }}>{t("contextSources")}</Text>
-          </Pressable>
         </Card>
 
         <Card>
           <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("poopChartTitle")}</Text>
           <PoopChart days={diaperDays} locale={app.locale} />
-          <Pressable accessibilityRole="button" onPress={() => router.push("/sources")}>
-            <Text style={{ color: colors.primary, fontWeight: "700" }}>{t("contextSources")}</Text>
-          </Pressable>
         </Card>
 
         <Card>
@@ -223,9 +218,6 @@ export default function GrowthScreen() {
             <Text style={{ color: colors.muted }}>{formatWeight(weight.weightG, app.weightUnit)}</Text>
           </Pressable>
         ))}
-        <Pressable accessibilityRole="button" onPress={() => router.push("/sources")}>
-          <Text style={{ color: colors.primary, fontWeight: "700" }}>{t("sourcesTitle")}</Text>
-        </Pressable>
         <Disclaimer text={t("disclaimerFull")} />
       </ScrollView>
     </Screen>
