@@ -1,16 +1,14 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 
-import { calendarDaysBetween, todayDateKey } from "@/domain/dates";
+import { todayDateKey } from "@/domain/dates";
 import { dailyDiapers } from "@/domain/diapers";
-import { latestWeighIn, percentChangeFromBirth, weeklyGain } from "@/domain/growth";
-import { describePercentile, zScore } from "@/domain/lms";
+import { latestWeighIn, weeklyGain } from "@/domain/growth";
 import { formatWeight } from "@/domain/measure";
 import { dailyFeedVolume, type VolumeWindow } from "@/domain/trends";
-import { weightForAgeLms } from "@/domain/who";
 import { translate } from "@/i18n";
-import { formatDay, formatSignedPercent, percentileCopy } from "@/i18n/format";
+import { formatDay } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { PoopChart, WetDiaperChart } from "@/ui/DiaperCharts";
 import { VolumeChart } from "@/ui/TrendCharts";
@@ -40,35 +38,43 @@ export default function GrowthScreen() {
     }, 50);
     return () => clearTimeout(timer);
   }, [focus]);
-  if (!baby) return null;
   const today = todayDateKey(new Date(now));
-  const volumeDays = dailyFeedVolume({
-    feeds: app.feeds,
-    birthDate: baby.birthDate,
-    birthWeightG: baby.birthWeightG,
-    weights: app.weights,
-    today,
-    window: volumeWindow,
-    nowMs: now,
-  });
-  const diaperDays = dailyDiapers({
-    diapers: app.diapers,
-    birthDate: baby.birthDate,
-    today,
-    days: 30,
-  });
+  const volumeDays = useMemo(
+    () =>
+      baby
+        ? dailyFeedVolume({
+            feeds: app.feeds,
+            birthDate: baby.birthDate,
+            birthWeightG: baby.birthWeightG,
+            weights: app.weights,
+            today,
+            window: volumeWindow,
+            nowMs: now,
+          })
+        : [],
+    [app.feeds, app.weights, baby, now, today, volumeWindow],
+  );
+  const diaperDays = useMemo(
+    () =>
+      baby
+        ? dailyDiapers({
+            diapers: app.diapers,
+            birthDate: baby.birthDate,
+            today,
+            days: 30,
+          })
+        : [],
+    [app.diapers, baby, today],
+  );
+  const weeks = useMemo(
+    () => (baby ? weeklyGain(baby.birthDate, baby.birthWeightG, app.weights) : []),
+    [app.weights, baby],
+  );
   const latest = latestWeighIn(app.weights);
-  const ageDays = latest ? calendarDaysBetween(baby.birthDate, latest.measuredOn) : null;
-  const percent = latest ? percentChangeFromBirth(baby.birthWeightG, latest.weightG) : null;
-  const weeks = weeklyGain(baby.birthDate, baby.birthWeightG, app.weights);
-  const lms = ageDays != null && ageDays >= 0 ? weightForAgeLms(baby.sex, ageDays) : null;
-  const percentile =
-    lms && latest ? describePercentile(zScore(lms, latest.weightG / 1000)) : null;
-  const showLoss =
-    percent != null && percent <= -10 && ageDays != null && ageDays >= 0 && ageDays <= 14;
+  if (!baby) return null;
 
   return (
-    <Screen
+    <Screen padBottom={false}
       footer={
         <BigButton
           label={t("addWeight")}
@@ -107,6 +113,18 @@ export default function GrowthScreen() {
           <InfoLine summary={t("chartAge")} detail={t("whoAttribution")} />
         </Card>
 
+        {weeks.length > 0 ? (
+          <Card>
+            <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("gainPerWeek")}</Text>
+            <WeeklyGainChart weeks={weeks} weightUnit={app.weightUnit} locale={app.locale} />
+          </Card>
+        ) : null}
+        <Text style={[styles.figure, { color: colors.ink }]}>
+          {t("gainedSinceBirth")}{" "}
+          {(latest?.weightG ?? baby.birthWeightG) - baby.birthWeightG < 0 ? "−" : ""}
+          {formatWeight(Math.abs((latest?.weightG ?? baby.birthWeightG) - baby.birthWeightG), app.weightUnit)}
+        </Text>
+
         {volumeDays.some((day) => day.bottleMl > 0 || day.breastMinutes > 0) ? (
           <Card>
             <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("volumeTitle")}</Text>
@@ -133,35 +151,6 @@ export default function GrowthScreen() {
           </Card>
         ) : null}
 
-        {weeks.length > 0 ? (
-          <Card>
-            <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("gainPerWeek")}</Text>
-            <WeeklyGainChart weeks={weeks} weightUnit={app.weightUnit} />
-          </Card>
-        ) : null}
-
-        {latest && percent != null ? (
-          <Card>
-            <Muted>{t("fromBirth")}</Muted>
-            <Text style={[styles.figure, { color: colors.ink }]}>
-              {t("percentFromBirth", { value: formatSignedPercent(percent) })}
-            </Text>
-            <Muted>
-              {formatDay(latest.measuredOn, app.locale)} · {formatWeight(latest.weightG, app.weightUnit)}
-            </Muted>
-            {percentile ? (
-              <Text style={{ color: colors.ink, fontWeight: "700" }}>
-                {percentileCopy(app.locale, percentile)}
-              </Text>
-            ) : ageDays != null && ageDays > 730 ? (
-              <Muted>{t("outOfTable")}</Muted>
-            ) : null}
-            {showLoss ? <InfoLine summary={t("fromBirth")} detail={t("lossNote")} /> : null}
-          </Card>
-        ) : (
-          <Muted>{t("noWeights")}</Muted>
-        )}
-
         {app.weights.map((weight) => (
           <Pressable
             key={weight.id}
@@ -180,7 +169,7 @@ export default function GrowthScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, gap: 14, paddingBottom: 28 },
+  content: { padding: 20, gap: 14, paddingBottom: 8 },
   chartTitle: { fontSize: 18, fontWeight: "800" },
   figure: { fontSize: 26, lineHeight: 32, fontWeight: "800" },
   gain: { gap: 4, paddingTop: 8 },

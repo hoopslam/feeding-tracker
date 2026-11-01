@@ -21,6 +21,9 @@ export type DailyVolume = {
   referenceBandMl: { min: number; max: number } | null;
   /** AAP daily amount for the weight recorded on or before this day. */
   typicalDailyMl: number;
+  /** 150–200 ml/kg/day from the latest known weight. Upper bound stops at 1000 ml. */
+  formulaRangeMinMl: number;
+  formulaRangeMaxMl: number;
 };
 
 export type MonthGainStatus = "gain" | "partial" | "insufficient";
@@ -148,6 +151,8 @@ export function dailyFeedVolume(input: {
       breastSessions,
       referenceBandMl: context.formulaDailyBandMl,
       typicalDailyMl: Math.round(formulaMlPerDay(weightG)),
+      formulaRangeMinMl: Math.round((weightG / 1000) * 150),
+      formulaRangeMaxMl: Math.round(Math.min(1000, (weightG / 1000) * 200)),
     };
   });
 }

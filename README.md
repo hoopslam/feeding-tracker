@@ -4,6 +4,8 @@ A phone log for one baby’s feeds, diapers, weights, and care. It is a prototyp
 
 The handoff for agents and engineers is [docs/PRODUCT.md](docs/PRODUCT.md). Working rules are in [AGENTS.md](AGENTS.md). Update `docs/PRODUCT.md` in the same pull request as any feature or product decision.
 
+The in-app baby bottle is Tabler Icons' `baby-bottle` outline (MIT, https://github.com/tabler/tabler-icons). The diaper icon is original, drawn in that same 24-grid 2px stroke style.
+
 English is the default language. Korean is in Settings. A language already saved on the phone is kept.
 
 ## Run it

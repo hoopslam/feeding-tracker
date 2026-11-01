@@ -41,6 +41,12 @@ export interface Repository {
   listDiapers(babyId: string): Promise<Diaper[]>;
   /** Newest first. `limit` is the page size; the query reads one extra row for `hasMore`. */
   listDiapersPage(babyId: string, limit: number, offset: number): Promise<PageResult<Diaper>>;
+  /** Newest feed or diaper first. `limit` is the page size; the query reads one extra row for `hasMore`. */
+  listActivityPage(
+    babyId: string,
+    limit: number,
+    offset: number,
+  ): Promise<PageResult<{ kind: "feed"; at: string; feed: Feed } | { kind: "diaper"; at: string; diaper: Diaper }>>;
   /** Wet and poop counts for changes in `[startIso, endIso)`. Both counts as one of each. */
   countDiapersBetween(babyId: string, startIso: string, endIso: string): Promise<{ wet: number; poop: number }>;
   getDiaperById(id: string): Promise<Diaper | null>;

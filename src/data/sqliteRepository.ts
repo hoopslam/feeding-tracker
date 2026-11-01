@@ -4,6 +4,7 @@ import {
   DIAPER_DAY_COUNT_SQL,
   DIAPER_PAGE_SQL,
   FEEDS_BETWEEN_SQL,
+  ACTIVITY_PAGE_SQL,
   FEED_PAGE_SQL,
   assertPage,
 } from "@/data/homeQueries";
@@ -554,6 +555,49 @@ class SqliteRepository implements Repository {
     assertPage(limit, offset);
     const rows = await this.db.getAllAsync<DiaperRow>(DIAPER_PAGE_SQL, babyId, limit + 1, offset);
     return { rows: rows.slice(0, limit).map(toDiaper), hasMore: rows.length > limit };
+  }
+
+  async listActivityPage(
+    babyId: string,
+    limit: number,
+    offset: number,
+  ): Promise<PageResult<{ kind: "feed"; at: string; feed: Feed } | { kind: "diaper"; at: string; diaper: Diaper }>> {
+    assertPage(limit, offset);
+    const index = await this.db.getAllAsync<{ kind: string; id: string; at: string }>(
+      ACTIVITY_PAGE_SQL,
+      babyId,
+      babyId,
+      limit + 1,
+      offset,
+    );
+    const page = index.slice(0, limit);
+    const feedIds = page.filter((row) => row.kind === "feed").map((row) => row.id);
+    const diaperIds = page.filter((row) => row.kind === "diaper").map((row) => row.id);
+    const feeds = feedIds.length
+      ? await this.db.getAllAsync<FeedRow>(
+          `select * from feeds where id in (${feedIds.map(() => "?").join(",")})`,
+          ...feedIds,
+        )
+      : [];
+    const diapers = diaperIds.length
+      ? await this.db.getAllAsync<DiaperRow>(
+          `select * from diapers where id in (${diaperIds.map(() => "?").join(",")})`,
+          ...diaperIds,
+        )
+      : [];
+    const feedById = new Map(feeds.map((row) => [row.id, toFeed(row)]));
+    const diaperById = new Map(diapers.map((row) => [row.id, toDiaper(row)]));
+    const rows: ({ kind: "feed"; at: string; feed: Feed } | { kind: "diaper"; at: string; diaper: Diaper })[] = [];
+    for (const row of page) {
+      if (row.kind === "feed") {
+        const feed = feedById.get(row.id);
+        if (feed) rows.push({ kind: "feed", at: row.at, feed });
+      } else {
+        const diaper = diaperById.get(row.id);
+        if (diaper) rows.push({ kind: "diaper", at: row.at, diaper });
+      }
+    }
+    return { rows, hasMore: index.length > limit };
   }
 
   async countDiapersBetween(

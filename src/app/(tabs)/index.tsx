@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
-import { useEffect, useState, type ReactNode } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { memo, useCallback, useEffect, useState } from "react";
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 
 import { localDateKey, todayDateKey, calendarDaysBetween } from "@/domain/dates";
 import {
@@ -26,11 +26,11 @@ import { translate } from "@/i18n";
 import { formatAge, formatClock, formatDay, formatMinutes, formatSince, formatTimer, percentileCopy } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { clearDiaperToast, subscribeDiaperToast, type DiaperToast } from "@/ui/diaperToast";
-import { BottleIcon, DiaperIcon, DirtyIcon, GearIcon, WetIcon } from "@/ui/icons";
+import { BottleIcon, DiaperIcon, GearIcon } from "@/ui/icons";
 import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
 import { Card, Disclaimer, Muted, Screen } from "@/ui/ui";
-import { dataStamp, usePagedActivity, useTodayLog } from "@/ui/useHomeLog";
+import { dataStamp, usePagedActivity, useTodayLog, type ActivityItem } from "@/ui/useHomeLog";
 import { useNow } from "@/ui/useNow";
 import { WeightChart } from "@/ui/WeightChart";
 
@@ -50,6 +50,15 @@ export default function HomeScreen() {
   const today = todayDateKey(new Date(now));
   const activity = usePagedActivity(babyId, stamp);
   const todayLog = useTodayLog(babyId, today, stamp);
+  const openRow = useCallback((path: string) => {
+    router.push(path);
+  }, [router]);
+  const renderActivity = useCallback(
+    ({ item }: { item: ActivityItem }) => (
+      <LogRow item={item} today={today} now={now} locale={app.locale} onOpen={openRow} />
+    ),
+    [app.locale, now, openRow, today],
+  );
 
   useEffect(() => subscribeDiaperToast(setToast), []);
   useEffect(() => {
@@ -79,7 +88,7 @@ export default function HomeScreen() {
           : t("endedLeft");
 
   return (
-    <Screen>
+    <Screen padBottom={false}>
       <View style={styles.column}>
         <View style={styles.header}>
           <View style={styles.grow}>
@@ -160,22 +169,20 @@ export default function HomeScreen() {
           </View>
         ) : null}
 
-        <ScrollView
+        <FlatList
           style={styles.grow}
           contentContainerStyle={styles.content}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              tintColor={colors.primary}
-              colors={[colors.primary]}
-              onRefresh={() => {
-                setRefreshing(true);
-                void app.syncNow().finally(() => setRefreshing(false));
-              }}
-            />
-          }
-        >
-          <View style={styles.tiles}>
+          data={activity.rows}
+          keyExtractor={activityKey}
+          renderItem={renderActivity}
+          getItemLayout={activityLayout}
+          onEndReached={() => {
+            if (activity.hasMore) activity.loadMore();
+          }}
+          onEndReachedThreshold={0.4}
+          ListHeaderComponent={
+            <View style={styles.stack}>
+            <View style={styles.tiles}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t("homeFeed")}
@@ -207,39 +214,15 @@ export default function HomeScreen() {
               <DiaperIcon color={colors.changeStrong} size={52} />
               <Text style={[styles.tileLabel, { color: colors.changeStrong }]}>{t("homeChange")}</Text>
             </Pressable>
-          </View>
-
-          <Card>
-            <Text style={[styles.stat, { color: colors.ink }]}>{t("latestActivity")}</Text>
-            <View style={styles.countStrip}>
-              <WetIcon color={colors.feeding} size={18} />
-              <Text style={[styles.stat, { color: colors.ink }]}>{t("wetCount", { count: todayLog.counts.wet })}</Text>
-              <DirtyIcon color={colors.diaper} size={18} />
-              <Text style={[styles.stat, { color: colors.ink }]}>{t("poopCount", { count: todayLog.counts.poop })}</Text>
             </View>
-            {activity.rows.length === 0 ? <Muted>{t("noFeedsYet")}</Muted> : null}
-            {activity.rows.map((item) =>
-              item.kind === "feed" ? (
-                <LogRow
-                  key={item.feed.id}
-                  when={whenLabel(item.at, today, app.locale)}
-                  detail={item.feed.endedAt == null ? t("inProgress") : feedDetail(item.feed, now, app.locale, t)}
-                  icon={<BottleIcon color={colors.feeding} size={22} />}
-                  onPress={() => router.push(`/feed/${item.feed.id}`)}
-                />
-              ) : (
-                <LogRow
-                  key={item.diaper.id}
-                  when={whenLabel(item.at, today, app.locale)}
-                  detail={changeDetail(item.diaper, t)}
-                  icon={<DiaperIcon color={colors.diaper} size={22} />}
-                  onPress={() => router.push(`/diaper/${item.diaper.id}`)}
-                />
-              ),
-            )}
-            {activity.hasMore ? <ShowMore label={t("showMore")} onPress={activity.showMore} /> : null}
-          </Card>
-
+            <Card>
+              <Text style={[styles.stat, { color: colors.ink }]}>{t("latestActivity")}</Text>
+              {activity.rows.length === 0 ? <Muted>{t("noFeedsYet")}</Muted> : null}
+            </Card>
+            </View>
+          }
+          ListFooterComponent={
+            <View style={styles.stack}>
           <Card>
             <Muted>{t("homeLastFeed")}</Muted>
             {last?.endedAt ? (
@@ -339,7 +322,20 @@ export default function HomeScreen() {
             <Text style={{ color: colors.primary, fontSize: 22, fontWeight: "700" }}>›</Text>
           </Pressable>
           <Disclaimer text={t("disclaimerFull")} />
-        </ScrollView>
+            </View>
+          }
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+              onRefresh={() => {
+                setRefreshing(true);
+                void app.syncNow().finally(() => setRefreshing(false));
+              }}
+            />
+          }
+        />
 
         {toast ? (
           <View style={[styles.toast, { backgroundColor: colors.card, borderColor: colors.line }]}>
@@ -423,27 +419,50 @@ function ShowMore({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-function LogRow({
-  when,
-  detail,
-  icon,
-  onPress,
+const ROW_HEIGHT = 56;
+
+const LogRow = memo(function LogRow({
+  item,
+  today,
+  now,
+  locale,
+  onOpen,
 }: {
-  when: string;
-  detail: string;
-  icon?: ReactNode;
-  onPress: () => void;
+  item: ActivityItem;
+  today: string;
+  now: number;
+  locale: "en" | "ko";
+  onOpen: (path: string) => void;
 }) {
   const colors = useColors();
+  const feed = item.kind === "feed";
+  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
+  const detail = feed
+    ? item.feed.endedAt == null
+      ? t("inProgress")
+      : feedDetail(item.feed, now, locale, t)
+    : changeDetail(item.diaper, t);
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.row, { borderColor: colors.line }]}>
-      <Text style={{ color: colors.ink, fontWeight: "700" }}>{when}</Text>
-      {icon}
-      <Text style={{ color: colors.muted, flex: 1 }} numberOfLines={2}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => onOpen(feed ? `/feed/${item.feed.id}` : `/diaper/${item.diaper.id}`)}
+      style={[styles.row, { borderColor: colors.line, height: ROW_HEIGHT }]}
+    >
+      <Text style={{ color: colors.ink, fontWeight: "700" }}>{whenLabel(item.at, today, locale)}</Text>
+      {feed ? <BottleIcon color={colors.feeding} size={22} /> : <DiaperIcon color={colors.diaper} size={22} />}
+      <Text style={{ color: colors.muted, flex: 1 }} numberOfLines={1}>
         {detail}
       </Text>
     </Pressable>
   );
+});
+
+function activityKey(item: ActivityItem): string {
+  return item.kind === "feed" ? item.feed.id : item.diaper.id;
+}
+
+function activityLayout(_data: ArrayLike<ActivityItem> | null | undefined, index: number) {
+  return { length: ROW_HEIGHT, offset: ROW_HEIGHT * index, index };
 }
 
 function whenLabel(iso: string, today: string, locale: Parameters<typeof formatClock>[1]): string {
@@ -514,7 +533,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   miniText: { fontSize: 13, lineHeight: 16, fontWeight: "800", textAlign: "center" },
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 28, gap: 14 },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 },
+  stack: { gap: 14 },
   tiles: { flexDirection: "row", gap: 12 },
   tile: {
     flex: 1,

@@ -17,9 +17,12 @@ import { useColors, type Colors } from "@/ui/theme";
 export function Screen({
   children,
   footer,
+  padBottom = true,
 }: {
   children: ReactNode;
   footer?: ReactNode;
+  /** Tab screens already sit above the tab bar, so they skip the extra bottom inset. */
+  padBottom?: boolean;
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -31,13 +34,17 @@ export function Screen({
           <View
             style={[
               styles.footer,
-              { paddingBottom: Math.max(insets.bottom, 12), borderTopColor: colors.line, backgroundColor: colors.bg },
+              {
+                paddingBottom: padBottom ? Math.max(insets.bottom, 12) : 12,
+                borderTopColor: colors.line,
+                backgroundColor: colors.bg,
+              },
             ]}
           >
             {footer}
           </View>
         ) : (
-          <View style={{ height: insets.bottom }} />
+          <View style={{ height: padBottom ? insets.bottom : 0 }} />
         )}
       </View>
     </View>

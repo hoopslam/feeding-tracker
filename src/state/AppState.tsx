@@ -127,7 +127,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setTodos(nextTodos);
     setLocaleState(language === "ko" || language === "en" ? language : "en");
     setWeightUnitState(unit === "lbs" ? "lbs" : "kg");
-    const nextTheme: ThemeChoice = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "system";
+    const nextTheme: ThemeChoice =
+      savedTheme === "light" || savedTheme === "dark" || savedTheme === "amber" ? savedTheme : "system";
     setThemeState(nextTheme);
     setThemeChoice(nextTheme);
     setRemindersEnabledState(reminders === "1");

@@ -5,6 +5,7 @@ import Svg, { Line, Rect, Text as SvgText } from "react-native-svg";
 import type { DiaperDay } from "@/domain/diapers";
 import { WET_REFERENCE_MIN } from "@/domain/diapers";
 import { translate, type Locale } from "@/i18n";
+import { chartPad, XAxisTitle, xTickY, YAxisTitle, yTickX } from "@/ui/chartAxis";
 import { useColors } from "@/ui/theme";
 import { InfoLine } from "@/ui/ui";
 
@@ -137,7 +138,7 @@ function Bars({
   locale: Locale;
 }) {
   const colors = useColors();
-  const pad = { left: 28, right: 8, top: 8, bottom: compact ? 4 : 18 };
+  const pad = chartPad(compact);
   const max = Math.max(band ? WET_REFERENCE_MIN + 2 : 4, ...days.map(pick));
   const innerW = Math.max(1, width - pad.left - pad.right);
   const innerH = height - pad.top - pad.bottom;
@@ -148,12 +149,10 @@ function Bars({
 
   return (
     <Svg width={width} height={height}>
-      <SvgText x={0} y={11} fill={colors.ink} fontSize={11} fontWeight="700">
-        {translate(locale, "axisCount")}
-      </SvgText>
-      <SvgText x={pad.left} y={height - 1} fill={colors.ink} fontSize={11} fontWeight="700">
-        {translate(locale, "axisWeeks")}
-      </SvgText>
+      <YAxisTitle label={translate(locale, "axisCount")} height={height} fill={colors.ink} pad={pad} />
+      {compact ? null : (
+        <XAxisTitle label={translate(locale, "axisWeeks")} height={height} fill={colors.ink} pad={pad} />
+      )}
       <Line x1={pad.left} x2={width - pad.right} y1={yOf(0)} y2={yOf(0)} stroke={colors.line} />
       {band
         ? days.map((day, index) =>
@@ -165,6 +164,7 @@ function Bars({
                 width={slot}
                 height={Math.max(0, bandBottom - bandTop)}
                 fill={colors.wash}
+                fillOpacity={0.35}
               />
             ),
           )
@@ -180,12 +180,12 @@ function Bars({
             strokeWidth={1}
             strokeDasharray="4 3"
           />
-          <SvgText x={0} y={bandBottom + 4} fill={colors.muted} fontSize={10}>
+          <SvgText x={yTickX(pad)} y={bandBottom + 4} fill={colors.muted} fontSize={10} textAnchor="end">
             {WET_REFERENCE_MIN}
           </SvgText>
         </>
       ) : (
-        <SvgText x={0} y={yOf(max) + 8} fill={colors.muted} fontSize={10}>
+        <SvgText x={yTickX(pad)} y={yOf(max) + 4} fill={colors.muted} fontSize={10} textAnchor="end">
           {Math.round(max)}
         </SvgText>
       )}
@@ -203,6 +203,7 @@ function Bars({
             width={barW}
             height={Math.max(0, yOf(0) - y)}
             fill={fill}
+            fillOpacity={0.4}
             stroke={colors.ink}
             strokeWidth={1}
             rx={3}
@@ -214,7 +215,7 @@ function Bars({
           <SvgText
             key={`${day.date}-x`}
             x={pad.left + slot * index}
-            y={height - 2}
+            y={xTickY(height, compact)}
             fill={colors.muted}
             fontSize={9}
           >

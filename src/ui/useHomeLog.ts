@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getRepository } from "@/data/sqliteRepository";
 import { localDayIsoRange } from "@/domain/dates";
-import { visibleLimit } from "@/domain/paging";
+import { PAGE_SIZE } from "@/domain/paging";
 import type { Diaper, Feed } from "@/domain/types";
 
 export function dataStamp(rows: readonly { updatedAt: string }[]): string {
@@ -18,98 +18,63 @@ export type ActivityItem =
   | { kind: "diaper"; at: string; diaper: Diaper };
 
 export function usePagedActivity(babyId: string, refreshKey: string) {
-  const [extra, setExtra] = useState(0);
-  const [rows, setRows] = useState<ActivityItem[]>([]);
-  const [hasMore, setHasMore] = useState(false);
-
-  useEffect(() => {
-    setExtra(0);
-  }, [babyId]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const limit = visibleLimit(extra);
-    void getRepository()
-      .then((repository) =>
-        Promise.all([repository.listFeedsPage(babyId, limit, 0), repository.listDiapersPage(babyId, limit, 0)]),
-      )
-      .then(([feeds, diapers]) => {
-        if (cancelled) return;
-        const merged: ActivityItem[] = [
-          ...feeds.rows.map((feed) => ({ kind: "feed" as const, at: feed.startedAt, feed })),
-          ...diapers.rows.map((diaper) => ({ kind: "diaper" as const, at: diaper.at, diaper })),
-        ].sort((a, b) => b.at.localeCompare(a.at) || (a.kind === "feed" ? a.feed.id : a.diaper.id).localeCompare(b.kind === "feed" ? b.feed.id : b.diaper.id));
-        setRows(merged.slice(0, limit));
-        setHasMore(feeds.hasMore || diapers.hasMore || merged.length > limit);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [babyId, extra, refreshKey]);
-
-  return { rows, hasMore, showMore: () => setExtra((pages) => pages + 1) };
+  return useOffsetPage<ActivityItem>(babyId, refreshKey, "activity");
 }
 
 export function usePagedFeeds(babyId: string, refreshKey: string) {
-  const [extra, setExtra] = useState(0);
-  const [rows, setRows] = useState<Feed[]>([]);
-  const [hasMore, setHasMore] = useState(false);
-
-  useEffect(() => {
-    setExtra(0);
-  }, [babyId]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const limit = visibleLimit(extra);
-    void getRepository()
-      .then((repository) => repository.listFeedsPage(babyId, limit, 0))
-      .then((page) => {
-        if (cancelled) return;
-        setRows(page.rows);
-        setHasMore(page.hasMore);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [babyId, extra, refreshKey]);
-
-  return {
-    rows,
-    hasMore,
-    showMore: () => setExtra((pages) => pages + 1),
-  };
+  return useOffsetPage<Feed>(babyId, refreshKey, "feed");
 }
 
 export function usePagedDiapers(babyId: string, refreshKey: string) {
-  const [extra, setExtra] = useState(0);
-  const [rows, setRows] = useState<Diaper[]>([]);
+  return useOffsetPage<Diaper>(babyId, refreshKey, "diaper");
+}
+
+function useOffsetPage<T>(babyId: string, refreshKey: string, which: "feed" | "diaper" | "activity") {
+  const [rows, setRows] = useState<T[]>([]);
   const [hasMore, setHasMore] = useState(false);
+  const offset = useRef(0);
+  const busy = useRef(false);
+  const more = useRef(true);
+  const generation = useRef(0);
 
-  useEffect(() => {
-    setExtra(0);
-  }, [babyId]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const limit = visibleLimit(extra);
+  const loadMore = useCallback(() => {
+    if (!babyId || busy.current || !more.current) return;
+    busy.current = true;
+    const start = offset.current;
+    const token = generation.current;
     void getRepository()
-      .then((repository) => repository.listDiapersPage(babyId, limit, 0))
+      .then(async (repository) => {
+        const page =
+          which === "feed"
+            ? await repository.listFeedsPage(babyId, PAGE_SIZE, start)
+            : which === "diaper"
+              ? await repository.listDiapersPage(babyId, PAGE_SIZE, start)
+              : await repository.listActivityPage(babyId, PAGE_SIZE, start);
+        return page as { rows: T[]; hasMore: boolean };
+      })
       .then((page) => {
-        if (cancelled) return;
-        setRows(page.rows);
+        if (token !== generation.current) return;
+        offset.current = start + page.rows.length;
+        more.current = page.hasMore;
         setHasMore(page.hasMore);
+        setRows((prev) => (start === 0 ? (page.rows as T[]) : [...prev, ...(page.rows as T[])]));
+      })
+      .finally(() => {
+        if (token === generation.current) busy.current = false;
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [babyId, extra, refreshKey]);
+  }, [babyId, which]);
 
-  return {
-    rows,
-    hasMore,
-    showMore: () => setExtra((pages) => pages + 1),
-  };
+  useEffect(() => {
+    generation.current += 1;
+    offset.current = 0;
+    more.current = true;
+    busy.current = false;
+    setRows([]);
+    setHasMore(false);
+    loadMore();
+  }, [babyId, refreshKey, loadMore]);
+
+  return { rows, hasMore, loadMore };
 }
 
 export function useTodayLog(babyId: string, today: string, refreshKey: string) {

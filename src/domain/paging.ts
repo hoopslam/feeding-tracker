@@ -1,6 +1,7 @@
-/** Home lists: the first screen is 10 rows, and each Show more is the next 20. */
-export const HOME_PAGE_FIRST = 10;
-export const HOME_PAGE_MORE = 20;
+/** History lists load 30 rows at a time, then the next 30. */
+export const PAGE_SIZE = 30;
+export const HOME_PAGE_FIRST = PAGE_SIZE;
+export const HOME_PAGE_MORE = PAGE_SIZE;
 
 /** How many rows are on screen after `extraPages` Show more taps. */
 export function visibleLimit(extraPages: number): number {

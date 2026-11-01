@@ -1,3 +1,4 @@
+import { Pressable } from "react-native";
 import { Tabs } from "expo-router/js-tabs";
 
 import { translate } from "@/i18n";
@@ -20,6 +21,9 @@ export default function TabLayout() {
           borderTopWidth: 1,
         },
         tabBarLabelStyle: { fontSize: 13, fontWeight: "700" },
+        tabBarButton: ({ ref: _ref, ...props }) => (
+          <Pressable {...props} android_ripple={{ color: "transparent", borderless: false, radius: 0 }} />
+        ),
       }}
     >
       <Tabs.Screen

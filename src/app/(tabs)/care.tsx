@@ -124,7 +124,7 @@ export default function CareScreen() {
   }, []);
 
   return (
-    <Screen>
+    <Screen padBottom={false}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
         <Title>{t("careTitle")}</Title>
         <Card>
@@ -310,7 +310,7 @@ export default function CareScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, gap: 14, paddingBottom: 40 },
+  content: { padding: 20, gap: 14, paddingBottom: 8 },
   section: { fontSize: 18, fontWeight: "800" },
   row: { borderRadius: 12, padding: 10, flexDirection: "row", gap: 8, alignItems: "center" },
   grow: { flex: 1, gap: 2 },

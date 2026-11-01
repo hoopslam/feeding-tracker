@@ -2,16 +2,21 @@
 
 Read [docs/PRODUCT.md](docs/PRODUCT.md) before changing Baby Log.
 
+Current: **1.3.5**, `versionCode` 14, branch `cursor/home-feed-change-cb6e`, PR #4 unmerged.
+
 ## Working rules
 
 - Token budget is limited. Do only what David asked. No unrequested tests, verification passes, screenshots, refactors, or extras; ask first if something extra seems needed.
 - Update `docs/PRODUCT.md` in the same pull request as any feature or product decision.
 - Keep the Android package `com.hoopslam.feedingtracker` and the URL scheme `feedinglog`.
-- Keep `signing/debug.keystore`. Do not commit `android/` or `ios/`. After `expo prebuild`, restore the `package.json` scripts if prebuild rewrites them.
-- SQLite on the phone is the screen source of truth. Sync is optional, and signed-out use keeps working.
+- Keep `signing/debug.keystore`. Do not commit `android/` or `ios/`. After `expo prebuild`, restore the `package.json` scripts and the version.
+- SQLite on the phone is the screen source of truth. History lists page 30 rows (`src/domain/paging.ts`) through FlatList `onEndReached`.
+- Themes are System, Soft Light, Slate Dark, and Amber Nightlight. Tokens live in `src/ui/theme.ts`. System light is Soft Light; system dark is Slate Dark.
+- The bottle icon is Tabler `baby-bottle` (MIT). The diaper icon is original. Keep the README attribution when either changes.
 - Word ranges descriptively. Keep the one-line not-medical-advice disclaimer. Leave “too much” and “not enough” out of the copy.
 - English is the default UI language. Korean strings live in `src/i18n/index.ts` and stay key-aligned with the Korean source object.
 - The Supabase URL, publishable key, and Google web client ID are public. Do not put a service-role key or the Android OAuth client into the repo.
 - Do not apply SQL to the live Seoul project. Add a migration under `supabase/migrations/` and leave applying it to David.
 - Do not use the Android emulator as the test gate. David installs release APKs on his phone.
 - Release APKs are arm64-v8a, embed the JavaScript bundle, use the stable debug key, and ship as GitHub prereleases.
+- Henry test household join code `E8677F` expires 2026-11-08. Regenerate with `scripts/seed-henry.mjs`.
