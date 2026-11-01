@@ -4,22 +4,17 @@ import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance 
 
 import { calendarDaysBetween, todayDateKey } from "@/domain/dates";
 import { dailyDiapers } from "@/domain/diapers";
-import {
-  daysToRegainBirthWeight,
-  latestWeighIn,
-  percentChangeFromBirth,
-  recentGainIntervals,
-} from "@/domain/growth";
+import { latestWeighIn, percentChangeFromBirth, weeklyGain } from "@/domain/growth";
 import { describePercentile, zScore } from "@/domain/lms";
 import { formatWeight } from "@/domain/measure";
-import { dailyFeedVolume, monthlyWeightGain, type VolumeWindow } from "@/domain/trends";
-import { velocityReference, weightForAgeLms } from "@/domain/who";
+import { dailyFeedVolume, type VolumeWindow } from "@/domain/trends";
+import { weightForAgeLms } from "@/domain/who";
 import { translate } from "@/i18n";
-import { formatDay, formatSignedPercent, percentileCopy, velocityCopy } from "@/i18n/format";
+import { formatDay, formatSignedPercent, percentileCopy } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { PoopChart, WetDiaperChart } from "@/ui/DiaperCharts";
-import { GainChart, VolumeChart } from "@/ui/TrendCharts";
-import { WeightChart } from "@/ui/WeightChart";
+import { VolumeChart } from "@/ui/TrendCharts";
+import { WeeklyGainChart, WeightChart } from "@/ui/WeightChart";
 import { FeedContextCard } from "@/ui/FeedContextCard";
 import { useColors } from "@/ui/theme";
 import { BigButton, Card, Disclaimer, InfoLine, Muted, Screen, Title } from "@/ui/ui";
@@ -62,19 +57,10 @@ export default function GrowthScreen() {
     today,
     days: 30,
   });
-  const monthGains = monthlyWeightGain({
-    birthDate: baby.birthDate,
-    birthWeightG: baby.birthWeightG,
-    sex: baby.sex,
-    weights: app.weights,
-    today,
-  });
-
   const latest = latestWeighIn(app.weights);
   const ageDays = latest ? calendarDaysBetween(baby.birthDate, latest.measuredOn) : null;
   const percent = latest ? percentChangeFromBirth(baby.birthWeightG, latest.weightG) : null;
-  const regain = daysToRegainBirthWeight(baby.birthDate, baby.birthWeightG, app.weights);
-  const gains = recentGainIntervals(app.weights);
+  const weeks = weeklyGain(baby.birthDate, baby.birthWeightG, app.weights);
   const lms = ageDays != null && ageDays >= 0 ? weightForAgeLms(baby.sex, ageDays) : null;
   const percentile =
     lms && latest ? describePercentile(zScore(lms, latest.weightG / 1000)) : null;
@@ -116,34 +102,43 @@ export default function GrowthScreen() {
             birthWeightG={baby.birthWeightG}
             weights={app.weights}
             weightUnit={app.weightUnit}
+            babyName={baby.name}
           />
           <InfoLine summary={t("chartAge")} detail={t("whoAttribution")} />
         </Card>
 
-        <Card>
-          <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("volumeTitle")}</Text>
-          <VolumeChart
-            days={volumeDays}
-            locale={app.locale}
-            window={volumeWindow}
-            onWindow={setVolumeWindow}
-          />
-        </Card>
+        {volumeDays.some((day) => day.bottleMl > 0 || day.breastMinutes > 0) ? (
+          <Card>
+            <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("volumeTitle")}</Text>
+            <VolumeChart
+              days={volumeDays}
+              locale={app.locale}
+              window={volumeWindow}
+              onWindow={setVolumeWindow}
+            />
+          </Card>
+        ) : null}
 
-        <Card>
-          <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("wetChartTitle")}</Text>
-          <WetDiaperChart days={diaperDays} locale={app.locale} />
-        </Card>
+        {diaperDays.some((day) => day.wet > 0) ? (
+          <Card>
+            <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("wetChartTitle")}</Text>
+            <WetDiaperChart days={diaperDays} locale={app.locale} />
+          </Card>
+        ) : null}
 
-        <Card>
-          <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("poopChartTitle")}</Text>
-          <PoopChart days={diaperDays} locale={app.locale} />
-        </Card>
+        {diaperDays.some((day) => day.poop > 0) ? (
+          <Card>
+            <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("poopChartTitle")}</Text>
+            <PoopChart days={diaperDays} locale={app.locale} />
+          </Card>
+        ) : null}
 
-        <Card>
-          <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("gainChartTitle")}</Text>
-          <GainChart months={monthGains} locale={app.locale} />
-        </Card>
+        {weeks.length > 0 ? (
+          <Card>
+            <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("gainPerWeek")}</Text>
+            <WeeklyGainChart weeks={weeks} weightUnit={app.weightUnit} />
+          </Card>
+        ) : null}
 
         {latest && percent != null ? (
           <Card>
@@ -166,46 +161,6 @@ export default function GrowthScreen() {
         ) : (
           <Muted>{t("noWeights")}</Muted>
         )}
-
-        <Card>
-          <Muted>{t("regainTitle")}</Muted>
-          <Text style={[styles.figure, { color: colors.ink }]}>
-            {regain == null ? t("regainNone") : t("regainDay", { day: regain })}
-          </Text>
-        </Card>
-
-        <Card>
-          <Muted>{t("dailyGain")}</Muted>
-          {gains.length === 0 ? <Text style={{ color: colors.ink }}>{t("gainNone")}</Text> : null}
-          {gains.map((gain) => {
-            const fromDay = calendarDaysBetween(baby.birthDate, gain.fromDate);
-            const toDay = calendarDaysBetween(baby.birthDate, gain.toDate);
-            const reference =
-              gain.gramsPerDay == null
-                ? null
-                : velocityReference({
-                    sex: baby.sex,
-                    birthWeightG: baby.birthWeightG,
-                    fromDay,
-                    toDay,
-                  });
-            return (
-              <View key={`${gain.fromDate}-${gain.toDate}`} style={styles.gain}>
-                <Text style={{ color: colors.ink, fontWeight: "700" }}>
-                  {gain.gramsPerDay == null
-                    ? t("gainShort", { days: gain.days })
-                    : t("gainLine", {
-                        from: formatDay(gain.fromDate, app.locale),
-                        to: formatDay(gain.toDate, app.locale),
-                        days: gain.days,
-                        rate: Math.round(gain.gramsPerDay * 10) / 10,
-                      })}
-                </Text>
-                {reference ? <Muted>{velocityCopy(app.locale, baby.sex, reference)}</Muted> : null}
-              </View>
-            );
-          })}
-        </Card>
 
         {app.weights.map((weight) => (
           <Pressable

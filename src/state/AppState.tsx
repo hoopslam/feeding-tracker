@@ -13,6 +13,7 @@ import { reminderPlans } from "@/care/reminders";
 import { getRepository } from "@/data/sqliteRepository";
 import type { Baby, Diaper, Feed, Todo, VaccineRecord, WeightEntry, WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
+import { setThemeChoice, type ThemeChoice } from "@/ui/theme";
 import { formatDay } from "@/i18n/format";
 import { completeAuthFromUrl, sendEmailCode, signOutAccount, verifyEmailCode } from "@/sync/auth";
 import { signInWithGoogle, signOutGoogle } from "@/sync/google";
@@ -40,6 +41,8 @@ type AppData = {
   todos: Todo[];
   locale: Locale;
   weightUnit: WeightUnit;
+  theme: ThemeChoice;
+  setTheme: (theme: ThemeChoice) => Promise<void>;
   remindersEnabled: boolean;
   remindersDenied: boolean;
   persistBaby: (baby: Baby) => Promise<void>;
@@ -87,6 +90,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [todos, setTodos] = useState<Todo[]>([]);
   const [locale, setLocaleState] = useState<Locale>("en");
   const [weightUnit, setWeightUnitState] = useState<WeightUnit>("kg");
+  const [theme, setThemeState] = useState<ThemeChoice>("system");
   const [remindersEnabled, setRemindersEnabledState] = useState(false);
   const [remindersDenied, setRemindersDenied] = useState(false);
   const [authProblem, setAuthProblem] = useState<string | null>(null);
@@ -101,11 +105,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(async () => {
     const repository = await getRepository();
-    const [nextHousehold, nextBaby, language, unit, reminders] = await Promise.all([
+    const [nextHousehold, nextBaby, language, unit, savedTheme, reminders] = await Promise.all([
       repository.getHouseholdId(),
       repository.getBaby(),
       repository.getSetting("locale"),
       repository.getSetting("weightUnit"),
+      repository.getSetting("theme"),
       repository.getSetting("remindersEnabled"),
     ]);
     const nextFeeds = nextBaby ? await repository.listFeeds(nextBaby.id) : [];
@@ -122,6 +127,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setTodos(nextTodos);
     setLocaleState(language === "ko" || language === "en" ? language : "en");
     setWeightUnitState(unit === "lbs" ? "lbs" : "kg");
+    const nextTheme: ThemeChoice = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "system";
+    setThemeState(nextTheme);
+    setThemeChoice(nextTheme);
     setRemindersEnabledState(reminders === "1");
   }, []);
 
@@ -290,6 +298,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setWeightUnitState(next);
   }, []);
 
+  const setTheme = useCallback(async (next: ThemeChoice) => {
+    const repository = await getRepository();
+    await repository.setSetting("theme", next);
+    setThemeState(next);
+    setThemeChoice(next);
+  }, []);
+
   const getSetting = useCallback(async (key: string) => {
     const repository = await getRepository();
     return repository.getSetting(key);
@@ -384,6 +399,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setRemindersEnabled,
       setLocale,
       setWeightUnit,
+      theme,
+      setTheme,
       getSetting,
       setSetting,
       account,
@@ -428,6 +445,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setRemindersEnabled,
       setLocale,
       setWeightUnit,
+      theme,
+      setTheme,
       getSetting,
       setSetting,
       account,

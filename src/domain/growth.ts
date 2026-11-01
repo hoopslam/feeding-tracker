@@ -8,6 +8,48 @@ export type WeighIn = {
   weightG: number;
 };
 
+export type WeekGain = { week: number; grams: number; measured: boolean };
+
+/**
+ * Grams gained in each age week, from birth through the last weigh-in.
+ * The gain between two points is split evenly across the weeks they span.
+ * A week that contains a weigh-in is measured. Weeks only filled by that split are estimates.
+ */
+export function weeklyGain(birthDate: string, birthWeightG: number, weights: readonly WeighIn[]): WeekGain[] {
+  const points = [{ day: 0, grams: birthWeightG }];
+  for (const weight of weights) {
+    const day = calendarDaysBetween(birthDate, weight.measuredOn);
+    if (day >= 0) points.push({ day, grams: weight.weightG });
+  }
+  points.sort((a, b) => a.day - b.day || a.grams - b.grams);
+  const unique: { day: number; grams: number }[] = [];
+  for (const point of points) {
+    const last = unique[unique.length - 1];
+    if (last && last.day === point.day) last.grams = point.grams;
+    else unique.push({ ...point });
+  }
+  if (unique.length < 2) return [];
+  const weekOf = (day: number) => Math.floor(day / 7) + 1;
+  const lastWeek = weekOf(unique[unique.length - 1].day);
+  const totals = new Map<number, WeekGain>();
+  for (let index = 0; index < unique.length - 1; index += 1) {
+    const start = unique[index];
+    const end = unique[index + 1];
+    const from = weekOf(start.day);
+    const to = weekOf(end.day);
+    const span = to - from + 1;
+    if (span < 1) continue;
+    const each = (end.grams - start.grams) / span;
+    for (let week = from; week <= to && week <= lastWeek; week += 1) {
+      const slot = totals.get(week) ?? { week, grams: 0, measured: false };
+      slot.grams += each;
+      if (week === from || week === to) slot.measured = true;
+      totals.set(week, slot);
+    }
+  }
+  return [...totals.values()].filter((row) => row.week <= lastWeek).sort((a, b) => a.week - b.week);
+}
+
 /**
  * Percent change from birth weight.
  * Positive means above birth weight. `(latest − birth) / birth × 100`.

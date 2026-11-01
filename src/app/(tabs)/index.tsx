@@ -20,17 +20,17 @@ import {
 import { latestWeightDelta } from "@/domain/growth";
 import { describePercentile, zScore } from "@/domain/lms";
 import { formatWeight } from "@/domain/measure";
-import type { Diaper, Feed, PoopColor, WeightUnit } from "@/domain/types";
+import type { Diaper, Feed, WeightUnit } from "@/domain/types";
 import { weightForAgeLms } from "@/domain/who";
 import { translate } from "@/i18n";
 import { formatAge, formatClock, formatDay, formatMinutes, formatSince, formatTimer, percentileCopy } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { clearDiaperToast, subscribeDiaperToast, type DiaperToast } from "@/ui/diaperToast";
-import { BottleIcon, DiaperIcon, DiaperKindMarks, DirtyIcon, GearIcon, WetIcon } from "@/ui/icons";
+import { BottleIcon, DiaperIcon, DirtyIcon, GearIcon, WetIcon } from "@/ui/icons";
 import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
 import { Card, Disclaimer, Muted, Screen } from "@/ui/ui";
-import { dataStamp, usePagedDiapers, usePagedFeeds, useTodayLog } from "@/ui/useHomeLog";
+import { dataStamp, usePagedActivity, useTodayLog } from "@/ui/useHomeLog";
 import { useNow } from "@/ui/useNow";
 import { WeightChart } from "@/ui/WeightChart";
 
@@ -48,8 +48,7 @@ export default function HomeScreen() {
   const babyId = baby?.id ?? "";
   const stamp = `${dataStamp(app.feeds)}|${dataStamp(app.diapers)}`;
   const today = todayDateKey(new Date(now));
-  const pagedFeeds = usePagedFeeds(babyId, stamp);
-  const pagedDiapers = usePagedDiapers(babyId, stamp);
+  const activity = usePagedActivity(babyId, stamp);
   const todayLog = useTodayLog(babyId, today, stamp);
 
   useEffect(() => subscribeDiaperToast(setToast), []);
@@ -211,24 +210,34 @@ export default function HomeScreen() {
           </View>
 
           <Card>
-            <Muted>{t("today")}</Muted>
+            <Text style={[styles.stat, { color: colors.ink }]}>{t("latestActivity")}</Text>
             <View style={styles.countStrip}>
-              <WetIcon color={colors.primary} size={18} />
+              <WetIcon color={colors.feeding} size={18} />
               <Text style={[styles.stat, { color: colors.ink }]}>{t("wetCount", { count: todayLog.counts.wet })}</Text>
-              <DirtyIcon color={colors.change} size={18} />
+              <DirtyIcon color={colors.diaper} size={18} />
               <Text style={[styles.stat, { color: colors.ink }]}>{t("poopCount", { count: todayLog.counts.poop })}</Text>
             </View>
-            {pagedDiapers.rows.length === 0 ? <Muted>{t("noDiapersYet")}</Muted> : null}
-            {pagedDiapers.rows.map((row) => (
-              <LogRow
-                key={row.id}
-                when={whenLabel(row.at, today, app.locale)}
-                detail={diaperDetail(row, t)}
-                icon={<DiaperKindMarks kind={row.kind} color={row.kind === "poop" ? colors.change : colors.primary} size={18} />}
-                onPress={() => router.push(`/diaper/${row.id}`)}
-              />
-            ))}
-            {pagedDiapers.hasMore ? <ShowMore label={t("showMore")} onPress={pagedDiapers.showMore} /> : null}
+            {activity.rows.length === 0 ? <Muted>{t("noFeedsYet")}</Muted> : null}
+            {activity.rows.map((item) =>
+              item.kind === "feed" ? (
+                <LogRow
+                  key={item.feed.id}
+                  when={whenLabel(item.at, today, app.locale)}
+                  detail={item.feed.endedAt == null ? t("inProgress") : feedDetail(item.feed, now, app.locale, t)}
+                  icon={<BottleIcon color={colors.feeding} size={22} />}
+                  onPress={() => router.push(`/feed/${item.feed.id}`)}
+                />
+              ) : (
+                <LogRow
+                  key={item.diaper.id}
+                  when={whenLabel(item.at, today, app.locale)}
+                  detail={changeDetail(item.diaper, t)}
+                  icon={<DiaperIcon color={colors.diaper} size={22} />}
+                  onPress={() => router.push(`/diaper/${item.diaper.id}`)}
+                />
+              ),
+            )}
+            {activity.hasMore ? <ShowMore label={t("showMore")} onPress={activity.showMore} /> : null}
           </Card>
 
           <Card>
@@ -268,19 +277,8 @@ export default function HomeScreen() {
               {t("bottleToday")} {summary.bottleMl} ml
             </Text>
             <Text style={[styles.stat, { color: colors.ink }]}>
-              {t("breastToday")} {formatMinutes(summary.breastMinutes, app.locale)} · {t("left")}{" "}
-              {formatMinutes(summary.leftMinutes, app.locale)} · {t("right")}{" "}
-              {formatMinutes(summary.rightMinutes, app.locale)}
+              {t("breastToday")} {formatMinutes(summary.breastMinutes, app.locale)}
             </Text>
-            {pagedFeeds.rows.map((feed) => (
-              <LogRow
-                key={feed.id}
-                when={whenLabel(feed.startedAt, today, app.locale)}
-                detail={feed.endedAt == null ? t("inProgress") : feedDetail(feed, now, app.locale, t)}
-                onPress={() => router.push(`/feed/${feed.id}`)}
-              />
-            ))}
-            {pagedFeeds.hasMore ? <ShowMore label={t("showMore")} onPress={pagedFeeds.showMore} /> : null}
           </Card>
 
           <Card>
@@ -455,11 +453,9 @@ function whenLabel(iso: string, today: string, locale: Parameters<typeof formatC
   return `${formatDay(day, locale)} · ${clock}`;
 }
 
-function diaperDetail(row: Diaper, t: (key: Parameters<typeof translate>[1]) => string): string {
-  const parts = [t(row.kind)];
-  if (row.poopColor) parts.push(t(COLOR_KEY[row.poopColor]));
-  if (row.note) parts.push(row.note);
-  return parts.join(" · ");
+function changeDetail(row: Diaper, t: (key: Parameters<typeof translate>[1]) => string): string {
+  if (row.kind === "both") return t("mixed");
+  return t(row.kind);
 }
 
 function feedDetail(
@@ -469,28 +465,18 @@ function feedDetail(
   t: (key: Parameters<typeof translate>[1]) => string,
 ): string {
   if (feed.kind === "bottle") {
-    return `${t("bottle")} ${feed.bottleMl ?? 0} ml · ${feed.bottleContents === "formula" ? t("formula") : t("breastMilk")}`;
+    const name = feed.bottleContents === "breast_milk" ? t("breastMilk") : t("formula");
+    return `${name} ${feed.bottleMl ?? 0} ml`;
   }
   const totals = sideTotalsMs(feed, now);
-  return `${t("left")} ${formatMinutes(totals.left / 60_000, locale)} · ${t("right")} ${formatMinutes(
-    totals.right / 60_000,
-    locale,
-  )} · ${formatMinutes(breastElapsedMs(feed, now) / 60_000, locale)}`;
+  const side = totals.right > totals.left ? t("right") : t("left");
+  return `${side} ${formatMinutes(breastElapsedMs(feed, now) / 60_000, locale)}`;
 }
 
 function signedWeight(deltaG: number, unit: WeightUnit): string {
   const sign = deltaG > 0 ? "+" : deltaG < 0 ? "−" : "";
   return `${sign}${formatWeight(Math.abs(deltaG), unit)}`;
 }
-
-const COLOR_KEY = {
-  yellow: "colorYellow",
-  green: "colorGreen",
-  brown: "colorBrown",
-  black: "colorBlack",
-  red: "colorRed",
-  white: "colorWhite",
-} as const satisfies Record<PoopColor, "colorYellow" | "colorGreen" | "colorBrown" | "colorBlack" | "colorRed" | "colorWhite">;
 
 const styles = StyleSheet.create({
   column: { flex: 1 },

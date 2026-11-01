@@ -2,13 +2,13 @@
 
 Personal log for two parents. Goal: log feeds, wet and dirty diapers, and weight, and compare them with published ranges, in calm wording. One baby per household in the UI. English default, Korean in `src/i18n/index.ts` (key-aligned). Not a store product.
 
-Shipped **1.3.3** (Android `versionCode` 12). [feeding-tracker-1.3.3.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.3-prototype/feeding-tracker-1.3.3.apk). Rules: [AGENTS.md](../AGENTS.md).
+Shipped **1.3.4** (Android `versionCode` 13). [feeding-tracker-1.3.4.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.4-prototype/feeding-tracker-1.3.4.apk). Rules: [AGENTS.md](../AGENTS.md).
 
-Light palette only: cream `#FFFDF5`, white cards, pink `#F8C8C4` actions with `#333333` text, mint `#CDE5D8` and blue `#BAD4E0` charts, yellow `#FEF3B7` chips. Weight unit is kg or lbs. The sync cursor is stored per household, so joining an older household still pulls its baby. Settings can restore a previous household.
+Settings theme is System, Light, or Dark. Light page `#FBF9F5`, dark page `#333945`. Feed uses the feeding blue, Change uses the diaper green, buttons use `primaryButton`. Home has one latest-activity list. Growth shows Weight by Week and Gain per week. The sync cursor is still per household.
 
 ## Stack
 
-Expo SDK 58, React Native, expo-router, TypeScript. `@/*` → `src/*`. Phone SQLite `feeding-tracker.db` is what screens read (`src/data/sqliteRepository.ts`). Tokens in `src/ui/theme.ts`. Icons are react-native-svg, including the tab bar. Launcher, adaptive icon, and splash are a chubby bottle of white milk on pink `#F8C8C4`. Package `com.hoopslam.feedingtracker`, scheme `feedinglog`.
+Expo SDK 58, React Native, expo-router, TypeScript. `@/*` → `src/*`. Phone SQLite `feeding-tracker.db` is what screens read (`src/data/sqliteRepository.ts`). Tokens in `src/ui/theme.ts`. Icons are react-native-svg, including the tab bar. Launcher, adaptive icon, and splash are a chubby bottle of white milk on `#E8988A`. Package `com.hoopslam.feedingtracker`, scheme `feedinglog`.
 
 ## Shipped
 

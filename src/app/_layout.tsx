@@ -8,7 +8,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { AppStateProvider, useApp } from "@/state/AppState";
 import { authCallbackFromUrl } from "@/sync/authCallback";
 import { inviteCodeFromUrl } from "@/sync/config";
-import { useColors } from "@/ui/theme";
+import { useColors, useThemeMode } from "@/ui/theme";
 import { Screen, Title, Muted } from "@/ui/ui";
 
 import "../global.css";
@@ -26,6 +26,7 @@ export default function RootLayout() {
 function RootNavigator() {
   const { ready, error, baby, account, rememberInvite, completeAuthLink } = useApp();
   const colors = useColors();
+  const mode = useThemeMode();
   const pathname = usePathname();
   const router = useRouter();
   const pathnameRef = useRef(pathname);
@@ -78,7 +79,7 @@ function RootNavigator() {
 
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style={mode === "dark" ? "light" : "dark"} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="onboarding" />
