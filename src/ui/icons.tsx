@@ -122,10 +122,11 @@ export function DiaperIcon({ color, size = 28 }: { color: string; size?: number 
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
-        d="M3.2 8.2c0-1 .8-1.8 1.8-1.8h14c1 0 1.8.8 1.8 1.8v1.4c0 .5-.3.9-.7 1.1l-2.2 1.1c1.1.7 1.8 1.9 1.8 3.3 0 2.6-2.6 4.9-6.7 4.9h-2c-4.1 0-6.7-2.3-6.7-4.9 0-1.4.7-2.6 1.8-3.3L3.9 10.7c-.4-.2-.7-.6-.7-1.1V8.2Z"
+        d="M6.2 5.2h11.6c.9 0 1.6.7 1.6 1.6v1.1c1.5.2 2.6 1.4 2.6 3v.4c0 4.4-3 7.7-7.8 7.7h-4.4C5 19 2 15.7 2 11.3v-.4c0-1.6 1.1-2.8 2.6-3V6.8c0-.9.7-1.6 1.6-1.6Z"
         fill={color}
       />
-      <Path d="M7.2 7.2v2.4M16.8 7.2v2.4M8.6 15.4h6.8" stroke={color} strokeWidth={1.4} strokeLinecap="round" />
+      <Path d="M3.1 8.6h2.4v3.1H3.1zM18.5 8.6H21v3.1h-2.5z" fill={color} />
+      <Path d="M7 6.4h10M8.2 14.6h7.6" stroke={color} strokeWidth={1.4} strokeLinecap="round" />
     </Svg>
   );
 }

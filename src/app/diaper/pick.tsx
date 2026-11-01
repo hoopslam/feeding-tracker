@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useRef } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { createDiaper } from "@/domain/diapers";
@@ -9,9 +9,10 @@ import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
 import { showDiaperToast } from "@/ui/diaperToast";
 import { tapHaptic } from "@/ui/haptics";
-import { DiaperKindMarks } from "@/ui/icons";
+import { DiaperIcon, DiaperKindMarks } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
-import { NavBar, Screen } from "@/ui/ui";
+import { Muted, NavBar, Screen } from "@/ui/ui";
+import { dataStamp, usePagedDiapers } from "@/ui/useHomeLog";
 
 export default function DiaperPickScreen() {
   const app = useApp();
@@ -20,6 +21,7 @@ export default function DiaperPickScreen() {
   const baby = app.baby;
   const busy = useRef(false);
   const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
+  const history = usePagedDiapers(baby?.id ?? "", dataStamp(app.diapers));
 
   if (!baby) return null;
 
@@ -48,11 +50,23 @@ export default function DiaperPickScreen() {
   return (
     <Screen>
       <NavBar title={t("homeChange")} backLabel={t("close")} onBack={() => router.back()} />
-      <View style={styles.body}>
-        <KindButton kind="pee" label={t("pee")} background={colors.primary} color={colors.onAccent} onPress={() => void save("pee")} />
-        <KindButton kind="poop" label={t("poop")} background={colors.change} color={colors.onAccent} onPress={() => void save("poop")} />
-        <KindButton kind="both" label={t("both")} background={colors.bottle} color={colors.onAccent} onPress={() => void save("both")} />
-      </View>
+      <ScrollView contentContainerStyle={styles.body}>
+        <KindButton kind="pee" label={t("pee")} background={colors.diaper} color={colors.onAccent} onPress={() => void save("pee")} />
+        <KindButton kind="poop" label={t("poop")} background={colors.diaper} color={colors.onAccent} onPress={() => void save("poop")} />
+        <KindButton kind="both" label={t("both")} background={colors.diaper} color={colors.onAccent} onPress={() => void save("both")} />
+        <Muted>{t("latestActivity")}</Muted>
+        {history.rows.map((row) => (
+          <Pressable key={row.id} accessibilityRole="button" onPress={() => router.push(`/diaper/${row.id}`)} style={styles.history}>
+            <DiaperIcon color={colors.diaper} size={22} />
+            <Text style={{ color: colors.muted, flex: 1 }}>{row.kind === "both" ? t("mixed") : t(row.kind)}</Text>
+          </Pressable>
+        ))}
+        {history.hasMore ? (
+          <Pressable accessibilityRole="button" onPress={history.showMore}>
+            <Text style={{ color: colors.ink, fontWeight: "800" }}>{t("showMore")}</Text>
+          </Pressable>
+        ) : null}
+      </ScrollView>
     </Screen>
   );
 }
@@ -86,6 +100,7 @@ function KindButton({
 
 const styles = StyleSheet.create({
   body: { padding: 20, gap: 12 },
+  history: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10 },
   kind: { minHeight: 76, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   kindRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   kindText: { fontSize: 22, fontWeight: "800" },

@@ -64,20 +64,26 @@ export function VolumeChart({
         summary={t("volumeLineShort")}
         detail={`${t("volumeNote")} ${hasBand ? t("volumeBand") : ""} ${hasLine ? t("volumeLine") : ""} ${t("whoAttribution")}`}
       />
-      <View style={styles.legend}>
-        <Swatch color={colors.feed} label={t("breastMilk")} />
-        <Swatch color={colors.bottle} label={t("formula")} />
-        <Swatch color={colors.muted} label={t("unspecifiedContents")} />
-      </View>
+      {days.some((day) => day.bottleMl > 0) ? (
+        <View style={styles.legend}>
+          <Swatch color={colors.feed} label={t("breastMilk")} />
+          <Swatch color={colors.bottle} label={t("formula")} />
+          <Swatch color={colors.muted} label={t("unspecifiedContents")} />
+        </View>
+      ) : null}
       {width > 0 ? (
         <ChartScroll width={width} contentWidth={slot}>
-          <BottleBars days={days} width={slot} height={mlHeight} compact={compact} />
-          <Text style={[styles.subhead, { color: colors.ink }]}>{t("breastMinutesTitle")}</Text>
-          <MinuteBars days={days} width={slot} height={minuteHeight} compact={compact} locale={locale} />
+          {days.some((day) => day.bottleMl > 0) ? (
+            <BottleBars days={days} width={slot} height={mlHeight} compact={compact} />
+          ) : null}
+          {days.some((day) => day.breastMinutes > 0) ? (
+            <>
+              <Text style={[styles.subhead, { color: colors.ink }]}>{t("breastMinutesTitle")}</Text>
+              <MinuteBars days={days} width={slot} height={minuteHeight} compact={compact} locale={locale} />
+            </>
+          ) : null}
         </ChartScroll>
-      ) : (
-        <View style={{ height: mlHeight + minuteHeight }} />
-      )}
+      ) : null}
     </View>
   );
 }

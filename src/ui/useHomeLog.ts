@@ -13,6 +13,43 @@ export function dataStamp(rows: readonly { updatedAt: string }[]): string {
   return `${rows.length}:${max}`;
 }
 
+export type ActivityItem =
+  | { kind: "feed"; at: string; feed: Feed }
+  | { kind: "diaper"; at: string; diaper: Diaper };
+
+export function usePagedActivity(babyId: string, refreshKey: string) {
+  const [extra, setExtra] = useState(0);
+  const [rows, setRows] = useState<ActivityItem[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+
+  useEffect(() => {
+    setExtra(0);
+  }, [babyId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const limit = visibleLimit(extra);
+    void getRepository()
+      .then((repository) =>
+        Promise.all([repository.listFeedsPage(babyId, limit, 0), repository.listDiapersPage(babyId, limit, 0)]),
+      )
+      .then(([feeds, diapers]) => {
+        if (cancelled) return;
+        const merged: ActivityItem[] = [
+          ...feeds.rows.map((feed) => ({ kind: "feed" as const, at: feed.startedAt, feed })),
+          ...diapers.rows.map((diaper) => ({ kind: "diaper" as const, at: diaper.at, diaper })),
+        ].sort((a, b) => b.at.localeCompare(a.at) || (a.kind === "feed" ? a.feed.id : a.diaper.id).localeCompare(b.kind === "feed" ? b.feed.id : b.diaper.id));
+        setRows(merged.slice(0, limit));
+        setHasMore(feeds.hasMore || diapers.hasMore || merged.length > limit);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [babyId, extra, refreshKey]);
+
+  return { rows, hasMore, showMore: () => setExtra((pages) => pages + 1) };
+}
+
 export function usePagedFeeds(babyId: string, refreshKey: string) {
   const [extra, setExtra] = useState(0);
   const [rows, setRows] = useState<Feed[]>([]);

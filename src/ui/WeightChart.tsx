@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Line, Path, Polyline, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, Line, Path, Polyline, Rect, Text as SvgText } from "react-native-svg";
 
 import { calendarDaysBetween } from "@/domain/dates";
 import { PERCENTILE_Z, valueAtZ } from "@/domain/lms";
@@ -20,6 +20,7 @@ export function WeightChart({
   height = 250,
   compact = false,
   weightUnit = "kg",
+  babyName = "",
 }: {
   locale: Locale;
   sex: Sex;
@@ -29,12 +30,13 @@ export function WeightChart({
   height?: number;
   compact?: boolean;
   weightUnit?: "kg" | "lbs";
+  babyName?: string;
 }) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
   const pad = compact
     ? { left: 30, right: 6, top: 6, bottom: 16 }
-    : { left: 44, right: 10, top: 16, bottom: 32 };
+    : { left: 64, right: 10, top: 16, bottom: 32 };
 
   const model = useMemo(() => {
     const ages = weights
@@ -116,12 +118,12 @@ export function WeightChart({
             />
           ))}
           {yTicks.map((tick) => (
-            <SvgText key={`y-${tick}`} x={2} y={yOf(tick) + 3} fill={colors.muted} fontSize={labelSize}>
+            <SvgText key={`y-${tick}`} x={18} y={yOf(tick) + 3} fill={colors.muted} fontSize={labelSize}>
               {tick.toFixed(1)}
             </SvgText>
           ))}
-          <Path d={area("p3", "p97")} fill={colors.bandWide} stroke={colors.bandWideStroke} strokeWidth={1.5} />
-          <Path d={area("p15", "p85")} fill={colors.bandMid} stroke={colors.bandMidStroke} strokeWidth={1.5} />
+          <Path d={area("p3", "p97")} fill={colors.bandWide} fillOpacity={0.3} stroke={colors.bandWideStroke} strokeWidth={1.25} />
+          <Path d={area("p15", "p85")} fill={colors.bandMid} fillOpacity={0.35} stroke={colors.bandMidStroke} strokeWidth={1.25} />
           <Polyline points={line("p50")} fill="none" stroke={colors.ink} strokeWidth={4} />
           <Polyline points={line("p50")} fill="none" stroke={colors.onAccent} strokeWidth={1.75} />
           <Circle
@@ -148,7 +150,7 @@ export function WeightChart({
               {Math.round(day / 7)}
             </SvgText>
           ))}
-          <SvgText x={4} y={12} fill={colors.ink} fontSize={11} fontWeight="700">
+          <SvgText x={0} y={14} fill={colors.ink} fontSize={11} fontWeight="700">
             {weightUnit === "lbs" ? "lbs" : "kg"}
           </SvgText>
           <SvgText x={pad.left} y={height - 2} fill={colors.ink} fontSize={11} fontWeight="700">
@@ -160,22 +162,87 @@ export function WeightChart({
       )}
       {compact ? null : (
         <View style={styles.legend}>
-          <Legend swatch={colors.bandWide} label="3 / 97" />
-          <Legend swatch={colors.bandMid} label="15 / 85" />
-          <Legend swatch={colors.onAccent} label="50" />
-          <Legend swatch={colors.growth} label={translate(locale, "legendBaby")} />
+          <Legend swatch={colors.bandWide} label={translate(locale, "legendMost")} />
+          <Legend swatch={colors.bandMid} label={translate(locale, "legendMiddle")} />
+          <Legend swatch={colors.ink} label={translate(locale, "legendAverage")} />
+          <Legend swatch={colors.ink} label={translate(locale, "legendWeighIns", { name: babyName })} dot />
         </View>
       )}
     </View>
   );
 }
 
-function Legend({ swatch, label }: { swatch: string; label: string }) {
+function Legend({ swatch, label, dot = false }: { swatch: string; label: string; dot?: boolean }) {
   const colors = useColors();
   return (
     <View style={styles.legendItem}>
-      <View style={[styles.swatch, { backgroundColor: swatch, borderColor: colors.line, borderWidth: 1 }]} />
+      <View
+        style={[
+          dot ? styles.dot : styles.swatch,
+          { backgroundColor: swatch, borderColor: colors.ink, borderWidth: 1, opacity: dot ? 1 : 0.45 },
+        ]}
+      />
       <Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text>
+    </View>
+  );
+}
+
+export function WeeklyGainChart({
+  weeks,
+  weightUnit,
+}: {
+  weeks: { week: number; grams: number; measured: boolean }[];
+  weightUnit: "kg" | "lbs";
+}) {
+  const colors = useColors();
+  const [width, setWidth] = useState(0);
+  const height = 180;
+  const unit = weightUnit === "lbs" ? "lbs" : "kg";
+  const values = weeks.map((week) => (weightUnit === "lbs" ? week.grams / 453.59237 : week.grams / 1000));
+  const max = Math.max(0.01, ...values.map((value) => Math.abs(value)));
+  return (
+    <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+      {width > 0 ? (
+        <Svg width={width} height={height}>
+          <SvgText x={0} y={12} fill={colors.ink} fontSize={11} fontWeight="700">
+            {unit}
+          </SvgText>
+          <SvgText x={28} y={height - 2} fill={colors.ink} fontSize={11} fontWeight="700">
+            Age (weeks)
+          </SvgText>
+          {weeks.map((week, index) => {
+            const slot = (width - 36) / weeks.length;
+            const value = values[index];
+            const barH = (Math.abs(value) / max) * (height - 36);
+            const x = 28 + slot * index + slot * 0.2;
+            const y = height - 18 - barH;
+            return (
+              <Rect
+                key={week.week}
+                x={x}
+                y={y}
+                width={slot * 0.6}
+                height={Math.max(1, barH)}
+                fill={colors.feeding}
+                fillOpacity={week.measured ? 0.9 : 0.28}
+                stroke={colors.feeding}
+                strokeWidth={1}
+                strokeDasharray={week.measured ? undefined : "3 2"}
+              />
+            );
+          })}
+          {weeks.map((week, index) => {
+            const slot = (width - 36) / weeks.length;
+            return (
+              <SvgText key={`w-${week.week}`} x={28 + slot * index} y={height - 16} fill={colors.muted} fontSize={10}>
+                {week.week}
+              </SvgText>
+            );
+          })}
+        </Svg>
+      ) : (
+        <View style={{ height }} />
+      )}
     </View>
   );
 }
@@ -184,7 +251,8 @@ const styles = StyleSheet.create({
   axis: { fontSize: 12, fontWeight: "700", marginBottom: 4 },
   legend: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 4 },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 4 },
-  swatch: { width: 10, height: 10, borderRadius: 5 },
+  swatch: { width: 14, height: 10, borderRadius: 2 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
 });
 
 export type { Point };
