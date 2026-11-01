@@ -100,11 +100,9 @@ export function WeightChart({
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       accessibilityLabel={translate(locale, "chartTitle")}
     >
-      {compact ? null : (
-        <Text style={[styles.axis, { color: colors.muted }]}>
-          {translate(locale, "chartWeight")} · {translate(locale, "chartAge")}
-        </Text>
-      )}
+      <Text style={[styles.axis, { color: colors.ink }]}>
+        {translate(locale, "chartWeight")} · {translate(locale, "chartAge")}
+      </Text>
       {width > 0 ? (
         <Svg width={width} height={height}>
           {yTicks.map((tick) => (
@@ -123,8 +121,8 @@ export function WeightChart({
               {tick.toFixed(1)}
             </SvgText>
           ))}
-          <Path d={area("p3", "p97")} fill={colors.growth} />
-          <Path d={area("p15", "p85")} fill={colors.primary} />
+          <Path d={area("p3", "p97")} fill={colors.bandWide} />
+          <Path d={area("p15", "p85")} fill={colors.bandMid} />
           <Polyline points={line("p50")} fill="none" stroke={colors.ink} strokeWidth={4} />
           <Polyline points={line("p50")} fill="none" stroke={colors.onAccent} strokeWidth={1.75} />
           <Circle
@@ -148,7 +146,7 @@ export function WeightChart({
           ))}
           {xTicks.map((day) => (
             <SvgText key={`x-${day}`} x={xOf(day) - 8} y={height - 4} fill={colors.muted} fontSize={labelSize}>
-              {day}
+              {Math.round(day / 7)}
             </SvgText>
           ))}
         </Svg>
@@ -157,8 +155,8 @@ export function WeightChart({
       )}
       {compact ? null : (
         <View style={styles.legend}>
-          <Legend swatch={colors.growth} label="3 / 97" />
-          <Legend swatch={colors.primary} label="15 / 85" />
+          <Legend swatch={colors.bandWide} label="3 / 97" />
+          <Legend swatch={colors.bandMid} label="15 / 85" />
           <Legend swatch={colors.onAccent} label="50" />
           <Legend swatch={colors.growth} label={translate(locale, "legendBaby")} />
         </View>

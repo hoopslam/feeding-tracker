@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Alert,
   Platform,
@@ -199,6 +199,44 @@ export function TextField({
         { color: colors.ink, borderColor: colors.line, backgroundColor: colors.card },
       ]}
     />
+  );
+}
+
+export function InfoLine({ summary, detail }: { summary: string; detail: string }) {
+  const colors = useColors();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Text style={{ color: colors.ink, flex: 1, fontSize: 15, lineHeight: 20 }}>{summary}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={summary}
+          onPress={() => setOpen((value) => !value)}
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: colors.line,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Text style={{ color: colors.ink, fontWeight: "800" }}>i</Text>
+        </Pressable>
+      </View>
+      {open ? <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }}>{detail}</Text> : null}
+    </View>
+  );
+}
+
+export function AxisCaption({ y, x }: { y: string; x: string }) {
+  const colors = useColors();
+  return (
+    <Text style={{ color: colors.ink, fontSize: 13, fontWeight: "700" }}>
+      {y} · {x}
+    </Text>
   );
 }
 
