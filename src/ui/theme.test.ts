@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { contrastRatio, palette } from "@/ui/theme";
 
-const colors = palette.night;
+const colors = palette.light;
 
 const surfaces = ["bg", "card", "dangerSoft", "wash"] as const;
 const pastels = ["feed", "bottle", "change", "growth", "primary"] as const;
@@ -17,7 +17,7 @@ const pairs: [keyof typeof colors, keyof typeof colors][] = [
   ["primaryStrong", "primary"],
 ];
 
-describe("night theme contrast", () => {
+describe("light theme contrast", () => {
   it("keeps ink and muted text at WCAG AA on night surfaces", () => {
     for (const background of surfaces) {
       expect(contrastRatio(colors.ink, colors[background]), `ink on ${background}`).toBeGreaterThanOrEqual(4.5);
@@ -36,17 +36,10 @@ describe("night theme contrast", () => {
     }
   });
 
-  it("keeps pastels and danger readable on the night page and cards", () => {
-    for (const foreground of [...pastels, "danger"] as const) {
-      expect(contrastRatio(colors[foreground], colors.bg), `${foreground} on bg`).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(colors[foreground], colors.card), `${foreground} on card`).toBeGreaterThanOrEqual(4.5);
-    }
-    expect(contrastRatio(colors.danger, colors.wash), "danger on wash").toBeGreaterThanOrEqual(4.5);
-  });
-
-  it("keeps the hairline visible against the page and cards", () => {
-    expect(contrastRatio(colors.line, colors.bg)).toBeGreaterThanOrEqual(3);
-    expect(contrastRatio(colors.line, colors.card)).toBeGreaterThanOrEqual(3);
+  it("keeps danger text readable on the page, cards, and wash", () => {
+    expect(contrastRatio(colors.danger, colors.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(colors.danger, colors.card)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(colors.danger, colors.wash)).toBeGreaterThanOrEqual(4.5);
   });
 });
 

@@ -121,7 +121,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setVaccines(nextVaccines);
     setTodos(nextTodos);
     setLocaleState(language === "ko" || language === "en" ? language : "en");
-    setWeightUnitState(unit === "g" ? "g" : "kg");
+    setWeightUnitState(unit === "lbs" ? "lbs" : "kg");
     setRemindersEnabledState(reminders === "1");
   }, []);
 

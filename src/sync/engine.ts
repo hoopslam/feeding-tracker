@@ -449,7 +449,10 @@ async function dropForeignOutbox(repository: Repository, householdId: string): P
 }
 
 async function pullHousehold(repository: Repository, householdId: string): Promise<void> {
-  const cursor = (await repository.getSetting("syncCursor")) || EPOCH;
+  // One cursor per household. A global cursor skips an older joined log, so the
+  // phone thinks that household has no baby and opens onboarding.
+  const cursorKey = `syncCursor:${householdId}`;
+  const cursor = (await repository.getSetting(cursorKey)) || EPOCH;
   const [babies, feeds, weights, diapers, vaccines, todos] = await Promise.all([
     selectChanged("babies", householdId, cursor),
     selectChanged("feeds", householdId, cursor),
@@ -493,7 +496,7 @@ async function pullHousehold(repository: Repository, householdId: string): Promi
     ...remoteVaccines,
     ...remoteTodos,
   ];
-  await repository.setSetting("syncCursor", nextCursor(cursor, stamped));
+  await repository.setSetting(cursorKey, nextCursor(cursor, stamped));
 }
 
 type ChangedRow = { id: string; updated_at: string };

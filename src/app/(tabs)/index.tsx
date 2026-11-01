@@ -96,7 +96,7 @@ export default function HomeScreen() {
             }}
             style={[styles.iconButton, { borderColor: colors.line, backgroundColor: colors.card }]}
           >
-            <GearIcon color={colors.primary} />
+            <GearIcon color={colors.ink} />
           </Pressable>
         </View>
 
@@ -190,7 +190,7 @@ export default function HomeScreen() {
                 { backgroundColor: colors.feed, borderColor: colors.line, opacity: pressed ? 0.9 : 1 },
               ]}
             >
-              <BottleIcon color={colors.feedStrong} size={32} />
+              <BottleIcon color={colors.feedStrong} size={52} />
               <Text style={[styles.tileLabel, { color: colors.feedStrong }]}>{t("homeFeed")}</Text>
             </Pressable>
             <Pressable
@@ -205,7 +205,7 @@ export default function HomeScreen() {
                 { backgroundColor: colors.change, borderColor: colors.line, opacity: pressed ? 0.9 : 1 },
               ]}
             >
-              <DiaperIcon color={colors.changeStrong} size={32} />
+              <DiaperIcon color={colors.changeStrong} size={52} />
               <Text style={[styles.tileLabel, { color: colors.changeStrong }]}>{t("homeChange")}</Text>
             </Pressable>
           </View>
@@ -313,6 +313,7 @@ export default function HomeScreen() {
                   weights={app.weights}
                   height={120}
                   compact
+                  weightUnit={app.weightUnit}
                 />
               </View>
             </Pressable>
