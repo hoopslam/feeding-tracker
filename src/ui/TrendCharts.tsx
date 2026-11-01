@@ -6,7 +6,7 @@ import type { DailyVolume, MonthGain, VolumeWindow } from "@/domain/trends";
 import { translate, type Locale } from "@/i18n";
 import { monthWindowLabel } from "@/i18n/format";
 import { useColors } from "@/ui/theme";
-import { Muted } from "@/ui/ui";
+import { AxisCaption, InfoLine, Muted } from "@/ui/ui";
 
 const WINDOWS: VolumeWindow[] = ["14", "30", "all"];
 
@@ -60,9 +60,11 @@ export function VolumeChart({
           })}
         </View>
       ) : null}
-      <Muted>{t("volumeNote")}</Muted>
-      {hasBand ? <Muted>{t("volumeBand")}</Muted> : null}
-      {hasLine ? <Muted>{t("volumeLine")}</Muted> : null}
+      <InfoLine
+        summary={t("volumeLineShort")}
+        detail={`${t("volumeNote")} ${hasBand ? t("volumeBand") : ""} ${hasLine ? t("volumeLine") : ""}`}
+      />
+      <AxisCaption y={t("axisMl")} x={t("axisWeeks")} />
       <View style={styles.legend}>
         <Swatch color={colors.feed} label={t("breastMilk")} />
         <Swatch color={colors.bottle} label={t("formula")} />
@@ -100,7 +102,8 @@ export function GainChart({
 
   return (
     <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.block}>
-      <Muted>{t("gainChartNote")}</Muted>
+      <InfoLine summary={t("gainChartLine")} detail={t("gainChartNote")} />
+      <AxisCaption y={t("axisGain")} x={t("axisWeeks")} />
       {width > 0 ? (
         <ChartScroll width={width} contentWidth={slot}>
           <GainBars months={months} width={slot} height={height} locale={locale} compact={compact} />

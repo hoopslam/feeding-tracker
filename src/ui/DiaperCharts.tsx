@@ -6,7 +6,7 @@ import type { DiaperDay } from "@/domain/diapers";
 import { WET_REFERENCE_MIN } from "@/domain/diapers";
 import { translate, type Locale } from "@/i18n";
 import { useColors } from "@/ui/theme";
-import { Muted } from "@/ui/ui";
+import { AxisCaption, InfoLine } from "@/ui/ui";
 
 export function WetDiaperChart({
   days,
@@ -23,6 +23,7 @@ export function WetDiaperChart({
       locale={locale}
       compact={compact}
       noteKey="wetChartNote"
+      lineKey="wetChartLine"
       pick={(day) => day.wet}
       colorKey="primary"
       band
@@ -45,6 +46,7 @@ export function PoopChart({
       locale={locale}
       compact={compact}
       noteKey="poopChartNote"
+      lineKey="poopChartLine"
       pick={(day) => day.poop}
       colorKey="change"
       band={false}
@@ -57,6 +59,7 @@ function CountChart({
   locale,
   compact,
   noteKey,
+  lineKey,
   pick,
   colorKey,
   band,
@@ -65,6 +68,7 @@ function CountChart({
   locale: Locale;
   compact: boolean;
   noteKey: "wetChartNote" | "poopChartNote";
+  lineKey: "wetChartLine" | "poopChartLine";
   pick: (day: DiaperDay) => number;
   colorKey: "primary" | "change";
   band: boolean;
@@ -75,7 +79,8 @@ function CountChart({
   const slot = Math.max(width, days.length * (compact ? 0 : 28));
   return (
     <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.block}>
-      <Muted>{translate(locale, noteKey)}</Muted>
+      <InfoLine summary={translate(locale, lineKey)} detail={translate(locale, noteKey)} />
+      <AxisCaption y={translate(locale, "axisCount")} x={translate(locale, "axisWeeks")} />
       {width > 0 ? (
         <ChartScroll width={width} contentWidth={slot}>
           <Bars

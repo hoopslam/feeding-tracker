@@ -9,16 +9,12 @@ export function GearIcon({ color, size = 24 }: { color: string; size?: number })
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
-        d="M12 15.4a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8Z"
+        d="M10.2 2.6h3.6l.5 2.2a6.8 6.8 0 0 1 1.8.8l2-1.1 2.5 2.5-1.1 2c.4.6.6 1.2.8 1.8l2.2.5v3.6l-2.2.5a6.8 6.8 0 0 1-.8 1.8l1.1 2-2.5 2.5-2-1.1a6.8 6.8 0 0 1-1.8.8l-.5 2.2h-3.6l-.5-2.2a6.8 6.8 0 0 1-1.8-.8l-2 1.1-2.5-2.5 1.1-2a6.8 6.8 0 0 1-.8-1.8l-2.2-.5V9.8l2.2-.5c.2-.6.4-1.2.8-1.8l-1.1-2 2.5-2.5 2 1.1c.5-.3 1.1-.6 1.8-.8l.5-2.2Z"
         stroke={color}
-        strokeWidth={1.8}
+        strokeWidth={1.6}
+        strokeLinejoin="round"
       />
-      <Path
-        d="M12 3.2v2.1M12 18.7v2.1M4.7 6.1l1.5 1.5M17.8 16.4l1.5 1.5M3.2 12h2.1M18.7 12h2.1M4.7 17.9l1.5-1.5M17.8 7.6l1.5-1.5"
-        stroke={color}
-        strokeWidth={1.8}
-        strokeLinecap="round"
-      />
+      <Path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" stroke={color} strokeWidth={1.6} />
     </Svg>
   );
 }
@@ -27,12 +23,14 @@ export function BottleIcon({ color, size = 28 }: { color: string; size?: number 
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
-        d="M9.2 2.8h5.6v2.1c2.1.5 3.4 1.9 3.4 4v9.2c0 1.7-1.5 3.1-3.4 3.1H9.2c-1.9 0-3.4-1.4-3.4-3.1V8.9c0-2.1 1.3-3.5 3.4-4V2.8Z"
-        stroke={color}
-        strokeWidth={1.8}
-        strokeLinejoin="round"
+        d="M10.2 1.8h3.6c.7 0 1.2.5 1.2 1.2S14.5 4.2 13.8 4.2h-.4v1.1h2c.9 0 1.6.7 1.6 1.6v.5H7v-.5c0-.9.7-1.6 1.6-1.6h2V4.2h-.4c-.7 0-1.2-.5-1.2-1.2s.5-1.2 1.2-1.2Z"
+        fill={color}
       />
-      <Path d="M8.6 13.2h6.8" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
+      <Path
+        d="M4.6 8.4h14.8c1.3 0 2.2 1.3 2.2 2.8v6.2c0 2.6-2.6 4.8-5.8 4.8H8.2c-3.2 0-5.8-2.2-5.8-4.8v-6.2c0-1.5.9-2.8 2.2-2.8Z"
+        fill={color}
+      />
+      <Path d="M7.4 14.6h9.2" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
     </Svg>
   );
 }
@@ -124,17 +122,10 @@ export function DiaperIcon({ color, size = 28 }: { color: string; size?: number 
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
-        d="M5 7.2c0-1.2 1.4-2.2 3.2-2.2h7.6C17.6 5 19 6 19 7.2V13c0 3.4-2.6 6.2-7 6.2S5 16.4 5 13V7.2Z"
-        stroke={color}
-        strokeWidth={1.8}
-        strokeLinejoin="round"
+        d="M3.2 8.2c0-1 .8-1.8 1.8-1.8h14c1 0 1.8.8 1.8 1.8v1.4c0 .5-.3.9-.7 1.1l-2.2 1.1c1.1.7 1.8 1.9 1.8 3.3 0 2.6-2.6 4.9-6.7 4.9h-2c-4.1 0-6.7-2.3-6.7-4.9 0-1.4.7-2.6 1.8-3.3L3.9 10.7c-.4-.2-.7-.6-.7-1.1V8.2Z"
+        fill={color}
       />
-      <Path
-        d="M8.2 11.2c.7 1.5 2 2.3 3.8 2.3s3.1-.8 3.8-2.3"
-        stroke={color}
-        strokeWidth={1.8}
-        strokeLinecap="round"
-      />
+      <Path d="M7.2 7.2v2.4M16.8 7.2v2.4M8.6 15.4h6.8" stroke={color} strokeWidth={1.4} strokeLinecap="round" />
     </Svg>
   );
 }

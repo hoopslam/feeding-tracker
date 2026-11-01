@@ -10,7 +10,7 @@ import { translate } from "@/i18n";
 import { formatDay } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { useColors } from "@/ui/theme";
-import { Card, Muted } from "@/ui/ui";
+import { Card, InfoLine } from "@/ui/ui";
 import { useNow } from "@/ui/useNow";
 
 /** Published ranges for today. Lives on Growth; Home links here. */
@@ -92,18 +92,21 @@ export function FeedContextCard() {
         />
       ) : null}
       {context.formulaEveryHours ? (
-        <Muted>
-          {t("contextInterval")}: {context.formulaEveryHours.min}–{context.formulaEveryHours.max}
-          {app.locale === "ko" ? "시간" : " h"}. {t("contextIntervalBody")}
-        </Muted>
+        <InfoLine
+          summary={`${t("contextInterval")} ${context.formulaEveryHours.min}–${context.formulaEveryHours.max}${
+            app.locale === "ko" ? "시간" : " h"
+          }`}
+          detail={t("contextIntervalBody")}
+        />
       ) : null}
       {context.formulaDailyBandMl ? (
-        <Muted>
-          {t("contextFourMonth")}: {context.formulaDailyBandMl.min}–{context.formulaDailyBandMl.max} ml.{" "}
-          {t("contextFourMonthBody")}
-        </Muted>
-      ) : null}
-      <Muted>{t("contextFormulaOnly")}</Muted>
+        <InfoLine
+          summary={`${t("contextFourMonth")} ${context.formulaDailyBandMl.min}–${context.formulaDailyBandMl.max} ml`}
+          detail={`${t("contextFourMonthBody")} ${t("contextFormulaOnly")}`}
+        />
+      ) : (
+        <InfoLine summary={t("contextPerFeed")} detail={t("contextFormulaOnly")} />
+      )}
       <Pressable accessibilityRole="button" onPress={() => router.push("/sources")}>
         <Text style={{ color: colors.primary, fontWeight: "700" }}>{t("contextSources")}</Text>
       </Pressable>
@@ -126,9 +129,7 @@ function Compare({
   return (
     <View style={styles.compare}>
       <Text style={[styles.section, { color: colors.ink }]}>{label}</Text>
-      <Text style={{ color: colors.ink, fontSize: 16, fontWeight: "700" }}>{actual}</Text>
-      <Text style={{ color: colors.ink, fontSize: 16 }}>{published}</Text>
-      <Muted>{body}</Muted>
+      <InfoLine summary={`${actual} · ${published}`} detail={body} />
     </View>
   );
 }

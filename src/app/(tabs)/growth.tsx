@@ -22,7 +22,7 @@ import { GainChart, VolumeChart } from "@/ui/TrendCharts";
 import { WeightChart } from "@/ui/WeightChart";
 import { FeedContextCard } from "@/ui/FeedContextCard";
 import { useColors } from "@/ui/theme";
-import { BigButton, Card, Disclaimer, Muted, Screen, Title } from "@/ui/ui";
+import { BigButton, Card, Disclaimer, InfoLine, Muted, Screen, Title } from "@/ui/ui";
 import { useNow } from "@/ui/useNow";
 
 export default function GrowthScreen() {
@@ -116,7 +116,7 @@ export default function GrowthScreen() {
             birthWeightG={baby.birthWeightG}
             weights={app.weights}
           />
-          <Muted>{t("whoAttribution")}</Muted>
+          <InfoLine summary={t("chartAge")} detail={t("whoAttribution")} />
         </Card>
 
         <Card>
@@ -135,7 +135,6 @@ export default function GrowthScreen() {
           <Pressable accessibilityRole="button" onPress={() => router.push("/sources")}>
             <Text style={{ color: colors.primary, fontWeight: "700" }}>{t("contextSources")}</Text>
           </Pressable>
-          <Disclaimer text={t("disclaimerShort")} />
         </Card>
 
         <Card>
@@ -144,7 +143,6 @@ export default function GrowthScreen() {
           <Pressable accessibilityRole="button" onPress={() => router.push("/sources")}>
             <Text style={{ color: colors.primary, fontWeight: "700" }}>{t("contextSources")}</Text>
           </Pressable>
-          <Disclaimer text={t("disclaimerShort")} />
         </Card>
 
         <Card>
@@ -168,8 +166,7 @@ export default function GrowthScreen() {
             ) : ageDays != null && ageDays > 730 ? (
               <Muted>{t("outOfTable")}</Muted>
             ) : null}
-            {showLoss ? <Text style={{ color: colors.ink, lineHeight: 22 }}>{t("lossNote")}</Text> : null}
-            <Disclaimer text={t("disclaimerShort")} />
+            {showLoss ? <InfoLine summary={t("fromBirth")} detail={t("lossNote")} /> : null}
           </Card>
         ) : (
           <Muted>{t("noWeights")}</Muted>
@@ -180,7 +177,6 @@ export default function GrowthScreen() {
           <Text style={[styles.figure, { color: colors.ink }]}>
             {regain == null ? t("regainNone") : t("regainDay", { day: regain })}
           </Text>
-          <Disclaimer text={t("disclaimerShort")} />
         </Card>
 
         <Card>
@@ -214,7 +210,6 @@ export default function GrowthScreen() {
               </View>
             );
           })}
-          <Disclaimer text={t("disclaimerShort")} />
         </Card>
 
         {app.weights.map((weight) => (

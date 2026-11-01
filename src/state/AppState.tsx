@@ -18,10 +18,13 @@ import { completeAuthFromUrl, sendEmailCode, signOutAccount, verifyEmailCode } f
 import { signInWithGoogle, signOutGoogle } from "@/sync/google";
 import {
   acceptInviteCode,
+  activateHousehold,
   createInvite,
+  listMyHouseholds,
   rememberInvite,
   startSync,
   syncNow,
+  type HouseholdChoice,
   type SyncSnapshot,
 } from "@/sync/engine";
 
@@ -64,6 +67,8 @@ type AppData = {
   signOut: () => Promise<void>;
   createInvite: () => Promise<{ code: string; expiresAt: string; link: string }>;
   acceptCode: (code: string) => Promise<void>;
+  listHouseholds: () => Promise<HouseholdChoice[]>;
+  useHousehold: (householdId: string) => Promise<void>;
   syncNow: () => Promise<void>;
   rememberInvite: (code: string) => Promise<void>;
 };
@@ -335,6 +340,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     await reload();
   }, [reload]);
 
+  const listHouseholds = useCallback(async () => listMyHouseholds(), []);
+
+  const useHousehold = useCallback(async (nextHouseholdId: string) => {
+    await activateHousehold(nextHouseholdId);
+    await reload();
+  }, [reload]);
+
   const sync = useCallback(async () => {
     await syncNow();
   }, []);
@@ -383,6 +395,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       signOut,
       createInvite: makeInvite,
       acceptCode,
+      listHouseholds,
+      useHousehold,
       syncNow: sync,
       rememberInvite: storeInvite,
     }),
@@ -425,6 +439,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       signOut,
       makeInvite,
       acceptCode,
+      listHouseholds,
+      useHousehold,
       sync,
       storeInvite,
     ],
