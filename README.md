@@ -1,2 +1,79 @@
-# feeding-tracker
-Baby feeding tracker: one-tap feed logging, two-parent sync, growth context (React Native + Expo + Supabase)
+# Baby Log
+
+A phone log for one baby’s feeds, diapers, weights, and care. Personal sideload, not a store release. Latest APK: v1.3.5-prototype (`versionCode` 14).
+
+The handoff is [docs/PRODUCT.md](docs/PRODUCT.md). Working rules are in [AGENTS.md](AGENTS.md). Update `docs/PRODUCT.md` in the same pull request as any feature or product decision. Branch from `main` and open pull requests into `main`.
+
+The in-app baby bottle is Tabler Icons' `baby-bottle` outline (MIT, https://github.com/tabler/tabler-icons). The diaper icon is original, drawn in that same 24-grid 2px stroke style.
+
+English is the default language. Korean is in Settings. A language already saved on the phone is kept.
+
+## Run it
+
+1. Install Node.js 22 or newer.
+2. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+3. Start the dev server:
+
+   ```bash
+   npx expo start
+   ```
+
+4. Install Expo Go for SDK 58 on the phone, sign in to the same Expo account in the terminal (`npx expo login`) and in Expo Go, then scan the QR code. The phone and the computer need to be on the same network.
+
+SDK 58 shipped in October 2026. If the App Store or Play Store copy of Expo Go is still on SDK 57, it will refuse this project. Update Expo Go, or make a development build with `npx expo run:ios` / `npx expo run:android` (a local native toolchain) or EAS.
+
+The web build is useful for a quick look, including the chart:
+
+```bash
+npx expo start --web
+```
+
+`expo-sqlite` on web needs the cross-origin headers in `metro.config.js`. A phone build does not.
+
+## Android sideload
+
+The Android package is `com.hoopslam.feedingtracker`. A release APK does not need Metro or an Expo account. It embeds the JavaScript bundle and is signed with the debug keystore in `signing/` so an update installs over the existing app and keeps the on-phone database. That keystore is for personal sideloading only. See `signing/README.md`. The native project is generated, not committed. Full release steps, including restoring `package.json` after prebuild, are in [docs/PRODUCT.md](docs/PRODUCT.md).
+
+```bash
+CI=1 npx expo prebuild --platform android --no-install --clean
+git checkout -- package.json
+cd android && ./gradlew assembleRelease
+```
+
+`expo-build-properties` limits the APK to `arm64-v8a`. `plugins/withReleaseDebugSigning.js` copies `signing/debug.keystore` into the generated project and points the release build type at it. Do not replace that keystore: a different key forces an uninstall, and the uninstall deletes the log. The APK is `android/app/build/outputs/apk/release/app-release.apk`. Install it on an arm64 phone. It runs offline after that.
+
+## What you can do
+
+Home has a pinned breastfeed timer, Feed and Change tiles, a paged latest-activity list, and a weight card. Feed history is feeds only. Change history is diapers only, labeled Wet, Dirty, and Wet + Dirty. Growth is Weight by Week, Gain per week, gained since birth, then feed and diaper charts. Care lists the KDCA 2025 schedule and custom to-dos. Two parents share one household from Settings. The product details, themes, and chart rules are in [docs/PRODUCT.md](docs/PRODUCT.md).
+
+The ranges are descriptions from the cited pages. The app does not say a number is too much or not enough.
+
+## Checks
+
+```bash
+npm test
+npm run typecheck
+```
+
+`npm test` covers the LMS z-score math (against WHO table rows at days 0, 30, 60, and 365), percent change from birth weight, days to regain birth weight, and daily gain.
+
+## Data
+
+Feeds, diapers, weights, care items, the baby, and settings are in a SQLite file on the phone (`feeding-tracker.db`) through `src/data/repository.ts`. Screens talk to that interface.
+
+When someone signs in, an outbox of pending writes syncs to the Seoul Supabase project. A local write flushes that outbox when the phone is online, with retry and backoff. Each household has its own pull cursor. Realtime on the household, returning to the app, reconnecting, and pull-to-refresh on Home run a pull. The newer `updated_at` wins. The three migrations are already applied. Do not run SQL on the live project. Public URL, publishable key, and Google web client ID are in `src/sync/config.ts`.
+
+## Reference data
+
+WHO weight-for-age LMS rows for days 0–730, and the velocity tables, are in `src/data/who/`. The percentile math is in `src/domain/lms.ts`. It is not WHO Anthro software. The WHO files are CC BY-NC-SA 3.0 IGO; the rest of this repository is MIT. See `src/data/who/NOTICE.md` and the in-app Sources screen.
+
+Feeding amounts are transcribed from CDC and AAP pages. The Sources screen lists each URL.
+
+## Deferred
+
+See Remaining work in [docs/PRODUCT.md](docs/PRODUCT.md). That includes breastfeeding extras (timer notification, pumping log, cluster grouping), a store listing, Sign in with Apple, account deletion, widgets and a Live Activity, and length and head circumference.
