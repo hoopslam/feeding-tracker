@@ -1,0 +1,12 @@
+html,
+body,
+#root {
+  background: #f2efe9;
+}
+
+:root {
+  --font-display:
+    ui-sans-serif, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+}
