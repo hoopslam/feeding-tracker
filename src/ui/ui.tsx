@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Alert,
   Platform,
@@ -17,9 +17,12 @@ import { useColors, type Colors } from "@/ui/theme";
 export function Screen({
   children,
   footer,
+  padBottom = true,
 }: {
   children: ReactNode;
   footer?: ReactNode;
+  /** Tab screens already sit above the tab bar, so they skip the extra bottom inset. */
+  padBottom?: boolean;
 }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -31,13 +34,17 @@ export function Screen({
           <View
             style={[
               styles.footer,
-              { paddingBottom: Math.max(insets.bottom, 12), borderTopColor: colors.line, backgroundColor: colors.bg },
+              {
+                paddingBottom: padBottom ? Math.max(insets.bottom, 12) : 12,
+                borderTopColor: colors.line,
+                backgroundColor: colors.bg,
+              },
             ]}
           >
             {footer}
           </View>
         ) : (
-          <View style={{ height: insets.bottom }} />
+          <View style={{ height: padBottom ? insets.bottom : 0 }} />
         )}
       </View>
     </View>
@@ -54,7 +61,7 @@ export function NavBar({ title, onBack, backLabel }: { title: string; onBack: ()
         onPress={onBack}
         style={styles.back}
       >
-        <Text style={[styles.backText, { color: colors.primaryStrong }]}>{backLabel}</Text>
+        <Text style={[styles.backText, { color: colors.primary }]}>{backLabel}</Text>
       </Pressable>
       <Text style={[styles.navTitle, { color: colors.ink }]} numberOfLines={1}>
         {title}
@@ -122,7 +129,7 @@ export function Choice({
   value,
   onChange,
 }: {
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; icon?: (color: string) => ReactNode }[];
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -137,9 +144,25 @@ export function Choice({
             accessibilityRole="button"
             accessibilityState={{ selected }}
             onPress={() => onChange(option.value)}
-            style={[styles.choiceItem, { backgroundColor: selected ? colors.primaryStrong : "transparent" }]}
+            style={[
+              styles.choiceItem,
+              {
+                backgroundColor: selected ? colors.primary : "transparent",
+                flexDirection: option.icon ? "column" : "row",
+                gap: 2,
+                paddingHorizontal: 4,
+              },
+            ]}
           >
-            <Text style={{ color: selected ? colors.onAccent : colors.ink, fontWeight: "700", fontSize: 16 }}>
+            {option.icon ? option.icon(selected ? colors.onAccent : colors.ink) : null}
+            <Text
+              style={{
+                color: selected ? colors.onAccent : colors.ink,
+                fontWeight: "700",
+                fontSize: option.icon ? 13 : 16,
+                textAlign: "center",
+              }}
+            >
               {option.label}
             </Text>
           </Pressable>
@@ -186,6 +209,44 @@ export function TextField({
   );
 }
 
+export function InfoLine({ summary, detail }: { summary: string; detail: string }) {
+  const colors = useColors();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Text style={{ color: colors.ink, flex: 1, fontSize: 15, lineHeight: 20 }}>{summary}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={summary}
+          onPress={() => setOpen((value) => !value)}
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: colors.line,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Text style={{ color: colors.ink, fontWeight: "800" }}>i</Text>
+        </Pressable>
+      </View>
+      {open ? <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }}>{detail}</Text> : null}
+    </View>
+  );
+}
+
+export function AxisCaption({ y, x }: { y: string; x: string }) {
+  const colors = useColors();
+  return (
+    <Text style={{ color: colors.ink, fontSize: 13, fontWeight: "700" }}>
+      {y} · {x}
+    </Text>
+  );
+}
+
 export function Disclaimer({ text }: { text: string }) {
   const colors = useColors();
   return <Text style={[styles.disclaimer, { color: colors.muted }]}>{text}</Text>;
@@ -228,7 +289,7 @@ const styles = StyleSheet.create({
   big: { minHeight: 64, borderRadius: 16, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
   bigText: { fontSize: 20, fontWeight: "800" },
   choice: { flexDirection: "row", borderWidth: 1, borderRadius: 14, overflow: "hidden" },
-  choiceItem: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  choiceItem: { flex: 1, minHeight: 64, alignItems: "center", justifyContent: "center", paddingVertical: 6 },
   input: { minHeight: 52, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, fontSize: 18 },
   disclaimer: { fontSize: 13, lineHeight: 19 },
 });

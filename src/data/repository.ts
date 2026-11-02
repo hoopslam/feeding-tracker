@@ -1,6 +1,11 @@
 import type { Baby, Diaper, Feed, Todo, VaccineRecord, WeightEntry } from "@/domain/types";
 import type { SyncEntity } from "@/sync/merge";
 
+export type PageResult<T> = {
+  rows: T[];
+  hasMore: boolean;
+};
+
 export type OutboxEntry = {
   entity: SyncEntity;
   entityId: string;
@@ -22,6 +27,10 @@ export interface Repository {
   getBabyById(id: string): Promise<Baby | null>;
   saveBaby(baby: Baby, options?: { enqueue?: boolean }): Promise<void>;
   listFeeds(babyId: string): Promise<Feed[]>;
+  /** Newest first. `limit` is the page size; the query reads one extra row for `hasMore`. */
+  listFeedsPage(babyId: string, limit: number, offset: number): Promise<PageResult<Feed>>;
+  /** Feeds whose start falls in `[startIso, endIso)`. */
+  listFeedsStartedBetween(babyId: string, startIso: string, endIso: string): Promise<Feed[]>;
   getFeedById(id: string): Promise<Feed | null>;
   saveFeed(feed: Feed, options?: { enqueue?: boolean }): Promise<void>;
   softDeleteFeed(id: string, atIso: string): Promise<void>;
@@ -30,6 +39,16 @@ export interface Repository {
   saveWeight(weight: WeightEntry, options?: { enqueue?: boolean }): Promise<void>;
   softDeleteWeight(id: string, atIso: string): Promise<void>;
   listDiapers(babyId: string): Promise<Diaper[]>;
+  /** Newest first. `limit` is the page size; the query reads one extra row for `hasMore`. */
+  listDiapersPage(babyId: string, limit: number, offset: number): Promise<PageResult<Diaper>>;
+  /** Newest feed or diaper first. `limit` is the page size; the query reads one extra row for `hasMore`. */
+  listActivityPage(
+    babyId: string,
+    limit: number,
+    offset: number,
+  ): Promise<PageResult<{ kind: "feed"; at: string; feed: Feed } | { kind: "diaper"; at: string; diaper: Diaper }>>;
+  /** Wet and poop counts for changes in `[startIso, endIso)`. Both counts as one of each. */
+  countDiapersBetween(babyId: string, startIso: string, endIso: string): Promise<{ wet: number; poop: number }>;
   getDiaperById(id: string): Promise<Diaper | null>;
   saveDiaper(row: Diaper, options?: { enqueue?: boolean }): Promise<void>;
   softDeleteDiaper(id: string, atIso: string): Promise<void>;

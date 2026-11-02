@@ -33,7 +33,7 @@ export function DateStepper({
           accessibilityRole="button"
           accessibilityLabel={previousLabel}
           onPress={() => isIsoDate(value) && onChange(addDays(value, -1))}
-          style={[styles.step, { borderColor: colors.line }]}
+          style={[styles.step, { borderColor: colors.line, backgroundColor: colors.card }]}
         >
           <Text style={[styles.stepText, { color: colors.ink }]}>−1</Text>
         </Pressable>
@@ -53,7 +53,7 @@ export function DateStepper({
           accessibilityLabel={nextLabel}
           disabled={!canNext}
           onPress={() => canNext && onChange(next)}
-          style={[styles.step, { borderColor: colors.line, opacity: canNext ? 1 : 0.35 }]}
+          style={[styles.step, { borderColor: colors.line, backgroundColor: colors.card, opacity: canNext ? 1 : 0.35 }]}
         >
           <Text style={[styles.stepText, { color: colors.ink }]}>+1</Text>
         </Pressable>

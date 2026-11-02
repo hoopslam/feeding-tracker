@@ -174,6 +174,28 @@ export function endingSide(feed: Feed): Side | null {
   return feed.segments[feed.segments.length - 1]?.side ?? null;
 }
 
+/** The other breast. A bottle has no side, so it does not suggest one. */
+export function nextSideAfter(side: Side | null): Side | null {
+  if (side === "left") return "right";
+  if (side === "right") return "left";
+  return null;
+}
+
+/**
+ * Opposite of the side the latest completed breastfeed ended on.
+ * An open timer and a bottle do not choose the next side.
+ */
+export function suggestedNextSide(feeds: readonly Feed[]): Side | null {
+  const breast = feeds
+    .filter((feed) => feed.deletedAt == null && feed.kind === "breast" && feed.endedAt != null)
+    .sort((a, b) => {
+      const byEnd = (b.endedAt ?? "").localeCompare(a.endedAt ?? "");
+      if (byEnd !== 0) return byEnd;
+      return b.id.localeCompare(a.id);
+    });
+  return nextSideAfter(breast[0] ? endingSide(breast[0]) : null);
+}
+
 export function activeFeed(feeds: readonly Feed[]): Feed | null {
   const open = feeds.filter((feed) => isBreastOpen(feed));
   open.sort((a, b) => b.startedAt.localeCompare(a.startedAt));

@@ -2,7 +2,7 @@ export type Sex = "male" | "female";
 export type Side = "left" | "right";
 export type FeedKind = "breast" | "bottle";
 export type BottleContents = "breast_milk" | "formula";
-export type WeightUnit = "g" | "kg";
+export type WeightUnit = "kg" | "lbs";
 export type DiaperKind = "pee" | "poop" | "both";
 export type PoopColor = "yellow" | "green" | "brown" | "black" | "red" | "white";
 

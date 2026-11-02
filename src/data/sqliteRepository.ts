@@ -1,7 +1,15 @@
 import * as SQLite from "expo-sqlite";
 
+import {
+  DIAPER_DAY_COUNT_SQL,
+  DIAPER_PAGE_SQL,
+  FEEDS_BETWEEN_SQL,
+  ACTIVITY_PAGE_SQL,
+  FEED_PAGE_SQL,
+  assertPage,
+} from "@/data/homeQueries";
 import { createId } from "@/data/id";
-import type { Repository } from "@/data/repository";
+import type { PageResult, Repository } from "@/data/repository";
 import type {
   Baby,
   BottleContents,
@@ -347,8 +355,19 @@ class SqliteRepository implements Repository {
     );
     if (row) return row.value;
     const id = createId();
-    await this.db.runAsync("insert into settings (key, value) values (?, ?)", "householdId", id);
-    return id;
+    // Home reads the id and the baby together, so two creates can overlap.
+    // Conflict keeps the first id. A plain insert then fails the whole open on web.
+    await this.db.runAsync(
+      "insert into settings (key, value) values (?, ?) on conflict(key) do nothing",
+      "householdId",
+      id,
+    );
+    const stored = await this.db.getFirstAsync<{ value: string }>(
+      "select value from settings where key = ?",
+      "householdId",
+    );
+    if (!stored) throw new Error("Could not store the household id.");
+    return stored.value;
   }
 
   async getSetting(key: string): Promise<string | null> {
@@ -417,6 +436,17 @@ class SqliteRepository implements Repository {
       "select * from feeds where baby_id = ? and deleted_at is null order by started_at desc",
       babyId,
     );
+    return rows.map(toFeed);
+  }
+
+  async listFeedsPage(babyId: string, limit: number, offset: number): Promise<PageResult<Feed>> {
+    assertPage(limit, offset);
+    const rows = await this.db.getAllAsync<FeedRow>(FEED_PAGE_SQL, babyId, limit + 1, offset);
+    return { rows: rows.slice(0, limit).map(toFeed), hasMore: rows.length > limit };
+  }
+
+  async listFeedsStartedBetween(babyId: string, startIso: string, endIso: string): Promise<Feed[]> {
+    const rows = await this.db.getAllAsync<FeedRow>(FEEDS_BETWEEN_SQL, babyId, startIso, endIso);
     return rows.map(toFeed);
   }
 
@@ -519,6 +549,69 @@ class SqliteRepository implements Repository {
       babyId,
     );
     return rows.map(toDiaper);
+  }
+
+  async listDiapersPage(babyId: string, limit: number, offset: number): Promise<PageResult<Diaper>> {
+    assertPage(limit, offset);
+    const rows = await this.db.getAllAsync<DiaperRow>(DIAPER_PAGE_SQL, babyId, limit + 1, offset);
+    return { rows: rows.slice(0, limit).map(toDiaper), hasMore: rows.length > limit };
+  }
+
+  async listActivityPage(
+    babyId: string,
+    limit: number,
+    offset: number,
+  ): Promise<PageResult<{ kind: "feed"; at: string; feed: Feed } | { kind: "diaper"; at: string; diaper: Diaper }>> {
+    assertPage(limit, offset);
+    const index = await this.db.getAllAsync<{ kind: string; id: string; at: string }>(
+      ACTIVITY_PAGE_SQL,
+      babyId,
+      babyId,
+      limit + 1,
+      offset,
+    );
+    const page = index.slice(0, limit);
+    const feedIds = page.filter((row) => row.kind === "feed").map((row) => row.id);
+    const diaperIds = page.filter((row) => row.kind === "diaper").map((row) => row.id);
+    const feeds = feedIds.length
+      ? await this.db.getAllAsync<FeedRow>(
+          `select * from feeds where id in (${feedIds.map(() => "?").join(",")})`,
+          ...feedIds,
+        )
+      : [];
+    const diapers = diaperIds.length
+      ? await this.db.getAllAsync<DiaperRow>(
+          `select * from diapers where id in (${diaperIds.map(() => "?").join(",")})`,
+          ...diaperIds,
+        )
+      : [];
+    const feedById = new Map(feeds.map((row) => [row.id, toFeed(row)]));
+    const diaperById = new Map(diapers.map((row) => [row.id, toDiaper(row)]));
+    const rows: ({ kind: "feed"; at: string; feed: Feed } | { kind: "diaper"; at: string; diaper: Diaper })[] = [];
+    for (const row of page) {
+      if (row.kind === "feed") {
+        const feed = feedById.get(row.id);
+        if (feed) rows.push({ kind: "feed", at: row.at, feed });
+      } else {
+        const diaper = diaperById.get(row.id);
+        if (diaper) rows.push({ kind: "diaper", at: row.at, diaper });
+      }
+    }
+    return { rows, hasMore: index.length > limit };
+  }
+
+  async countDiapersBetween(
+    babyId: string,
+    startIso: string,
+    endIso: string,
+  ): Promise<{ wet: number; poop: number }> {
+    const row = await this.db.getFirstAsync<{ wet: number | null; poop: number | null }>(
+      DIAPER_DAY_COUNT_SQL,
+      babyId,
+      startIso,
+      endIso,
+    );
+    return { wet: Number(row?.wet) || 0, poop: Number(row?.poop) || 0 };
   }
 
   async getDiaperById(id: string): Promise<Diaper | null> {

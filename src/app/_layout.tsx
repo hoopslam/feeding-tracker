@@ -2,11 +2,13 @@ import { useEffect, useRef } from "react";
 import { Stack } from "expo-router/stack";
 import { usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import * as SystemUI from "expo-system-ui";
 import * as Linking from "expo-linking";
 import * as SplashScreen from "expo-splash-screen";
 import { AppStateProvider, useApp } from "@/state/AppState";
 import { authCallbackFromUrl } from "@/sync/authCallback";
 import { inviteCodeFromUrl } from "@/sync/config";
+import { useColors, useThemeMode } from "@/ui/theme";
 import { Screen, Title, Muted } from "@/ui/ui";
 
 import "../global.css";
@@ -22,11 +24,17 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { ready, error, baby, rememberInvite, completeAuthLink } = useApp();
+  const { ready, error, baby, account, rememberInvite, completeAuthLink } = useApp();
+  const colors = useColors();
+  const mode = useThemeMode();
   const pathname = usePathname();
   const router = useRouter();
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
+
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(colors.bg);
+  }, [colors.bg]);
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
@@ -55,9 +63,9 @@ function RootNavigator() {
   useEffect(() => {
     if (!ready || error) return;
     const openWithoutBaby = pathname === "/onboarding" || pathname === "/join" || pathname === "/settings" || pathname === "/sources";
-    if (!baby && !openWithoutBaby) router.replace("/onboarding");
+    if (!baby && !openWithoutBaby && account.phase !== "syncing") router.replace("/onboarding");
     if (baby && pathname === "/onboarding") router.replace("/");
-  }, [ready, error, baby, pathname, router]);
+  }, [ready, error, baby, account.phase, pathname, router]);
 
   if (!ready) return null;
   if (error) {
@@ -71,7 +79,7 @@ function RootNavigator() {
 
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style={mode === "dark" ? "light" : "dark"} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="onboarding" />
@@ -80,6 +88,8 @@ function RootNavigator() {
         <Stack.Screen name="settings" />
         <Stack.Screen name="sources" />
         <Stack.Screen name="bottle" options={{ presentation: "modal" }} />
+        <Stack.Screen name="feed/pick" options={{ presentation: "modal" }} />
+        <Stack.Screen name="diaper/pick" options={{ presentation: "modal" }} />
         <Stack.Screen name="feed/new" />
         <Stack.Screen name="feed/[id]" />
         <Stack.Screen name="diaper/[id]" />

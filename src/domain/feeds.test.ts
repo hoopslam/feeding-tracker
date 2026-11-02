@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   breastElapsedMs,
+  buildBottleFeed,
   buildPastBreastFeed,
   feedsOnDate,
   nudgeOpenSegment,
@@ -11,6 +12,7 @@ import {
   sideTotalsMs,
   startBreastFeed,
   stopFeed,
+  suggestedNextSide,
   summarizeFeeds,
   switchSide,
 } from "@/domain/feeds";
@@ -105,6 +107,55 @@ describe("daily feed summary", () => {
     expect(summary.rightMinutes).toBe(6);
     expect(summary.averageIntervalMinutes).toBe(180);
     expect(feedsOnDate([breast, bottleA], "2026-10-25")).toHaveLength(2);
+  });
+});
+
+describe("suggested next side", () => {
+  const at = "2026-10-27T08:00:00.000Z";
+
+  function breast(id: string, firstSide: "left" | "right", endedAt: string, deletedAt: string | null = null) {
+    const feed = buildPastBreastFeed({
+      id,
+      householdId: ids.householdId,
+      babyId: ids.babyId,
+      nowIso: endedAt,
+      startIso: at,
+      leftMinutes: firstSide === "left" ? 5 : 0,
+      rightMinutes: firstSide === "right" ? 5 : 0,
+      firstSide,
+      note: null,
+    });
+    return deletedAt ? { ...feed, deletedAt, endedAt } : { ...feed, endedAt };
+  }
+
+  it("suggests the opposite of the side the last breastfeed ended on", () => {
+    expect(suggestedNextSide([breast("left-end", "left", "2026-10-27T09:00:00.000Z")])).toBe("right");
+    expect(suggestedNextSide([breast("right-end", "right", "2026-10-27T09:00:00.000Z")])).toBe("left");
+  });
+
+  it("uses the latest completed breastfeed when a bottle is newer", () => {
+    const bottle = buildBottleFeed({
+      id: "bottle",
+      householdId: ids.householdId,
+      babyId: ids.babyId,
+      nowIso: "2026-10-27T12:00:00.000Z",
+      ml: 90,
+      contents: "formula",
+      atIso: "2026-10-27T12:00:00.000Z",
+      note: null,
+    });
+    const older = breast("older", "left", "2026-10-27T08:00:00.000Z");
+    const newer = breast("newer", "right", "2026-10-27T10:00:00.000Z");
+    expect(suggestedNextSide([bottle, older, newer])).toBe("left");
+  });
+
+  it("ignores an open timer and a deleted breastfeed", () => {
+    const open = startBreastFeed({ ...ids, side: "left", nowIso: "2026-10-27T12:00:00.000Z" });
+    const deleted = breast("gone", "right", "2026-10-27T11:00:00.000Z", "2026-10-27T11:30:00.000Z");
+    const kept = breast("kept", "left", "2026-10-27T09:00:00.000Z");
+    expect(suggestedNextSide([open, deleted, kept])).toBe("right");
+    expect(suggestedNextSide([open])).toBeNull();
+    expect(suggestedNextSide([])).toBeNull();
   });
 });
 
