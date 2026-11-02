@@ -189,6 +189,37 @@ export async function acceptInviteCode(code: string): Promise<void> {
   if (stillPending || snapshot.phase === "error") throw new Error(snapshot.message ?? "invite");
 }
 
+export type HouseholdChoice = { id: string; name: string };
+
+export async function listMyHouseholds(): Promise<HouseholdChoice[]> {
+  const session = (await getSupabase().auth.getSession()).data.session;
+  if (!session?.user) return [];
+  const { data, error } = await getSupabase()
+    .from("household_members")
+    .select("household_id, households(name)")
+    .eq("user_id", session.user.id)
+    .order("joined_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map((row) => {
+    const record = row as { household_id: string; households: { name: string } | { name: string }[] | null };
+    const linked = record.households;
+    const name = Array.isArray(linked) ? linked[0]?.name : linked?.name;
+    return { id: record.household_id, name: name || "Household" };
+  });
+}
+
+/** Show another household this account already belongs to. Local rows stay; nothing is uploaded. */
+export async function activateHousehold(householdId: string): Promise<void> {
+  const session = (await getSupabase().auth.getSession()).data.session;
+  if (!session?.user) throw new Error("signed-out");
+  const memberships = await listMemberships(session.user.id);
+  if (!memberships.some((member) => member.household_id === householdId)) throw new Error("not a member");
+  const repository = await getRepository();
+  await repository.setSetting("householdId", householdId);
+  await dropForeignOutbox(repository, householdId);
+  await enqueueCycle();
+}
+
 export async function createInvite(): Promise<{ code: string; expiresAt: string; link: string }> {
   await requireSignedIn();
   await enqueueCycle();
@@ -330,8 +361,11 @@ async function ensureHousehold(repository: Repository, userId: string, email: st
 
   const memberships = await listMemberships(userId);
   if (memberships.length > 0) {
-    const householdId = memberships[0].household_id;
     const localId = await repository.getHouseholdId();
+    // Stay on a household this account already belongs to, including one just joined.
+    // Do not fall back to the earliest membership, and do not reassign local rows.
+    if (memberships.some((member) => member.household_id === localId)) return localId;
+    const householdId = memberships[0].household_id;
     const householdChanged = localId !== householdId;
     const remoteBabies = householdChanged ? await countBabies(householdId) : 0;
     const localBaby = householdChanged ? await repository.getBaby() : null;
@@ -415,7 +449,10 @@ async function dropForeignOutbox(repository: Repository, householdId: string): P
 }
 
 async function pullHousehold(repository: Repository, householdId: string): Promise<void> {
-  const cursor = (await repository.getSetting("syncCursor")) || EPOCH;
+  // One cursor per household. A global cursor skips an older joined log, so the
+  // phone thinks that household has no baby and opens onboarding.
+  const cursorKey = `syncCursor:${householdId}`;
+  const cursor = (await repository.getSetting(cursorKey)) || EPOCH;
   const [babies, feeds, weights, diapers, vaccines, todos] = await Promise.all([
     selectChanged("babies", householdId, cursor),
     selectChanged("feeds", householdId, cursor),
@@ -459,7 +496,7 @@ async function pullHousehold(repository: Repository, householdId: string): Promi
     ...remoteVaccines,
     ...remoteTodos,
   ];
-  await repository.setSetting("syncCursor", nextCursor(cursor, stamped));
+  await repository.setSetting(cursorKey, nextCursor(cursor, stamped));
 }
 
 type ChangedRow = { id: string; updated_at: string };

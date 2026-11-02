@@ -1,41 +1,135 @@
+import { useColorScheme } from "react-native";
+import { useSyncExternalStore } from "react";
+
 /**
- * Light-only palette. Each activity is a pastel fill plus a *Strong shade
- * for text, icons, and solid buttons. White `onAccent` sits on those strong
- * fills. Pastels are for tiles and washes, not for small text. Cards are
- * white with a 1px `line`, because the pastels are too close to `bg`.
- *
- * feed mint, bottle cream, change pink (diapers), growth lavender, primary sky.
+ * Soft Light, Slate Dark, and Amber Nightlight tokens.
+ * Older names (bg, card, ink, feed, change, primary) point at these
+ * so every screen follows the active theme.
  */
+const softSpec = {
+  bgPrimary: "#F2EFE9",
+  surface: "#FAFAFC",
+  surfaceElevated: "#E8E4DC",
+  textPrimary: "#3A3F50",
+  textSecondary: "#7E8394",
+  textInverse: "#F2EFE9",
+  borderDefault: "#DDD8CF",
+  borderSubtle: "#EBE7E0",
+  primaryButton: "#D98C7E",
+  feeding: "#7D9BC4",
+  diaper: "#7A9E78",
+} as const;
+
+const amberSpec = {
+  bgPrimary: "#1F1A17",
+  surface: "#2D2520",
+  surfaceElevated: "#3B312B",
+  textPrimary: "#F2E3D5",
+  textSecondary: "#A8988B",
+  textInverse: "#1F1A17",
+  borderDefault: "#3D332C",
+  borderSubtle: "#2B231D",
+  primaryButton: "#E69A5E",
+  feeding: "#DBB370",
+  diaper: "#9AA072",
+} as const;
+
+const darkSpec = {
+  bgPrimary: "#333945",
+  surface: "#3E4554",
+  surfaceElevated: "#4A5263",
+  textPrimary: "#F2E8D5",
+  textSecondary: "#B0B7C6",
+  textInverse: "#333945",
+  borderDefault: "#454D5D",
+  borderSubtle: "#3B4250",
+  primaryButton: "#E4AEB1",
+  feeding: "#B6CCE1",
+  diaper: "#BFD8B8",
+} as const;
+
+function build(spec: typeof softSpec | typeof darkSpec | typeof amberSpec, onButton: string, danger: string) {
+  return {
+    bgPrimary: spec.bgPrimary,
+    surface: spec.surface,
+    surfaceElevated: spec.surfaceElevated,
+    textPrimary: spec.textPrimary,
+    textSecondary: spec.textSecondary,
+    textInverse: spec.textInverse,
+    borderDefault: spec.borderDefault,
+    borderSubtle: spec.borderSubtle,
+    primaryButton: spec.primaryButton,
+    feeding: spec.feeding,
+    diaper: spec.diaper,
+    bg: spec.bgPrimary,
+    card: spec.surface,
+    line: spec.borderDefault,
+    ink: spec.textPrimary,
+    muted: spec.textSecondary,
+    onAccent: onButton,
+    feed: spec.feeding,
+    feedStrong: onButton,
+    bottle: spec.feeding,
+    bottleStrong: onButton,
+    change: spec.diaper,
+    changeStrong: onButton,
+    growth: spec.feeding,
+    growthStrong: spec.textPrimary,
+    primary: spec.primaryButton,
+    primaryStrong: spec.textPrimary,
+    danger,
+    dangerSoft: spec.surfaceElevated,
+    wash: spec.surfaceElevated,
+    bandWide: spec.feeding,
+    bandMid: spec.diaper,
+    bandWideStroke: spec.feeding,
+    bandMidStroke: spec.diaper,
+    stoolYellow: "#E2B340",
+    stoolGreen: "#7A8F3A",
+    stoolBrown: "#8D5A32",
+    stoolBlack: "#241F1C",
+    stoolRed: "#C44536",
+    stoolWhite: "#F4F1E8",
+  };
+}
+
 export const palette = {
-  light: {
-    bg: "#FAF5EC",
-    card: "#FFFFFF",
-    line: "#E8DFD3",
-    ink: "#33404C",
-    muted: "#505C68",
-    onAccent: "#FFFFFF",
-    feed: "#E0F7F2",
-    feedStrong: "#1F6B5C",
-    bottle: "#FFFBD7",
-    bottleStrong: "#7A5A12",
-    change: "#FFD6E8",
-    changeStrong: "#9A3A63",
-    growth: "#E6E1F9",
-    growthStrong: "#5B4A9E",
-    primary: "#DCEFFF",
-    primaryStrong: "#245F8C",
-    danger: "#8A3544",
-    dangerSoft: "#F8E4E6",
-  },
+  light: build(softSpec, softSpec.textPrimary, "#8E3030"),
+  dark: build(darkSpec, darkSpec.textInverse, "#E7B4B4"),
+  amber: build(amberSpec, amberSpec.textInverse, "#E7B4B4"),
 } as const;
 
 export type Colors = { [Key in keyof typeof palette.light]: string };
+export type ThemeChoice = "system" | "light" | "dark" | "amber";
 
-export function useColors(): Colors {
-  return palette.light;
+let choice: ThemeChoice = "system";
+const listeners = new Set<() => void>();
+
+export function setThemeChoice(next: ThemeChoice): void {
+  choice = next;
+  listeners.forEach((listener) => listener());
 }
 
-/** Relative luminance contrast, used to keep the palette at WCAG AA. */
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function useThemeChoice(): ThemeChoice {
+  return useSyncExternalStore(subscribe, () => choice, () => choice);
+}
+
+export function useThemeMode(): "light" | "dark" | "amber" {
+  const system = useColorScheme();
+  const selected = useThemeChoice();
+  if (selected === "system") return system === "dark" ? "dark" : "light";
+  return selected;
+}
+
+export function useColors(): Colors {
+  return palette[useThemeMode()];
+}
+
 export function contrastRatio(left: string, right: string): number {
   const lighter = Math.max(relativeLuminance(left), relativeLuminance(right));
   const darker = Math.min(relativeLuminance(left), relativeLuminance(right));

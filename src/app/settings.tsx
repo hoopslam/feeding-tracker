@@ -1,18 +1,34 @@
 import { useRouter } from "expo-router";
-import { ScrollView, StyleSheet, Switch, View } from "react-native";
+import { useEffect, useState } from "react";
+import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
 import type { WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { useApp } from "@/state/AppState";
 import { AccountPanel } from "@/ui/AccountPanel";
-import { useColors } from "@/ui/theme";
-import { BigButton, Choice, Disclaimer, FieldLabel, Muted, NavBar, Screen, Title } from "@/ui/ui";
+import { useColors, type ThemeChoice } from "@/ui/theme";
+import { BigButton, Choice, Disclaimer, FieldLabel, InfoLine, Muted, NavBar, Screen, TextField, Title } from "@/ui/ui";
+import type { HouseholdChoice } from "@/sync/engine";
 
 export default function SettingsScreen() {
   const app = useApp();
   const router = useRouter();
   const colors = useColors();
-  const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
+  const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
+    translate(app.locale, key, vars);
+  const signedIn = app.account.phase !== "signed-out" && app.account.email;
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [households, setHouseholds] = useState<HouseholdChoice[]>([]);
+
+  useEffect(() => {
+    if (!signedIn) {
+      setHouseholds([]);
+      return;
+    }
+    void app.listHouseholds().then(setHouseholds).catch(() => setHouseholds([]));
+  }, [signedIn, app.householdId, app.listHouseholds]);
 
   return (
     <Screen>
@@ -20,6 +36,58 @@ export default function SettingsScreen() {
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
         <Title>{app.baby?.name ?? t("appName")}</Title>
         <AccountPanel />
+        <View style={styles.block}>
+          <FieldLabel>{t("joinTitle")}</FieldLabel>
+          {signedIn ? null : <Muted>{t("signInToJoin")}</Muted>}
+          <TextField
+            label={t("joinCode")}
+            value={code}
+            onChangeText={(value) => setCode(value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))}
+            autoCapitalize="characters"
+            maxLength={6}
+            placeholder="ABC234"
+          />
+          <BigButton
+            label={busy ? "…" : t("joinSubmit")}
+            background={colors.primary}
+            color={colors.onAccent}
+            onPress={() => {
+              if (!signedIn) {
+                setProblem(t("signInToJoin"));
+                return;
+              }
+              setBusy(true);
+              setProblem(null);
+              void app
+                .acceptCode(code)
+                .then(() => {
+                  setCode("");
+                  return app.listHouseholds().then(setHouseholds);
+                })
+                .catch(() => setProblem(t("joinFailed")))
+                .finally(() => setBusy(false));
+            }}
+          />
+          {households
+            .filter((household) => household.id !== app.householdId)
+            .map((household) => (
+              <BigButton
+                key={household.id}
+                label={t("useHousehold", { name: household.name })}
+                background={colors.card}
+                color={colors.ink}
+                onPress={() => {
+                  setBusy(true);
+                  setProblem(null);
+                  void app
+                    .useHousehold(household.id)
+                    .catch(() => setProblem(t("joinFailed")))
+                    .finally(() => setBusy(false));
+                }}
+              />
+            ))}
+          {problem ? <Text style={{ color: colors.danger }}>{problem}</Text> : null}
+        </View>
         <View style={styles.block}>
           <FieldLabel>{t("language")}</FieldLabel>
           <Choice
@@ -41,11 +109,24 @@ export default function SettingsScreen() {
               accessibilityLabel={t("careReminders")}
               value={app.remindersEnabled}
               onValueChange={(value) => void app.setRemindersEnabled(value)}
-              trackColor={{ true: colors.primaryStrong, false: colors.line }}
-              thumbColor={colors.card}
+              trackColor={{ true: colors.primary, false: colors.line }}
+              thumbColor={colors.onAccent}
             />
           </View>
           {app.remindersDenied ? <Muted>{t("careRemindersDenied")}</Muted> : null}
+        </View>
+        <View style={styles.block}>
+          <FieldLabel>{t("theme")}</FieldLabel>
+          <Choice
+            value={app.theme}
+            onChange={(value) => void app.setTheme(value as ThemeChoice)}
+            options={[
+              { value: "system", label: t("themeSystem") },
+              { value: "light", label: t("themeLight") },
+              { value: "dark", label: t("themeDark") },
+              { value: "amber", label: t("themeAmber") },
+            ]}
+          />
         </View>
         <View style={styles.block}>
           <FieldLabel>{t("weightUnit")}</FieldLabel>
@@ -54,26 +135,19 @@ export default function SettingsScreen() {
             onChange={(value) => void app.setWeightUnit(value as WeightUnit)}
             options={[
               { value: "kg", label: t("kilograms") },
-              { value: "g", label: t("grams") },
+              { value: "lbs", label: t("grams") },
             ]}
           />
         </View>
         {app.baby ? (
           <BigButton
             label={t("editBaby")}
-            background={colors.primaryStrong}
+            background={colors.primary}
             color={colors.onAccent}
             onPress={() => router.push("/baby")}
           />
         ) : null}
-        <BigButton
-          label={t("sourcesTitle")}
-          background={colors.card}
-          color={colors.ink}
-          onPress={() => router.push("/sources")}
-        />
-        <Muted>{t("aboutDeferred")}</Muted>
-        <Muted>{t("deferredBody")}</Muted>
+        <InfoLine summary={t("aboutDeferred")} detail={t("deferredBody")} />
         <Disclaimer text={t("disclaimerFull")} />
       </ScrollView>
     </Screen>

@@ -56,7 +56,7 @@ export function AccountPanel() {
         <>
           <BigButton
             label={busy ? "…" : t("invitePartner")}
-            background={colors.primaryStrong}
+            background={colors.primary}
             color={colors.onAccent}
             onPress={() =>
               void run(async () => {
@@ -81,7 +81,7 @@ export function AccountPanel() {
         <>
           <BigButton
             label={busy ? "…" : t("continueWithGoogle")}
-            background={colors.primaryStrong}
+            background={colors.primary}
             color={colors.onAccent}
             onPress={() => void run(() => app.signInWithGoogle(), t("googleFailed"))}
           />
@@ -121,7 +121,7 @@ export function AccountPanel() {
               />
               <BigButton
                 label={busy ? "…" : t("verifyCode")}
-                background={colors.primaryStrong}
+                background={colors.primary}
                 color={colors.onAccent}
                 onPress={() => void run(() => app.verifyCode(email, code), t("authFailed"))}
               />

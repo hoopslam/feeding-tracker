@@ -5,8 +5,9 @@ import Svg, { Line, Rect, Text as SvgText } from "react-native-svg";
 import type { DiaperDay } from "@/domain/diapers";
 import { WET_REFERENCE_MIN } from "@/domain/diapers";
 import { translate, type Locale } from "@/i18n";
+import { chartPad, XAxisTitle, xTickY, YAxisTitle, yTickX } from "@/ui/chartAxis";
 import { useColors } from "@/ui/theme";
-import { Muted } from "@/ui/ui";
+import { InfoLine } from "@/ui/ui";
 
 export function WetDiaperChart({
   days,
@@ -23,8 +24,9 @@ export function WetDiaperChart({
       locale={locale}
       compact={compact}
       noteKey="wetChartNote"
+      lineKey="wetChartLine"
       pick={(day) => day.wet}
-      colorKey="primaryStrong"
+      colorKey="primary"
       band
     />
   );
@@ -45,8 +47,9 @@ export function PoopChart({
       locale={locale}
       compact={compact}
       noteKey="poopChartNote"
+      lineKey="poopChartLine"
       pick={(day) => day.poop}
-      colorKey="changeStrong"
+      colorKey="change"
       band={false}
     />
   );
@@ -57,6 +60,7 @@ function CountChart({
   locale,
   compact,
   noteKey,
+  lineKey,
   pick,
   colorKey,
   band,
@@ -65,8 +69,9 @@ function CountChart({
   locale: Locale;
   compact: boolean;
   noteKey: "wetChartNote" | "poopChartNote";
+  lineKey: "wetChartLine" | "poopChartLine";
   pick: (day: DiaperDay) => number;
-  colorKey: "primaryStrong" | "changeStrong";
+  colorKey: "primary" | "change";
   band: boolean;
 }) {
   const colors = useColors();
@@ -75,7 +80,7 @@ function CountChart({
   const slot = Math.max(width, days.length * (compact ? 0 : 28));
   return (
     <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.block}>
-      <Muted>{translate(locale, noteKey)}</Muted>
+      <InfoLine summary={translate(locale, lineKey)} detail={`${translate(locale, noteKey)} ${translate(locale, "whoAttribution")}`} />
       {width > 0 ? (
         <ChartScroll width={width} contentWidth={slot}>
           <Bars
@@ -86,6 +91,7 @@ function CountChart({
             pick={pick}
             fill={colors[colorKey]}
             band={band}
+            locale={locale}
           />
         </ChartScroll>
       ) : (
@@ -120,6 +126,7 @@ function Bars({
   pick,
   fill,
   band,
+  locale,
 }: {
   days: DiaperDay[];
   width: number;
@@ -128,9 +135,10 @@ function Bars({
   pick: (day: DiaperDay) => number;
   fill: string;
   band: boolean;
+  locale: Locale;
 }) {
   const colors = useColors();
-  const pad = { left: 28, right: 8, top: 8, bottom: compact ? 4 : 18 };
+  const pad = chartPad(compact);
   const max = Math.max(band ? WET_REFERENCE_MIN + 2 : 4, ...days.map(pick));
   const innerW = Math.max(1, width - pad.left - pad.right);
   const innerH = height - pad.top - pad.bottom;
@@ -141,6 +149,10 @@ function Bars({
 
   return (
     <Svg width={width} height={height}>
+      <YAxisTitle label={translate(locale, "axisCount")} height={height} fill={colors.ink} pad={pad} />
+      {compact ? null : (
+        <XAxisTitle label={translate(locale, "axisWeeks")} height={height} fill={colors.ink} pad={pad} />
+      )}
       <Line x1={pad.left} x2={width - pad.right} y1={yOf(0)} y2={yOf(0)} stroke={colors.line} />
       {band
         ? days.map((day, index) =>
@@ -151,7 +163,8 @@ function Bars({
                 y={bandTop}
                 width={slot}
                 height={Math.max(0, bandBottom - bandTop)}
-                fill={colors.primary}
+                fill={colors.wash}
+                fillOpacity={0.35}
               />
             ),
           )
@@ -163,16 +176,16 @@ function Bars({
             x2={pad.left + slot * (days.findLastIndex((day) => day.wetReference != null) + 1)}
             y1={bandBottom}
             y2={bandBottom}
-            stroke={colors.primaryStrong}
+            stroke={colors.primary}
             strokeWidth={1}
             strokeDasharray="4 3"
           />
-          <SvgText x={0} y={bandBottom + 4} fill={colors.muted} fontSize={10}>
+          <SvgText x={yTickX(pad)} y={bandBottom + 4} fill={colors.muted} fontSize={10} textAnchor="end">
             {WET_REFERENCE_MIN}
           </SvgText>
         </>
       ) : (
-        <SvgText x={0} y={yOf(max) + 8} fill={colors.muted} fontSize={10}>
+        <SvgText x={yTickX(pad)} y={yOf(max) + 4} fill={colors.muted} fontSize={10} textAnchor="end">
           {Math.round(max)}
         </SvgText>
       )}
@@ -190,6 +203,9 @@ function Bars({
             width={barW}
             height={Math.max(0, yOf(0) - y)}
             fill={fill}
+            fillOpacity={0.4}
+            stroke={colors.ink}
+            strokeWidth={1}
             rx={3}
           />
         );
@@ -199,7 +215,7 @@ function Bars({
           <SvgText
             key={`${day.date}-x`}
             x={pad.left + slot * index}
-            y={height - 2}
+            y={xTickY(height, compact)}
             fill={colors.muted}
             fontSize={9}
           >

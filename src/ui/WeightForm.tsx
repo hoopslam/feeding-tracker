@@ -88,10 +88,10 @@ export function WeightForm({
           value={text}
           onChangeText={setText}
           keyboard="decimal-pad"
-          placeholder={weightUnit === "kg" ? "5.40" : "5400"}
+          placeholder={weightUnit === "lbs" ? "11.9" : "5.40"}
         />
         {grams != null ? (
-          <Text style={{ color: colors.muted }}>{formatWeight(grams, weightUnit === "kg" ? "g" : "kg")}</Text>
+          <Text style={{ color: colors.muted }}>{formatWeight(grams, weightUnit === "lbs" ? "kg" : "lbs")}</Text>
         ) : null}
       </View>
       <View style={styles.block}>
@@ -101,7 +101,7 @@ export function WeightForm({
         <TextField label={t("note")} value={note} onChangeText={setNote} />
       </View>
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-      <BigButton label={t("save")} onPress={() => void save()} background={colors.primaryStrong} color={colors.onAccent} />
+      <BigButton label={t("save")} onPress={() => void save()} background={colors.primary} color={colors.onAccent} />
       {existing && onDelete ? (
         <Pressable accessibilityRole="button" onPress={() => void remove()} style={styles.delete}>
           <Text style={{ color: colors.danger, fontWeight: "700" }}>{t("delete")}</Text>

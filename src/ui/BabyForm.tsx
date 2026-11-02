@@ -130,9 +130,9 @@ export function BabyForm({
           value={weightText}
           onChangeText={setWeightText}
           keyboard="decimal-pad"
-          placeholder={weightUnit === "kg" ? "3.30" : "3300"}
+          placeholder={weightUnit === "lbs" ? "7.3" : "3.30"}
         />
-        {grams != null ? <Muted>{formatWeight(grams, weightUnit === "kg" ? "g" : "kg")}</Muted> : null}
+        {grams != null ? <Muted>{formatWeight(grams, weightUnit === "lbs" ? "kg" : "lbs")}</Muted> : null}
       </View>
       {askCurrentWeight ? (
         <>
@@ -145,11 +145,11 @@ export function BabyForm({
               value={currentText}
               onChangeText={setCurrentText}
               keyboard="decimal-pad"
-              placeholder={weightUnit === "kg" ? "4.10" : "4100"}
+              placeholder={weightUnit === "lbs" ? "9.0" : "4.10"}
             />
             <Muted>{t("currentWeightHint")}</Muted>
             {currentGrams != null ? (
-              <Muted>{formatWeight(currentGrams, weightUnit === "kg" ? "g" : "kg")}</Muted>
+              <Muted>{formatWeight(currentGrams, weightUnit === "lbs" ? "kg" : "lbs")}</Muted>
             ) : null}
           </View>
           {currentText.trim().length > 0 ? (
@@ -169,7 +169,7 @@ export function BabyForm({
       <BigButton
         label={saving ? "…" : submitLabel}
         onPress={() => void submit()}
-        background={colors.primaryStrong}
+        background={colors.primary}
         color={colors.onAccent}
       />
       <Disclaimer text={t("disclaimerShort")} />
