@@ -29,7 +29,7 @@ export default function FeedScreen() {
   return (
     <Screen>
       <NavBar
-        title={isBreastOpen(feed) ? t("inProgress") : t("edit")}
+        title={feed.endedAt == null ? t("inProgress") : t("edit")}
         backLabel={t("back")}
         onBack={() => router.back()}
       />

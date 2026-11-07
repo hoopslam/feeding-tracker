@@ -1,6 +1,6 @@
 # Baby Log
 
-A phone log for one baby’s feeds, diapers, weights, and care. Personal sideload, not a store release. Latest APK: v1.3.5-prototype (`versionCode` 14).
+A phone log for one baby’s feeds, diapers, weights, and care. Personal sideload, not a store release. Latest APK: v1.3.6-prototype (`versionCode` 15).
 
 The handoff is [docs/PRODUCT.md](docs/PRODUCT.md). Working rules are in [AGENTS.md](AGENTS.md). Update `docs/PRODUCT.md` in the same pull request as any feature or product decision. Branch from `main` and open pull requests into `main`.
 
@@ -49,7 +49,7 @@ cd android && ./gradlew assembleRelease
 
 ## What you can do
 
-Home has a pinned breastfeed timer, Feed and Change tiles, a paged latest-activity list, and a weight card. Feed history is feeds only. Change history is diapers only, labeled Wet, Dirty, and Wet + Dirty. Growth is Weight by Week, Gain per week, gained since birth, then feed and diaper charts. Care lists the KDCA 2025 schedule and custom to-dos. Two parents share one household from Settings. The product details, themes, and chart rules are in [docs/PRODUCT.md](docs/PRODUCT.md).
+Home has a pinned breastfeed timer, Feed and Change tiles, five recent activity rows, and a weight card. Feed history is feeds only. Change history is diapers only, labeled Wet, Dirty, and Wet + Dirty. Growth is Weight by Week, Gain per week, gained since birth, then feed and diaper charts. Care lists the KDCA 2025 schedule and custom to-dos. Two parents share one household from Settings. The product details, themes, and chart rules are in [docs/PRODUCT.md](docs/PRODUCT.md).
 
 The ranges are descriptions from the cited pages. The app does not say a number is too much or not enough.
 

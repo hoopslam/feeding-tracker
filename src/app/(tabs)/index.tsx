@@ -1,8 +1,8 @@
 import { useRouter } from "expo-router";
-import { memo, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 
-import { localDateKey, todayDateKey, calendarDaysBetween } from "@/domain/dates";
+import { todayDateKey, calendarDaysBetween } from "@/domain/dates";
 import {
   activeFeed,
   breastElapsedMs,
@@ -11,7 +11,6 @@ import {
   lastCompletedFeed,
   pauseFeed,
   resumeFeed,
-  sideTotalsMs,
   stopFeed,
   suggestedNextSide,
   summarizeFeeds,
@@ -20,17 +19,19 @@ import {
 import { latestWeightDelta } from "@/domain/growth";
 import { describePercentile, zScore } from "@/domain/lms";
 import { formatWeight } from "@/domain/measure";
-import type { Diaper, Feed, WeightUnit } from "@/domain/types";
+import type { WeightUnit } from "@/domain/types";
 import { weightForAgeLms } from "@/domain/who";
 import { translate } from "@/i18n";
 import { formatAge, formatClock, formatDay, formatMinutes, formatSince, formatTimer, percentileCopy } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { clearDiaperToast, subscribeDiaperToast, type DiaperToast } from "@/ui/diaperToast";
+import { ACTIVITY_ROW_HEIGHT, ActivityRow } from "@/ui/ActivityRow";
 import { BottleIcon, DiaperIcon, GearIcon } from "@/ui/icons";
+import { ThemeToggle } from "@/ui/ThemeToggle";
 import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
 import { Card, Disclaimer, Muted, Screen } from "@/ui/ui";
-import { dataStamp, usePagedActivity, useTodayLog, type ActivityItem } from "@/ui/useHomeLog";
+import { dataStamp, useRecentActivity, useTodayLog, type ActivityItem } from "@/ui/useHomeLog";
 import { useNow } from "@/ui/useNow";
 import { WeightChart } from "@/ui/WeightChart";
 
@@ -48,14 +49,14 @@ export default function HomeScreen() {
   const babyId = baby?.id ?? "";
   const stamp = `${dataStamp(app.feeds)}|${dataStamp(app.diapers)}`;
   const today = todayDateKey(new Date(now));
-  const activity = usePagedActivity(babyId, stamp);
+  const activity = useRecentActivity(babyId, stamp);
   const todayLog = useTodayLog(babyId, today, stamp);
   const openRow = useCallback((path: string) => {
     router.push(path);
   }, [router]);
   const renderActivity = useCallback(
     ({ item }: { item: ActivityItem }) => (
-      <LogRow item={item} today={today} now={now} locale={app.locale} onOpen={openRow} />
+      <ActivityRow item={item} today={today} now={now} locale={app.locale} onOpen={openRow} />
     ),
     [app.locale, now, openRow, today],
   );
@@ -106,6 +107,7 @@ export default function HomeScreen() {
           >
             <GearIcon color={colors.ink} />
           </Pressable>
+          <ThemeToggle />
         </View>
 
         {active ? (
@@ -172,14 +174,10 @@ export default function HomeScreen() {
         <FlatList
           style={styles.grow}
           contentContainerStyle={styles.content}
-          data={activity.rows}
+          data={activity}
           keyExtractor={activityKey}
           renderItem={renderActivity}
           getItemLayout={activityLayout}
-          onEndReached={() => {
-            if (activity.hasMore) activity.loadMore();
-          }}
-          onEndReachedThreshold={0.4}
           ListHeaderComponent={
             <View style={styles.stack}>
             <View style={styles.tiles}>
@@ -215,14 +213,12 @@ export default function HomeScreen() {
               <Text style={[styles.tileLabel, { color: colors.changeStrong }]}>{t("homeChange")}</Text>
             </Pressable>
             </View>
-            <Card>
-              <Text style={[styles.stat, { color: colors.ink }]}>{t("latestActivity")}</Text>
-              {activity.rows.length === 0 ? <Muted>{t("noFeedsYet")}</Muted> : null}
-            </Card>
+            {activity.length === 0 ? <Muted>{t("noFeedsYet")}</Muted> : null}
             </View>
           }
           ListFooterComponent={
             <View style={styles.stack}>
+          <ShowMore label={t("showMore")} onPress={() => router.navigate("/history")} />
           <Card>
             <Muted>{t("homeLastFeed")}</Muted>
             {last?.endedAt ? (
@@ -419,77 +415,12 @@ function ShowMore({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-const ROW_HEIGHT = 56;
-
-const LogRow = memo(function LogRow({
-  item,
-  today,
-  now,
-  locale,
-  onOpen,
-}: {
-  item: ActivityItem;
-  today: string;
-  now: number;
-  locale: "en" | "ko";
-  onOpen: (path: string) => void;
-}) {
-  const colors = useColors();
-  const feed = item.kind === "feed";
-  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
-  const detail = feed
-    ? item.feed.endedAt == null
-      ? t("inProgress")
-      : feedDetail(item.feed, now, locale, t)
-    : changeDetail(item.diaper, t);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => onOpen(feed ? `/feed/${item.feed.id}` : `/diaper/${item.diaper.id}`)}
-      style={[styles.row, { borderColor: colors.line, height: ROW_HEIGHT }]}
-    >
-      <Text style={{ color: colors.ink, fontWeight: "700" }}>{whenLabel(item.at, today, locale)}</Text>
-      {feed ? <BottleIcon color={colors.feeding} size={22} /> : <DiaperIcon color={colors.diaper} size={22} />}
-      <Text style={{ color: colors.muted, flex: 1 }} numberOfLines={1}>
-        {detail}
-      </Text>
-    </Pressable>
-  );
-});
-
 function activityKey(item: ActivityItem): string {
   return item.kind === "feed" ? item.feed.id : item.diaper.id;
 }
 
 function activityLayout(_data: ArrayLike<ActivityItem> | null | undefined, index: number) {
-  return { length: ROW_HEIGHT, offset: ROW_HEIGHT * index, index };
-}
-
-function whenLabel(iso: string, today: string, locale: Parameters<typeof formatClock>[1]): string {
-  const day = localDateKey(iso);
-  const clock = formatClock(iso, locale);
-  if (day === today) return clock;
-  return `${formatDay(day, locale)} · ${clock}`;
-}
-
-function changeDetail(row: Diaper, t: (key: Parameters<typeof translate>[1]) => string): string {
-  if (row.kind === "both") return t("mixed");
-  return t(row.kind);
-}
-
-function feedDetail(
-  feed: Feed,
-  now: number,
-  locale: Parameters<typeof formatMinutes>[1],
-  t: (key: Parameters<typeof translate>[1]) => string,
-): string {
-  if (feed.kind === "bottle") {
-    const name = feed.bottleContents === "breast_milk" ? t("breastMilk") : t("formula");
-    return `${name} ${feed.bottleMl ?? 0} ml`;
-  }
-  const totals = sideTotalsMs(feed, now);
-  const side = totals.right > totals.left ? t("right") : t("left");
-  return `${side} ${formatMinutes(breastElapsedMs(feed, now) / 60_000, locale)}`;
+  return { length: ACTIVITY_ROW_HEIGHT, offset: ACTIVITY_ROW_HEIGHT * index, index };
 }
 
 function signedWeight(deltaG: number, unit: WeightUnit): string {

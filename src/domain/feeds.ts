@@ -196,6 +196,43 @@ export function suggestedNextSide(feeds: readonly Feed[]): Side | null {
   return nextSideAfter(breast[0] ? endingSide(breast[0]) : null);
 }
 
+export function openBottle(feeds: readonly Feed[]): Feed | null {
+  const open = feeds.filter((feed) => feed.deletedAt == null && feed.kind === "bottle" && feed.endedAt == null);
+  open.sort((a, b) => b.startedAt.localeCompare(a.startedAt) || b.id.localeCompare(a.id));
+  return open[0] ?? null;
+}
+
+/** Most recent completed bottle for this baby. 90 ml formula when none exists. */
+export function latestBottleDefaults(feeds: readonly Feed[]): { ml: number; contents: BottleContents } {
+  const done = feeds.filter(
+    (feed) => feed.deletedAt == null && feed.kind === "bottle" && feed.endedAt != null && (feed.bottleMl ?? 0) > 0,
+  );
+  done.sort((a, b) => (b.endedAt ?? "").localeCompare(a.endedAt ?? "") || b.id.localeCompare(a.id));
+  const last = done[0];
+  const contents = last?.bottleContents === "breast_milk" || last?.bottleContents === "formula" ? last.bottleContents : "formula";
+  return { ml: last?.bottleMl && last.bottleMl > 0 ? last.bottleMl : 90, contents };
+}
+
+/** A bottle session started now. It stays open until the editor saves an end time. */
+export function startBottleFeed(input: NewFeedIds & { ml: number; contents: BottleContents }): Feed {
+  const ml = Math.round(input.ml);
+  return {
+    id: input.id,
+    householdId: input.householdId,
+    babyId: input.babyId,
+    kind: "bottle",
+    startedAt: input.nowIso,
+    endedAt: null,
+    segments: [],
+    bottleMl: ml > 0 ? ml : 90,
+    bottleContents: input.contents,
+    note: null,
+    createdAt: input.nowIso,
+    updatedAt: input.nowIso,
+    deletedAt: null,
+  };
+}
+
 export function activeFeed(feeds: readonly Feed[]): Feed | null {
   const open = feeds.filter((feed) => isBreastOpen(feed));
   open.sort((a, b) => b.startedAt.localeCompare(a.startedAt));

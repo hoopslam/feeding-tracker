@@ -3,7 +3,16 @@ import { memo, useCallback, useEffect, useRef } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { createId } from "@/data/id";
-import { activeFeed, breastElapsedMs, sideTotalsMs, startBreastFeed, suggestedNextSide } from "@/domain/feeds";
+import {
+  activeFeed,
+  breastElapsedMs,
+  latestBottleDefaults,
+  openBottle,
+  sideTotalsMs,
+  startBottleFeed,
+  startBreastFeed,
+  suggestedNextSide,
+} from "@/domain/feeds";
 import type { Feed, Side } from "@/domain/types";
 import { translate } from "@/i18n";
 import { formatMinutes } from "@/i18n/format";
@@ -44,6 +53,33 @@ export default function FeedPickScreen() {
 
   if (!baby) return null;
 
+  const startBottle = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    tapHaptic();
+    try {
+      const existing = openBottle(app.feeds);
+      if (existing) {
+        router.replace(`/feed/${existing.id}`);
+        return;
+      }
+      const defaults = latestBottleDefaults(app.feeds);
+      const nowIso = new Date().toISOString();
+      const feed = startBottleFeed({
+        id: createId(),
+        householdId: app.householdId,
+        babyId: baby.id,
+        nowIso,
+        ml: defaults.ml,
+        contents: defaults.contents,
+      });
+      await app.persistFeed(feed);
+      router.replace(`/feed/${feed.id}`);
+    } finally {
+      busy.current = false;
+    }
+  };
+
   const start = async (side: Side) => {
     if (busy.current) return;
     busy.current = true;
@@ -71,7 +107,7 @@ export default function FeedPickScreen() {
 
   return (
     <Screen>
-      <NavBar title={t("homeFeed")} backLabel={t("close")} onBack={() => router.back()} />
+      <NavBar title={t("homeFeed")} backLabel={t("back")} onBack={() => router.back()} />
       <FlatList
         data={history.rows}
         keyExtractor={(feed) => feed.id}
@@ -106,15 +142,14 @@ export default function FeedPickScreen() {
         </View>
         <Pressable
           accessibilityRole="button"
-          onPress={() => {
-            tapHaptic();
-            router.replace("/bottle");
-          }}
+          accessibilityLabel={t("bottle")}
+          onPress={() => void startBottle()}
           style={({ pressed }) => [
             styles.bottle,
-            { backgroundColor: colors.bottle, opacity: pressed ? 0.88 : 1 },
+            { backgroundColor: colors.bottle, borderColor: colors.line, opacity: pressed ? 0.88 : 1 },
           ]}
         >
+          <BottleIcon color={colors.onAccent} size={40} />
           <Text style={[styles.bottleText, { color: colors.onAccent }]}>{t("bottle")}</Text>
         </Pressable>
         <Pressable
@@ -220,7 +255,14 @@ const styles = StyleSheet.create({
   },
   sideText: { fontSize: 22, fontWeight: "800" },
   hint: { fontSize: 13, fontWeight: "700" },
-  bottle: { minHeight: 64, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  bottle: {
+    minHeight: 108,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+  },
   bottleText: { fontSize: 20, fontWeight: "800" },
   link: { minHeight: 48, alignItems: "center", justifyContent: "center" },
   history: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10 },

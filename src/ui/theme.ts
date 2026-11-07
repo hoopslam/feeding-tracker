@@ -1,54 +1,47 @@
-import { useColorScheme } from "react-native";
 import { useSyncExternalStore } from "react";
 
 /**
- * Soft Light, Slate Dark, and Amber Nightlight tokens.
+ * Day (Warm Amber Nursery) and Night (Moonlight & Amber Dim).
  * Older names (bg, card, ink, feed, change, primary) point at these
  * so every screen follows the active theme.
+ * Saved "light" and "system" migrate to day. Saved "dark" and "amber" migrate to night.
  */
-const softSpec = {
-  bgPrimary: "#F2EFE9",
-  surface: "#FAFAFC",
-  surfaceElevated: "#E8E4DC",
-  textPrimary: "#3A3F50",
-  textSecondary: "#7E8394",
-  textInverse: "#F2EFE9",
-  borderDefault: "#DDD8CF",
-  borderSubtle: "#EBE7E0",
-  primaryButton: "#D98C7E",
-  feeding: "#7D9BC4",
-  diaper: "#7A9E78",
+const daySpec = {
+  bgPrimary: "#FAF6EF",
+  surface: "#FFFFFF",
+  surfaceElevated: "#F3EDE4",
+  textPrimary: "#2C2623",
+  textSecondary: "#7D7571",
+  textInverse: "#FAF6EF",
+  borderDefault: "#E6DDD2",
+  borderSubtle: "#F3EDE4",
+  primaryButton: "#E89838",
+  secondary: "#F3BE58",
+  success: "#7CA982",
+  alert: "#8E3030",
 } as const;
 
-const amberSpec = {
-  bgPrimary: "#1F1A17",
-  surface: "#2D2520",
-  surfaceElevated: "#3B312B",
-  textPrimary: "#F2E3D5",
-  textSecondary: "#A8988B",
-  textInverse: "#1F1A17",
-  borderDefault: "#3D332C",
-  borderSubtle: "#2B231D",
-  primaryButton: "#E69A5E",
-  feeding: "#DBB370",
-  diaper: "#9AA072",
+const nightSpec = {
+  bgPrimary: "#121624",
+  surface: "#1C2235",
+  surfaceElevated: "#252C42",
+  textPrimary: "#E2E8F0",
+  textSecondary: "#78829C",
+  textInverse: "#121624",
+  borderDefault: "#4A4030",
+  borderSubtle: "#2A3148",
+  primaryButton: "#F4A24B",
+  secondary: "#FFE082",
+  success: "#7CA982",
+  alert: "#E06C75",
 } as const;
 
-const darkSpec = {
-  bgPrimary: "#333945",
-  surface: "#3E4554",
-  surfaceElevated: "#4A5263",
-  textPrimary: "#F2E8D5",
-  textSecondary: "#B0B7C6",
-  textInverse: "#333945",
-  borderDefault: "#454D5D",
-  borderSubtle: "#3B4250",
-  primaryButton: "#E4AEB1",
-  feeding: "#B6CCE1",
-  diaper: "#BFD8B8",
-} as const;
+const FEED = "#F4A24B";
+const DIAPER = "#68D391";
+const GROWTH = "#F6AD55";
+const ON_AMBER = "#2C2623";
 
-function build(spec: typeof softSpec | typeof darkSpec | typeof amberSpec, onButton: string, danger: string) {
+function build(spec: typeof daySpec | typeof nightSpec) {
   return {
     bgPrimary: spec.bgPrimary,
     surface: spec.surface,
@@ -59,31 +52,33 @@ function build(spec: typeof softSpec | typeof darkSpec | typeof amberSpec, onBut
     borderDefault: spec.borderDefault,
     borderSubtle: spec.borderSubtle,
     primaryButton: spec.primaryButton,
-    feeding: spec.feeding,
-    diaper: spec.diaper,
+    secondary: spec.secondary,
+    success: spec.success,
+    feeding: FEED,
+    diaper: DIAPER,
     bg: spec.bgPrimary,
     card: spec.surface,
     line: spec.borderDefault,
     ink: spec.textPrimary,
     muted: spec.textSecondary,
-    onAccent: onButton,
-    feed: spec.feeding,
-    feedStrong: onButton,
-    bottle: spec.feeding,
-    bottleStrong: onButton,
-    change: spec.diaper,
-    changeStrong: onButton,
-    growth: spec.feeding,
+    onAccent: ON_AMBER,
+    feed: FEED,
+    feedStrong: ON_AMBER,
+    bottle: FEED,
+    bottleStrong: ON_AMBER,
+    change: DIAPER,
+    changeStrong: ON_AMBER,
+    growth: GROWTH,
     growthStrong: spec.textPrimary,
     primary: spec.primaryButton,
     primaryStrong: spec.textPrimary,
-    danger,
+    danger: spec.alert,
     dangerSoft: spec.surfaceElevated,
     wash: spec.surfaceElevated,
-    bandWide: spec.feeding,
-    bandMid: spec.diaper,
-    bandWideStroke: spec.feeding,
-    bandMidStroke: spec.diaper,
+    bandWide: FEED,
+    bandMid: DIAPER,
+    bandWideStroke: FEED,
+    bandMidStroke: DIAPER,
     stoolYellow: "#E2B340",
     stoolGreen: "#7A8F3A",
     stoolBrown: "#8D5A32",
@@ -93,16 +88,26 @@ function build(spec: typeof softSpec | typeof darkSpec | typeof amberSpec, onBut
   };
 }
 
+const day = build(daySpec);
+const night = build(nightSpec);
+
 export const palette = {
-  light: build(softSpec, softSpec.textPrimary, "#8E3030"),
-  dark: build(darkSpec, darkSpec.textInverse, "#E7B4B4"),
-  amber: build(amberSpec, amberSpec.textInverse, "#E7B4B4"),
+  day,
+  night,
+  /** @deprecated Alias so older checks still compile. Day is the light theme. */
+  light: day,
 } as const;
 
-export type Colors = { [Key in keyof typeof palette.light]: string };
-export type ThemeChoice = "system" | "light" | "dark" | "amber";
+export type Colors = { [Key in keyof typeof palette.day]: string };
+export type ThemeChoice = "day" | "night";
 
-let choice: ThemeChoice = "system";
+/** Persisted legacy values from 1.3.5. Unknown values become Day. */
+export function migrateTheme(saved: string | null | undefined): ThemeChoice {
+  if (saved === "night" || saved === "dark" || saved === "amber") return "night";
+  return "day";
+}
+
+let choice: ThemeChoice = "day";
 const listeners = new Set<() => void>();
 
 export function setThemeChoice(next: ThemeChoice): void {
@@ -119,11 +124,8 @@ export function useThemeChoice(): ThemeChoice {
   return useSyncExternalStore(subscribe, () => choice, () => choice);
 }
 
-export function useThemeMode(): "light" | "dark" | "amber" {
-  const system = useColorScheme();
-  const selected = useThemeChoice();
-  if (selected === "system") return system === "dark" ? "dark" : "light";
-  return selected;
+export function useThemeMode(): ThemeChoice {
+  return useThemeChoice();
 }
 
 export function useColors(): Colors {
