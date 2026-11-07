@@ -13,7 +13,7 @@ import { reminderPlans } from "@/care/reminders";
 import { getRepository } from "@/data/sqliteRepository";
 import type { Baby, Diaper, Feed, Todo, VaccineRecord, WeightEntry, WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
-import { setThemeChoice, type ThemeChoice } from "@/ui/theme";
+import { migrateTheme, setThemeChoice, type ThemeChoice } from "@/ui/theme";
 import { formatDay } from "@/i18n/format";
 import { completeAuthFromUrl, sendEmailCode, signOutAccount, verifyEmailCode } from "@/sync/auth";
 import { signInWithGoogle, signOutGoogle } from "@/sync/google";
@@ -90,7 +90,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [todos, setTodos] = useState<Todo[]>([]);
   const [locale, setLocaleState] = useState<Locale>("en");
   const [weightUnit, setWeightUnitState] = useState<WeightUnit>("kg");
-  const [theme, setThemeState] = useState<ThemeChoice>("system");
+  const [theme, setThemeState] = useState<ThemeChoice>("day");
   const [remindersEnabled, setRemindersEnabledState] = useState(false);
   const [remindersDenied, setRemindersDenied] = useState(false);
   const [authProblem, setAuthProblem] = useState<string | null>(null);
@@ -127,10 +127,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setTodos(nextTodos);
     setLocaleState(language === "ko" || language === "en" ? language : "en");
     setWeightUnitState(unit === "lbs" ? "lbs" : "kg");
-    const nextTheme: ThemeChoice =
-      savedTheme === "light" || savedTheme === "dark" || savedTheme === "amber" ? savedTheme : "system";
+    const nextTheme = migrateTheme(savedTheme);
     setThemeState(nextTheme);
     setThemeChoice(nextTheme);
+    if (savedTheme !== nextTheme) void repository.setSetting("theme", nextTheme);
     setRemindersEnabledState(reminders === "1");
   }, []);
 

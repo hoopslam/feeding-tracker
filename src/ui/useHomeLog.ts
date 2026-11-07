@@ -21,6 +21,26 @@ export function usePagedActivity(babyId: string, refreshKey: string) {
   return useOffsetPage<ActivityItem>(babyId, refreshKey, "activity");
 }
 
+const HOME_ACTIVITY_CAP = 5;
+
+/** Five newest rows. Home must not page further. */
+export function useRecentActivity(babyId: string, refreshKey: string) {
+  const [rows, setRows] = useState<ActivityItem[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getRepository().then(async (repository) => {
+      const page = babyId ? await repository.listActivityPage(babyId, HOME_ACTIVITY_CAP, 0) : { rows: [], hasMore: false };
+      if (!cancelled) setRows(page.rows.slice(0, HOME_ACTIVITY_CAP));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [babyId, refreshKey]);
+
+  return rows;
+}
+
 export function usePagedFeeds(babyId: string, refreshKey: string) {
   return useOffsetPage<Feed>(babyId, refreshKey, "feed");
 }

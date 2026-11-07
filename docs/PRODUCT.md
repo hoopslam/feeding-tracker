@@ -2,7 +2,7 @@
 
 Personal log for two parents. Feeds, wet and dirty diapers, and weight, compared with published ranges. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
 
-Latest APK: **v1.3.5-prototype** (`versionCode` 14), [feeding-tracker-1.3.5.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.5-prototype/feeding-tracker-1.3.5.apk). That work is on `main`. Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
+Latest APK: **v1.3.6-prototype** (`versionCode` 15), [feeding-tracker-1.3.6.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.6-prototype/feeding-tracker-1.3.6.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
 
 ## Architecture
 
@@ -16,21 +16,11 @@ Migrations already on Seoul: `20261025180000_household_sync.sql`, `2026102519000
 
 ## Themes
 
-`src/ui/theme.ts`. Settings: System, Soft Light, Slate Dark, Amber Nightlight. System follows the phone: light is Soft Light, dark is Slate Dark. Screens use aliases (`bg`, `card`, `ink`, `feed`, `change`, `primary`).
+`src/ui/theme.ts`. Exactly two persisted themes, Day and Night. A sun/moon button on Home and in Settings switches them. There is no System option and no sleep palette.
 
-| Token | Soft Light | Slate Dark | Amber Nightlight |
-| --- | --- | --- | --- |
-| bg | #F2EFE9 | #333945 | #1F1A17 |
-| surface | #FAFAFC | #3E4554 | #2D2520 |
-| surfaceElevated | #E8E4DC | #4A5263 | #3B312B |
-| text | #3A3F50 | #F2E8D5 | #F2E3D5 |
-| secondary | #7E8394 | #B0B7C6 | #A8988B |
-| inverse | #F2EFE9 | #333945 | #1F1A17 |
-| border | #DDD8CF | #454D5D | #3D332C |
-| subtle | #EBE7E0 | #3B4250 | #2B231D |
-| primaryButton | #D98C7E | #E4AEB1 | #E69A5E |
-| feeding | #7D9BC4 | #B6CCE1 | #DBB370 |
-| diaper | #7A9E78 | #BFD8B8 | #9AA072 |
+Saved `day` stays Day. Saved `night`, `dark`, and `amber` become Night. Saved `light`, `system`, or anything else becomes Day. The migrated value is written back to the `theme` setting.
+
+Day (Warm Amber Nursery): primary `#E89838`, secondary `#F3BE58`, background `#FAF6EF`, cards `#FFFFFF`, text `#2C2623`, muted `#7D7571`, success `#7CA982`. Night (Moonlight & Amber Dim): primary `#F4A24B`, secondary `#FFE082`, background `#121624`, cards `#1C2235`, text `#E2E8F0`, muted `#78829C`, alert `#E06C75`. Both use feed `#F4A24B`, diaper `#68D391`, growth `#F6AD55`. Button labels on those fills are dark `#2C2623`. Cards are 20px radius. Day cards have a soft shadow. Night cards use a dim gold border. Screens keep the aliases (`bg`, `card`, `ink`, `feed`, `change`, `primary`).
 
 ## Icons
 
@@ -40,7 +30,9 @@ Bottle: Tabler Icons `baby-bottle` (MIT, https://github.com/tabler/tabler-icons)
 
 Axis titles use `src/ui/chartAxis.tsx` so they sit clear of tick labels. Bars and bands are semi-transparent. Weight by Week: 3rd–97th is a light translucent pink from `primaryButton`, 15th–85th is a darker translucent pink, and the 3rd and 97th edges are dotted. Growth order: Weight by Week, Gain per week, one line “Gained since birth”, feed charts, diaper charts. Empty feed and diaper charts stay hidden. Daily bottle ml draws a dotted typical range from the latest known weight that day: 150–200 ml/kg/day, upper cap 1000 ml/day, legend “Typical range”, NHS/AAP note in the info control.
 
-Home Latest activity, Feed history, Change history, and the History tab load 30 SQLite rows (`LIMIT`/`OFFSET` in `src/data/homeQueries.ts`) and the next 30 from `FlatList` `onEndReached`. Rows are memoized, keyed, and 56px (`getItemLayout`).
+Home shows at most five newest activity rows and does not load more. "See more" opens History. History, Feed history, and Change history load 30 SQLite rows (`LIMIT`/`OFFSET` in `src/data/homeQueries.ts`) and the next 30 from `FlatList` `onEndReached`. Home and History share `src/ui/ActivityRow.tsx`: time on one side, icon and detail on the other, vertical ellipsis for the existing edit screen. Rows are 56px.
+
+The Bottle control matches the side buttons and uses the Tabler bottle icon. One tap stores a bottle session at the current time and opens its editor. Volume starts at the baby's latest saved bottle amount, or 90 ml. The editor is a numeric field. Preset chips and the ±10 stepper are gone. Back leaves the session in place. Saving writes the end time and volume on that same row.
 
 Ranges stay descriptive. No “too much” or “not enough”. One-line disclaimer: not medical advice.
 
@@ -70,4 +62,4 @@ Do not start these unless David asks.
 - Home-screen widgets and a Live Activity for the timer.
 - Length and head circumference.
 - Google OAuth consent is still in Testing. Custom SMTP so the magic-link email can show a code.
-- `src/ui/theme.test.ts` still expects WCAG AA contrast on the light palette. The 1.3.5 tokens were set on purpose. Do not recolor them to satisfy that test unless asked.
+- `src/ui/theme.test.ts` still expects the old light-palette contrast numbers. Day and Night were set to the approved colors. Do not recolor them to satisfy that test unless asked.

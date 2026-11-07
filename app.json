@@ -2,15 +2,15 @@
   "expo": {
     "name": "Baby Log",
     "slug": "feeding-tracker",
-    "version": "1.3.5",
+    "version": "1.3.6",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "feedinglog",
-    "userInterfaceStyle": "automatic",
-    "backgroundColor": "#F2EFE9",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FAF6EF",
     "androidStatusBar": {
       "barStyle": "dark-content",
-      "backgroundColor": "#F2EFE9"
+      "backgroundColor": "#FAF6EF"
     },
     "ios": {
       "icon": "./assets/images/icon.png",
@@ -19,7 +19,7 @@
     },
     "android": {
       "package": "com.hoopslam.feedingtracker",
-      "versionCode": 14,
+      "versionCode": 15,
       "adaptiveIcon": {
         "backgroundColor": "#D98C7E",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -45,7 +45,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#D98C7E",
+          "backgroundColor": "#FAF6EF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200
         }

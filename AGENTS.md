@@ -2,7 +2,7 @@
 
 Read [docs/PRODUCT.md](docs/PRODUCT.md) before changing Baby Log.
 
-Current APK: **v1.3.5-prototype**, `versionCode` 14, on `main`. Branch from `main`. Open pull requests into `main`.
+Current APK: **v1.3.6-prototype**, `versionCode` 15. Branch from `main`. Open pull requests into `main`.
 
 ## Working rules
 
@@ -10,8 +10,8 @@ Current APK: **v1.3.5-prototype**, `versionCode` 14, on `main`. Branch from `mai
 - Update `docs/PRODUCT.md` in the same pull request as any feature or product decision.
 - Keep the Android package `com.hoopslam.feedingtracker` and the URL scheme `feedinglog`.
 - Keep `signing/debug.keystore`. Do not commit `android/` or `ios/`. After `expo prebuild`, restore the `package.json` scripts and the version.
-- SQLite on the phone is the screen source of truth. History lists page 30 rows (`src/domain/paging.ts`) through FlatList `onEndReached`.
-- Themes are System, Soft Light, Slate Dark, and Amber Nightlight (`src/ui/theme.ts`). System light is Soft Light; system dark is Slate Dark.
+- SQLite on the phone is the screen source of truth. History lists page 30 rows (`src/domain/paging.ts`) through FlatList `onEndReached`. Home activity is capped at five and does not page.
+- Themes are Day and Night only (`src/ui/theme.ts`), switched with the sun/moon control. `migrateTheme` maps older saved values.
 - The bottle icon is Tabler `baby-bottle` (MIT). The diaper icon is original. Keep the README attribution when either changes.
 - Word ranges descriptively. Keep the one-line not-medical-advice disclaimer. Leave “too much” and “not enough” out of the copy.
 - English is the default UI language. Korean strings live in `src/i18n/index.ts` and stay key-aligned with the Korean source object.
