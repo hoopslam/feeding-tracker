@@ -5,7 +5,6 @@ import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { createId } from "@/data/id";
 import { todayDateKey } from "@/domain/dates";
 import { createDiaper } from "@/domain/diapers";
-import type { Logged } from "@/data/repository";
 import type { Diaper, DiaperKind } from "@/domain/types";
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
@@ -31,9 +30,9 @@ export default function DiaperPickScreen() {
     router.push(path);
   }, [router]);
   const renderChange = useCallback(
-    ({ item }: { item: Logged<Diaper> }) => (
+    ({ item }: { item: Diaper }) => (
       <ActivityRow
-        item={{ kind: "diaper", at: item.item.at, diaper: item.item, previousAt: item.previousAt }}
+        item={{ kind: "diaper", at: item.at, diaper: item }}
         now={now}
         locale={app.locale}
         today={todayDateKey(new Date(now))}
@@ -72,7 +71,7 @@ export default function DiaperPickScreen() {
       <NavBar title={t("homeChange")} backLabel={t("close")} onBack={() => router.back()} />
       <FlatList
         data={history.rows}
-        keyExtractor={(item) => item.item.id}
+        keyExtractor={(item) => item.id}
         getItemLayout={(_data, index) => ({ length: ACTIVITY_ROW_HEIGHT, offset: ACTIVITY_ROW_HEIGHT * index, index })}
         onEndReached={() => {
           if (history.hasMore) history.loadMore();

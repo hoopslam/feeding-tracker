@@ -10,7 +10,7 @@ import {
   assertPage,
 } from "@/data/homeQueries";
 import { createId } from "@/data/id";
-import type { ActivityItem, Logged, PageResult, Repository } from "@/data/repository";
+import type { ActivityItem, PageResult, Repository } from "@/data/repository";
 import type {
   Baby,
   BottleContents,
@@ -485,15 +485,10 @@ class SqliteRepository implements Repository {
     return rows.map(toFeed);
   }
 
-  async listFeedsPage(babyId: string, limit: number, offset: number): Promise<PageResult<Logged<Feed>>> {
+  async listFeedsPage(babyId: string, limit: number, offset: number): Promise<PageResult<Feed>> {
     assertPage(limit, offset);
     const rows = await this.db.getAllAsync<FeedRow>(FEED_PAGE_SQL, babyId, limit + 1, offset);
-    const page = rows.slice(0, limit);
-    const previous = await this.previousStarts("feeds", "started_at", page.map((row) => row.id));
-    return {
-      rows: page.map((row) => ({ item: toFeed(row), previousAt: previous.get(row.id) ?? null })),
-      hasMore: rows.length > limit,
-    };
+    return { rows: rows.slice(0, limit).map(toFeed), hasMore: rows.length > limit };
   }
 
   async listFeedsStartedBetween(babyId: string, startIso: string, endIso: string): Promise<Feed[]> {
@@ -602,15 +597,10 @@ class SqliteRepository implements Repository {
     return rows.map(toDiaper);
   }
 
-  async listDiapersPage(babyId: string, limit: number, offset: number): Promise<PageResult<Logged<Diaper>>> {
+  async listDiapersPage(babyId: string, limit: number, offset: number): Promise<PageResult<Diaper>> {
     assertPage(limit, offset);
     const rows = await this.db.getAllAsync<DiaperRow>(DIAPER_PAGE_SQL, babyId, limit + 1, offset);
-    const page = rows.slice(0, limit);
-    const previous = await this.previousStarts("diapers", "at", page.map((row) => row.id));
-    return {
-      rows: page.map((row) => ({ item: toDiaper(row), previousAt: previous.get(row.id) ?? null })),
-      hasMore: rows.length > limit,
-    };
+    return { rows: rows.slice(0, limit).map(toDiaper), hasMore: rows.length > limit };
   }
 
   async listActivityPage(babyId: string, limit: number, offset: number): Promise<PageResult<ActivityItem>> {
@@ -645,8 +635,6 @@ class SqliteRepository implements Repository {
           ...sleepIds,
         )
       : [];
-    const previousFeeds = await this.previousStarts("feeds", "started_at", feedIds);
-    const previousDiapers = await this.previousStarts("diapers", "at", diaperIds);
     const feedById = new Map(feeds.map((row) => [row.id, toFeed(row)]));
     const diaperById = new Map(diapers.map((row) => [row.id, toDiaper(row)]));
     const sleepById = new Map(sleeps.map((row) => [row.id, toSleep(row)]));
@@ -654,38 +642,16 @@ class SqliteRepository implements Repository {
     for (const row of page) {
       if (row.kind === "feed") {
         const feed = feedById.get(row.id);
-        if (feed) rows.push({ kind: "feed", at: row.at, feed, previousAt: previousFeeds.get(row.id) ?? null });
+        if (feed) rows.push({ kind: "feed", at: row.at, feed });
       } else if (row.kind === "diaper") {
         const diaper = diaperById.get(row.id);
-        if (diaper) rows.push({ kind: "diaper", at: row.at, diaper, previousAt: previousDiapers.get(row.id) ?? null });
+        if (diaper) rows.push({ kind: "diaper", at: row.at, diaper });
       } else {
         const sleep = sleepById.get(row.id);
-        if (sleep) rows.push({ kind: "sleep", at: row.at, sleep, previousAt: null });
+        if (sleep) rows.push({ kind: "sleep", at: row.at, sleep });
       }
     }
     return { rows, hasMore: index.length > limit };
-  }
-
-  private async previousStarts(
-    table: "feeds" | "diapers",
-    column: "started_at" | "at",
-    ids: string[],
-  ): Promise<Map<string, string | null>> {
-    const found = new Map<string, string | null>();
-    if (ids.length === 0) return found;
-    const rows = await this.db.getAllAsync<{ id: string; previous_at: string | null }>(
-      `select f.id as id, (
-        select p.${column} from ${table} p
-        where p.baby_id = f.baby_id and p.deleted_at is null
-          and (p.${column} < f.${column} or (p.${column} = f.${column} and p.id < f.id))
-        order by p.${column} desc, p.id desc
-        limit 1
-      ) as previous_at
-      from ${table} f where f.id in (${ids.map(() => "?").join(",")})`,
-      ...ids,
-    );
-    for (const row of rows) found.set(row.id, row.previous_at);
-    return found;
   }
 
   async countDiapersBetween(

@@ -1,21 +1,14 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 
 import { todayDateKey } from "@/domain/dates";
-import { dailyDiapers } from "@/domain/diapers";
-import { latestWeighIn, weeklyGain } from "@/domain/growth";
 import { formatWeight } from "@/domain/measure";
-import { dailyFeedVolume, type VolumeWindow } from "@/domain/trends";
 import { translate } from "@/i18n";
 import { formatDay } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
-import { PoopChart, WetDiaperChart } from "@/ui/DiaperCharts";
 import { DayClock } from "@/ui/DayClock";
-import { SleepDayChart, SleepSessionChart } from "@/ui/SleepCharts";
-import { VolumeChart } from "@/ui/TrendCharts";
-import { WeeklyGainChart, WeightChart } from "@/ui/WeightChart";
-import { FeedContextCard } from "@/ui/FeedContextCard";
+import { WeightChart } from "@/ui/WeightChart";
 import { useColors } from "@/ui/theme";
 import { BigButton, Card, Disclaimer, InfoLine, Muted, Screen, Title } from "@/ui/ui";
 import { useNow } from "@/ui/useNow";
@@ -26,7 +19,6 @@ export default function GrowthScreen() {
   const colors = useColors();
   const baby = app.baby;
   const now = useNow(false);
-  const [volumeWindow, setVolumeWindow] = useState<VolumeWindow>("14");
   const [clockDate, setClockDate] = useState(() => todayDateKey());
   const scrollRef = useRef<ScrollViewInstance>(null);
   const compareY = useRef(0);
@@ -41,39 +33,6 @@ export default function GrowthScreen() {
     }, 50);
     return () => clearTimeout(timer);
   }, [focus]);
-  const today = todayDateKey(new Date(now));
-  const volumeDays = useMemo(
-    () =>
-      baby
-        ? dailyFeedVolume({
-            feeds: app.feeds,
-            birthDate: baby.birthDate,
-            birthWeightG: baby.birthWeightG,
-            weights: app.weights,
-            today,
-            window: volumeWindow,
-            nowMs: now,
-          })
-        : [],
-    [app.feeds, app.weights, baby, now, today, volumeWindow],
-  );
-  const diaperDays = useMemo(
-    () =>
-      baby
-        ? dailyDiapers({
-            diapers: app.diapers,
-            birthDate: baby.birthDate,
-            today,
-            days: 30,
-          })
-        : [],
-    [app.diapers, baby, today],
-  );
-  const weeks = useMemo(
-    () => (baby ? weeklyGain(baby.birthDate, baby.birthWeightG, app.weights) : []),
-    [app.weights, baby],
-  );
-  const latest = latestWeighIn(app.weights);
   if (!baby) return null;
 
   return (
@@ -99,9 +58,7 @@ export default function GrowthScreen() {
               scrollRef.current?.scrollTo({ y: Math.max(0, event.nativeEvent.layout.y - 8), animated: false });
             }
           }}
-        >
-          <FeedContextCard />
-        </View>
+        />
         <Card>
           <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("chartTitle")}</Text>
           <WeightChart
@@ -116,44 +73,6 @@ export default function GrowthScreen() {
           <InfoLine summary={t("chartAge")} detail={t("whoAttribution")} />
         </Card>
 
-        {weeks.length > 0 ? (
-          <Card>
-            <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("gainPerWeek")}</Text>
-            <WeeklyGainChart weeks={weeks} weightUnit={app.weightUnit} locale={app.locale} />
-          </Card>
-        ) : null}
-        <Text style={[styles.figure, { color: colors.ink }]}>
-          {t("gainedSinceBirth")}{" "}
-          {(latest?.weightG ?? baby.birthWeightG) - baby.birthWeightG < 0 ? "−" : ""}
-          {formatWeight(Math.abs((latest?.weightG ?? baby.birthWeightG) - baby.birthWeightG), app.weightUnit)}
-        </Text>
-
-        {volumeDays.some((day) => day.bottleMl > 0 || day.breastMinutes > 0) ? (
-          <Card>
-            <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("volumeTitle")}</Text>
-            <VolumeChart
-              days={volumeDays}
-              locale={app.locale}
-              window={volumeWindow}
-              onWindow={setVolumeWindow}
-            />
-          </Card>
-        ) : null}
-
-        {diaperDays.some((day) => day.wet > 0) ? (
-          <Card>
-            <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("wetChartTitle")}</Text>
-            <WetDiaperChart days={diaperDays} locale={app.locale} />
-          </Card>
-        ) : null}
-
-        {diaperDays.some((day) => day.poop > 0) ? (
-          <Card>
-            <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("poopChartTitle")}</Text>
-            <PoopChart days={diaperDays} locale={app.locale} />
-          </Card>
-        ) : null}
-
         <Card>
           <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("dayClock")}</Text>
           <DayClock
@@ -166,19 +85,6 @@ export default function GrowthScreen() {
             locale={app.locale}
           />
         </Card>
-        {app.sleeps.some((row) => row.deletedAt == null) ? (
-          <Card>
-            <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("sleepPerDay")}</Text>
-            <SleepDayChart sleeps={app.sleeps} now={now} locale={app.locale} />
-          </Card>
-        ) : null}
-        {app.sleeps.some((row) => row.deletedAt == null && row.endedAt != null) ? (
-          <Card>
-            <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("sleepSessions")}</Text>
-            <SleepSessionChart sleeps={app.sleeps} locale={app.locale} />
-          </Card>
-        ) : null}
-
         {app.weights.map((weight) => (
           <Pressable
             key={weight.id}

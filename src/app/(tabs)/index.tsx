@@ -12,7 +12,6 @@ import {
   pauseFeed,
   resumeFeed,
   stopFeed,
-  suggestedNextSide,
   summarizeFeeds,
   switchSide,
 } from "@/domain/feeds";
@@ -76,7 +75,6 @@ export default function HomeScreen() {
 
   const ageDays = Math.max(0, calendarDaysBetween(baby.birthDate, today));
   const last = lastCompletedFeed(app.feeds);
-  const nextSide = suggestedNextSide(app.feeds);
   const summary = summarizeFeeds(todayLog.feeds, now);
   const weight = latestWeightDelta(baby.birthWeightG, baby.birthDate, app.weights);
   const weightAge = calendarDaysBetween(baby.birthDate, weight.measuredOn);
@@ -286,16 +284,6 @@ export default function HomeScreen() {
             ) : (
               <Text style={[styles.since, { color: colors.ink }]}>{t("noFeedsYet")}</Text>
             )}
-            {nextSide ? (
-              <Text
-                style={[
-                  styles.next,
-                  { color: nextSide === "right" ? colors.change : colors.feed },
-                ]}
-              >
-                {t("nextSide", { side: t(nextSide) })}
-              </Text>
-            ) : null}
           </Card>
 
           <Card>

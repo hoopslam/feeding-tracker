@@ -31,7 +31,7 @@ export default function SleepPickScreen() {
   const renderSleep = useCallback(
     ({ item }: { item: Sleep }) => (
       <ActivityRow
-        item={{ kind: "sleep", at: item.startedAt, sleep: item, previousAt: null }}
+        item={{ kind: "sleep", at: item.startedAt, sleep: item }}
         now={now}
         locale={app.locale}
         today={todayDateKey(new Date(now))}

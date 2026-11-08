@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { ActivityItem, Logged } from "@/data/repository";
+import type { ActivityItem } from "@/data/repository";
 import { getRepository } from "@/data/sqliteRepository";
 import { localDayIsoRange } from "@/domain/dates";
 import { PAGE_SIZE } from "@/domain/paging";
@@ -41,11 +41,11 @@ export function useRecentActivity(babyId: string, refreshKey: string) {
 }
 
 export function usePagedFeeds(babyId: string, refreshKey: string) {
-  return useOffsetPage<Logged<Feed>>(babyId, refreshKey, "feed");
+  return useOffsetPage<Feed>(babyId, refreshKey, "feed");
 }
 
 export function usePagedDiapers(babyId: string, refreshKey: string) {
-  return useOffsetPage<Logged<Diaper>>(babyId, refreshKey, "diaper");
+  return useOffsetPage<Diaper>(babyId, refreshKey, "diaper");
 }
 
 export function usePagedSleeps(babyId: string, refreshKey: string) {

@@ -12,7 +12,6 @@ import {
   startBreastFeed,
   suggestedNextSide,
 } from "@/domain/feeds";
-import type { Logged } from "@/data/repository";
 import type { Feed, Side } from "@/domain/types";
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
@@ -40,9 +39,9 @@ export default function FeedPickScreen() {
     router.push(path);
   }, [router]);
   const renderFeed = useCallback(
-    ({ item }: { item: Logged<Feed> }) => (
+    ({ item }: { item: Feed }) => (
       <ActivityRow
-        item={{ kind: "feed", at: item.item.startedAt, feed: item.item, previousAt: item.previousAt }}
+        item={{ kind: "feed", at: item.startedAt, feed: item }}
         now={now}
         locale={app.locale}
         today={todayDateKey(new Date(now))}
@@ -118,7 +117,7 @@ export default function FeedPickScreen() {
       <NavBar title={t("homeFeed")} backLabel={t("back")} onBack={() => router.back()} />
       <FlatList
         data={history.rows}
-        keyExtractor={(item) => item.item.id}
+        keyExtractor={(item) => item.id}
         getItemLayout={(_data, index) => ({ length: ACTIVITY_ROW_HEIGHT, offset: ACTIVITY_ROW_HEIGHT * index, index })}
         onEndReached={() => {
           if (history.hasMore) history.loadMore();

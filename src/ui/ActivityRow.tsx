@@ -4,14 +4,13 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { ActivityItem } from "@/data/repository";
 import { localDateKey } from "@/domain/dates";
 import { bottleDurationMs, breastElapsedMs, sideTotalsMs } from "@/domain/feeds";
-import { sincePreviousLabel } from "@/domain/gap";
 import type { Diaper, Feed, Sleep } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { formatClock, formatDay, formatMinutes, formatSince } from "@/i18n/format";
 import { BottleIcon, DiaperIcon, EllipsisIcon, SleepIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
 
-export const ACTIVITY_ROW_HEIGHT = 96;
+export const ACTIVITY_ROW_HEIGHT = 72;
 
 export const ActivityRow = memo(function ActivityRow({
   item,
@@ -36,8 +35,6 @@ export const ActivityRow = memo(function ActivityRow({
       : item.kind === "diaper"
         ? changeDetail(item.diaper, t)
         : sleepDetail(item.sleep, now, locale, t);
-  const gap =
-    item.kind === "sleep" ? null : sincePreviousLabel(locale, item.kind === "feed" ? "feed" : "change", item.previousAt, item.at);
   const open = () => onOpen(path);
   return (
     <Pressable
@@ -66,9 +63,6 @@ export const ActivityRow = memo(function ActivityRow({
           </Pressable>
         </View>
       </View>
-      <Text style={[styles.gap, { color: colors.muted }]} numberOfLines={1}>
-        {gap ?? ""}
-      </Text>
     </Pressable>
   );
 });
@@ -129,5 +123,4 @@ const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   cluster: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8 },
   detail: { flexShrink: 1, textAlign: "right" },
-  gap: { fontSize: 12, lineHeight: 16 },
 });
