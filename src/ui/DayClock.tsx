@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, Path, Text as SvgText } from "react-native-svg";
 
 import { addDays, localDateKey, localDayIsoRange, todayDateKey } from "@/domain/dates";
 import { clipToLocalDay } from "@/domain/sleep";
@@ -32,6 +32,8 @@ export function DayClock({
   const colors = useColors();
   const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
   const today = todayDateKey(new Date(now));
+  const [calendar, setCalendar] = useState(false);
+  const marked = useMemo(() => markedDays(feeds, diapers, sleeps, now), [feeds, diapers, sleeps, now]);
   const { startIso, endIso } = localDayIsoRange(date);
   const dayStart = Date.parse(startIso);
   const dayEnd = Date.parse(endIso);
@@ -44,30 +46,47 @@ export function DayClock({
   const diaperR = 84;
   const sleepR = 60;
 
-  const feedMarks = feeds.filter((row) => row.deletedAt == null && localDateKey(row.startedAt) === date);
+  const feedArcs: { id: string; fromMs: number; toMs: number }[] = [];
+  const feedDots: { id: string; at: number }[] = [];
+  for (const feed of feeds) {
+    if (feed.deletedAt != null) continue;
+    const end = recordedEndMs(feed.startedAt, feed.endedAt, now);
+    if (end == null) {
+      if (localDateKey(feed.startedAt) === date) feedDots.push({ id: feed.id, at: Date.parse(feed.startedAt) });
+      continue;
+    }
+    const clip = clipToLocalDay(feed.startedAt, new Date(end).toISOString(), date, now);
+    if (clip) feedArcs.push({ id: feed.id, ...clip });
+  }
   const diaperMarks = diapers.filter((row) => row.deletedAt == null && localDateKey(row.at) === date);
   const sleepArcs = sleeps
     .filter((row) => row.deletedAt == null)
     .map((row) => clipToLocalDay(row.startedAt, row.endedAt, date, now))
     .filter((row): row is { fromMs: number; toMs: number } => row != null);
-  const empty = feedMarks.length === 0 && diaperMarks.length === 0 && sleepArcs.length === 0;
+  const empty = feedArcs.length === 0 && feedDots.length === 0 && diaperMarks.length === 0 && sleepArcs.length === 0;
 
   return (
     <View style={styles.block}>
-      <View style={styles.nav}>
-        <Pressable accessibilityRole="button" onPress={() => onDate(addDays(date, -1))} style={styles.navButton}>
-          <Text style={{ color: colors.primary, fontWeight: "800" }}>{t("dayBefore")}</Text>
-        </Pressable>
-        <Text style={{ color: colors.ink, fontWeight: "800" }}>{formatDay(date, locale)}</Text>
-        <Pressable
-          accessibilityRole="button"
-          disabled={date >= today}
-          onPress={() => onDate(addDays(date, 1))}
-          style={styles.navButton}
-        >
-          <Text style={{ color: date >= today ? colors.muted : colors.primary, fontWeight: "800" }}>{t("dayAfter")}</Text>
-        </Pressable>
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("chooseDate")}
+        onPress={() => setCalendar((open) => !open)}
+        style={styles.dateButton}
+      >
+        <Text style={{ color: colors.ink, fontWeight: "800", fontSize: 18 }}>{formatDay(date, locale)}</Text>
+      </Pressable>
+      {calendar ? (
+        <MonthCalendar
+          selected={date}
+          today={today}
+          marked={marked}
+          locale={locale}
+          onSelect={(next) => {
+            onDate(next);
+            setCalendar(false);
+          }}
+        />
+      ) : null}
       <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
         <Svg width={width || SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`}>
           <Circle cx={cx} cy={cy} r={feedR} stroke={colors.line} fill="none" />
@@ -92,22 +111,20 @@ export function DayClock({
               strokeLinecap="round"
             />
           ))}
-          {feedMarks.map((feed) => {
-            const point = polar(cx, cy, feedR, fraction(Date.parse(feed.startedAt)));
-            return feed.kind === "bottle" ? (
-              <Circle key={feed.id} cx={point.x} cy={point.y} r={5} fill={colors.feeding} />
-            ) : (
-              <Line
-                key={feed.id}
-                x1={point.x}
-                y1={point.y - 7}
-                x2={point.x}
-                y2={point.y + 7}
-                stroke={colors.feeding}
-                strokeWidth={3}
-                strokeLinecap="round"
-              />
-            );
+          {feedArcs.map((arc) => (
+            <Path
+              key={arc.id}
+              d={ringArc(cx, cy, feedR, fraction(arc.fromMs), fraction(arc.toMs))}
+              stroke={colors.feeding}
+              strokeWidth={8}
+              strokeOpacity={0.85}
+              fill="none"
+              strokeLinecap="round"
+            />
+          ))}
+          {feedDots.map((dot) => {
+            const point = polar(cx, cy, feedR, fraction(dot.at));
+            return <Circle key={dot.id} cx={point.x} cy={point.y} r={5} fill={colors.feeding} />;
           })}
           {diaperMarks.map((row) => {
             const point = polar(cx, cy, diaperR, fraction(Date.parse(row.at)));
@@ -124,7 +141,7 @@ export function DayClock({
         </Svg>
       </View>
       <View style={styles.legend}>
-        <Legend color={colors.feeding} label={t("homeFeed")} />
+        <Legend color={colors.feeding} label={t("homeFeed")} bar />
         <Legend color={colors.diaper} label={t("pee")} open />
         <Legend color={colors.diaper} label={t("poop")} />
         <Legend color={colors.diaper} label={t("mixed")} ring />
@@ -133,6 +150,137 @@ export function DayClock({
       {empty ? <Muted>{t("clockEmpty")}</Muted> : null}
     </View>
   );
+}
+
+function recordedEndMs(startedAt: string, endedAt: string | null, nowMs: number): number | null {
+  const start = Date.parse(startedAt);
+  if (!Number.isFinite(start)) return null;
+  if (endedAt == null) return nowMs >= start ? nowMs : null;
+  if (endedAt === startedAt) return null;
+  const end = Date.parse(endedAt);
+  if (!Number.isFinite(end) || end <= start) return null;
+  return end;
+}
+
+function addSpan(days: Set<string>, startedAt: string, endMs: number): void {
+  let cursor = localDateKey(startedAt);
+  const endKey = localDateKey(new Date(endMs).toISOString());
+  for (let guard = 0; cursor <= endKey && guard < 800; guard += 1) {
+    days.add(cursor);
+    cursor = addDays(cursor, 1);
+  }
+}
+
+function markedDays(
+  feeds: readonly Feed[],
+  diapers: readonly Diaper[],
+  sleeps: readonly Sleep[],
+  nowMs: number,
+): Set<string> {
+  const days = new Set<string>();
+  for (const feed of feeds) {
+    if (feed.deletedAt != null) continue;
+    const end = recordedEndMs(feed.startedAt, feed.endedAt, nowMs);
+    if (end == null) days.add(localDateKey(feed.startedAt));
+    else addSpan(days, feed.startedAt, end);
+  }
+  for (const diaper of diapers) {
+    if (diaper.deletedAt == null) days.add(localDateKey(diaper.at));
+  }
+  for (const sleep of sleeps) {
+    if (sleep.deletedAt != null) continue;
+    const end = recordedEndMs(sleep.startedAt, sleep.endedAt, nowMs);
+    if (end == null) days.add(localDateKey(sleep.startedAt));
+    else addSpan(days, sleep.startedAt, end);
+  }
+  return days;
+}
+
+function MonthCalendar({
+  selected,
+  today,
+  marked,
+  locale,
+  onSelect,
+}: {
+  selected: string;
+  today: string;
+  marked: Set<string>;
+  locale: Locale;
+  onSelect: (date: string) => void;
+}) {
+  const colors = useColors();
+  const [monthKey, setMonthKey] = useState(selected.slice(0, 7));
+  const year = Number(monthKey.slice(0, 4));
+  const month = Number(monthKey.slice(5, 7)) - 1;
+  const weekStart = locale === "ko" ? 1 : 0;
+  const labels = locale === "ko" ? ["월", "화", "수", "목", "금", "토", "일"] : ["S", "M", "T", "W", "T", "F", "S"];
+  const first = new Date(year, month, 1);
+  const pad = (first.getDay() - weekStart + 7) % 7;
+  const count = new Date(year, month + 1, 0).getDate();
+  const cells: Array<string | null> = [...Array(pad).fill(null)];
+  for (let day = 1; day <= count; day += 1) {
+    cells.push(`${monthKey}-${String(day).padStart(2, "0")}`);
+  }
+  const title = first.toLocaleDateString(locale === "ko" ? "ko-KR" : "en-US", { month: "long", year: "numeric" });
+  const currentMonth = today.slice(0, 7);
+  return (
+    <View style={[styles.calendar, { borderColor: colors.line, backgroundColor: colors.card }]}>
+      <View style={styles.monthNav}>
+        <Pressable accessibilityRole="button" onPress={() => setMonthKey(shiftMonth(monthKey, -1))} style={styles.navButton}>
+          <Text style={{ color: colors.primary, fontWeight: "800" }}>‹</Text>
+        </Pressable>
+        <Text style={{ color: colors.ink, fontWeight: "800" }}>{title}</Text>
+        <Pressable
+          accessibilityRole="button"
+          disabled={monthKey >= currentMonth}
+          onPress={() => setMonthKey(shiftMonth(monthKey, 1))}
+          style={styles.navButton}
+        >
+          <Text style={{ color: monthKey >= currentMonth ? colors.muted : colors.primary, fontWeight: "800" }}>›</Text>
+        </Pressable>
+      </View>
+      <View style={styles.week}>
+        {labels.map((label, index) => (
+          <Text key={`${label}-${index}`} style={[styles.weekDay, { color: colors.muted }]}>
+            {label}
+          </Text>
+        ))}
+      </View>
+      <View style={styles.grid}>
+        {cells.map((key, index) => {
+          if (!key) return <View key={`blank-${index}`} style={styles.day} />;
+          const future = key > today;
+          const chosen = key === selected;
+          return (
+            <Pressable
+              key={key}
+              accessibilityRole="button"
+              disabled={future}
+              onPress={() => onSelect(key)}
+              style={[styles.day, chosen ? { backgroundColor: colors.primary, borderRadius: 16 } : null]}
+            >
+              <Text style={{ color: future ? colors.muted : chosen ? colors.onAccent : colors.ink, fontWeight: "700" }}>
+                {Number(key.slice(8))}
+              </Text>
+              {marked.has(key) ? (
+                <View style={[styles.dot, { backgroundColor: chosen ? colors.onAccent : colors.feeding }]} />
+              ) : (
+                <View style={styles.dot} />
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function shiftMonth(monthKey: string, delta: number): string {
+  const year = Number(monthKey.slice(0, 4));
+  const month = Number(monthKey.slice(5, 7)) - 1 + delta;
+  const date = new Date(year, month, 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 }
 
 function Legend({ color, label, open = false, ring = false, bar = false }: { color: string; label: string; open?: boolean; ring?: boolean; bar?: boolean }) {
@@ -175,8 +323,15 @@ function ringArc(cx: number, cy: number, radius: number, start: number, end: num
 
 const styles = StyleSheet.create({
   block: { gap: 8 },
-  nav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 44 },
-  navButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
+  dateButton: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  navButton: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  calendar: { borderWidth: 1, borderRadius: 16, padding: 8, gap: 4 },
+  monthNav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  week: { flexDirection: "row" },
+  weekDay: { flex: 1, textAlign: "center", fontSize: 12, fontWeight: "700" },
+  grid: { flexDirection: "row", flexWrap: "wrap" },
+  day: { width: "14.28%", minHeight: 40, alignItems: "center", justifyContent: "center" },
+  dot: { width: 5, height: 5, borderRadius: 3, marginTop: 2 },
   legend: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 4 },
 });

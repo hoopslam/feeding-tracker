@@ -2,7 +2,7 @@
 
 Personal log for David Cho and his wife in Seoul. Feeds, wet and dirty diapers, and weight, compared with published ranges. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
 
-Latest APK: **v1.3.8-prototype** (`versionCode` 17), [feeding-tracker-1.3.8.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.8-prototype/feeding-tracker-1.3.8.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
+Latest APK: **v1.3.9-prototype** (`versionCode` 18), [feeding-tracker-1.3.9.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.9-prototype/feeding-tracker-1.3.9.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
 
 ## Architecture
 
@@ -28,11 +28,13 @@ Bottle: Tabler Icons `baby-bottle` (MIT, https://github.com/tabler/tabler-icons)
 
 ## Charts and paging
 
-Axis titles use `src/ui/chartAxis.tsx` so they sit clear of tick labels. Bars and bands are semi-transparent. Weight by Week: 3rd–97th is a light translucent pink from `primaryButton`, 15th–85th is a darker translucent pink, and the 3rd and 97th edges are dotted. Growth order: Weight by Week, Gain per week, one line “Gained since birth”, feed charts, diaper charts. Empty feed and diaper charts stay hidden. Daily bottle ml draws a dotted typical range from the latest known weight that day: 150–200 ml/kg/day, upper cap 1000 ml/day, legend “Typical range”, NHS/AAP note in the info control.
+Axis titles use `src/ui/chartAxis.tsx` so they sit clear of tick labels. Bars and bands are semi-transparent. Weight by Week: 3rd–97th is a light translucent pink from `primaryButton`, 15th–85th is a darker translucent pink, and the 3rd and 97th edges are dotted.
 
-Home shows at most five newest activity rows, including sleep, and does not load more. "See more" opens History. History pages 30. Feed history and Change history page 30. Each feed or change row shows the gap from the previous same-type start (`2h 15m since previous feed`), including when that previous row is outside the page. Sleep is not part of those gaps. The previous start is one SQL lookup for the rows on the page, not one query per row. Home, Logs, Feed, Change, and Sleep share `src/ui/ActivityRow.tsx`: exact start time, a coarse "ago" label (one minute timer per screen, refreshed when the app returns), details, icon, edit dots, and the same-type gap on its own line. Rows are 96px. The footer labels are Logs and Data. Routes stay `/history` and `/growth`.
+Home shows at most five newest activity rows and does not load more. "See more" opens Logs. Logs, Feed, Change, and Sleep page 30. They share `src/ui/ActivityRow.tsx`: exact start time, a coarse "ago" label, details, icon, and edit dots. The same-type gap line is gone. Rows are 72px. Home no longer shows a next-side forecast on the last-feed card. Footer labels are Logs and Data. Routes stay `/history` and `/growth`.
 
-Growth has one 24-hour clock for a chosen local day (default today): midnight at the top, 06 on the right, noon at the bottom, 18 on the left. Feeds and changes are marks. Sleep is an arc clipped to that day. Wet, dirty, and mixed use different marks. Sleep charts are total hours per calendar day (overnight split at local midnight, no double count) and completed session length. No sleep targets.
+The Data screen keeps Weight by Week, its source note, the disclaimer, and one 24-hour clock. Gain per week, gained since birth, age reference ranges, daily bottle ml, wet and dirty day charts, and the sleep summary charts are not on that screen. Tracking those events is unchanged.
+
+The clock defaults to today. Tapping the date opens a month calendar. Future days are not selectable. A dot marks a day that has a feed, a change, or sleep, including days a recorded feed or sleep interval overlaps. Days are marked from the logs already on the phone, not one query per day. A recorded feed or sleep with a real start and end is an arc on its ring, clipped to the selected day, including across midnight. A running feed or sleep extends to now. A point with no recorded length stays a dot. Diaper marks stay instants. Midnight is at the top, 06 on the right, noon at the bottom, 18 on the left.
 
 Home Sleep starts a timer, or opens the running one. Start time can be changed. Stop or a past entry sets the end. Back does not discard a running timer. Edit and delete use the shared rows. An active sleep survives restart because it is a SQLite row with no end time.
 

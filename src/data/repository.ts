@@ -1,16 +1,10 @@
 import type { Baby, Diaper, Feed, Sleep, Todo, VaccineRecord, WeightEntry } from "@/domain/types";
 import type { SyncEntity } from "@/sync/merge";
 
-export type Logged<T> = {
-  item: T;
-  /** Start of the previous same-type entry, or null when this is the first. */
-  previousAt: string | null;
-};
-
 export type ActivityItem =
-  | { kind: "feed"; at: string; feed: Feed; previousAt: string | null }
-  | { kind: "diaper"; at: string; diaper: Diaper; previousAt: string | null }
-  | { kind: "sleep"; at: string; sleep: Sleep; previousAt: null };
+  | { kind: "feed"; at: string; feed: Feed }
+  | { kind: "diaper"; at: string; diaper: Diaper }
+  | { kind: "sleep"; at: string; sleep: Sleep };
 
 export type PageResult<T> = {
   rows: T[];
@@ -39,7 +33,7 @@ export interface Repository {
   saveBaby(baby: Baby, options?: { enqueue?: boolean }): Promise<void>;
   listFeeds(babyId: string): Promise<Feed[]>;
   /** Newest first. `limit` is the page size; the query reads one extra row for `hasMore`. */
-  listFeedsPage(babyId: string, limit: number, offset: number): Promise<PageResult<Logged<Feed>>>;
+  listFeedsPage(babyId: string, limit: number, offset: number): Promise<PageResult<Feed>>;
   /** Feeds whose start falls in `[startIso, endIso)`. */
   listFeedsStartedBetween(babyId: string, startIso: string, endIso: string): Promise<Feed[]>;
   getFeedById(id: string): Promise<Feed | null>;
@@ -51,7 +45,7 @@ export interface Repository {
   softDeleteWeight(id: string, atIso: string): Promise<void>;
   listDiapers(babyId: string): Promise<Diaper[]>;
   /** Newest first. `limit` is the page size; the query reads one extra row for `hasMore`. */
-  listDiapersPage(babyId: string, limit: number, offset: number): Promise<PageResult<Logged<Diaper>>>;
+  listDiapersPage(babyId: string, limit: number, offset: number): Promise<PageResult<Diaper>>;
   /** Newest feed, diaper, or sleep first. One extra row sets `hasMore`. */
   listActivityPage(babyId: string, limit: number, offset: number): Promise<PageResult<ActivityItem>>;
   /** Wet and poop counts for changes in `[startIso, endIso)`. Both counts as one of each. */
