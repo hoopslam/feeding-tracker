@@ -94,7 +94,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [todos, setTodos] = useState<Todo[]>([]);
   const [locale, setLocaleState] = useState<Locale>("en");
   const [weightUnit, setWeightUnitState] = useState<WeightUnit>("kg");
-  const [theme, setThemeState] = useState<ThemeChoice>("day");
+  const [theme, setThemeState] = useState<ThemeChoice>("night");
   const [remindersEnabled, setRemindersEnabledState] = useState(false);
   const [remindersDenied, setRemindersDenied] = useState(false);
   const [authProblem, setAuthProblem] = useState<string | null>(null);

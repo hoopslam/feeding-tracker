@@ -103,13 +103,18 @@ export const palette = {
 export type Colors = { [Key in keyof typeof palette.day]: string };
 export type ThemeChoice = "day" | "night";
 
-/** Persisted legacy values from 1.3.5. Unknown values become Day. */
+/**
+ * A saved choice stays. `day` and legacy `light` or `system` stay Day.
+ * `night` and legacy `dark` or `amber` stay Night.
+ * A missing setting is Night, the default for a new install.
+ */
 export function migrateTheme(saved: string | null | undefined): ThemeChoice {
+  if (saved === "day" || saved === "light" || saved === "system") return "day";
   if (saved === "night" || saved === "dark" || saved === "amber") return "night";
-  return "day";
+  return "night";
 }
 
-let choice: ThemeChoice = "day";
+let choice: ThemeChoice = "night";
 const listeners = new Set<() => void>();
 
 export function setThemeChoice(next: ThemeChoice): void {

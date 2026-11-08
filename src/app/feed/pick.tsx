@@ -1,30 +1,28 @@
 import { useRouter } from "expo-router";
-import { memo, useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { createId } from "@/data/id";
+import { todayDateKey } from "@/domain/dates";
 import {
   activeFeed,
-  breastElapsedMs,
   latestBottleDefaults,
   openBottle,
-  sideTotalsMs,
   startBottleFeed,
   startBreastFeed,
   suggestedNextSide,
 } from "@/domain/feeds";
-import { sincePreviousLabel } from "@/domain/gap";
 import type { Logged } from "@/data/repository";
 import type { Feed, Side } from "@/domain/types";
 import { translate } from "@/i18n";
-import { formatMinutes } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { BottleIcon } from "@/ui/icons";
 import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
 import { Muted, NavBar, Screen } from "@/ui/ui";
 import { dataStamp, usePagedFeeds } from "@/ui/useHomeLog";
-import { useNow } from "@/ui/useNow";
+import { ACTIVITY_ROW_HEIGHT, ActivityRow } from "@/ui/ActivityRow";
+import { useCoarseNow } from "@/ui/useNow";
 
 export default function FeedPickScreen() {
   const app = useApp();
@@ -34,7 +32,7 @@ export default function FeedPickScreen() {
   const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
     translate(app.locale, key, vars);
   const nextSide = suggestedNextSide(app.feeds);
-  const now = useNow(false);
+  const now = useCoarseNow();
   const history = usePagedFeeds(baby?.id ?? "", dataStamp(app.feeds));
   const busy = useRef(false);
   const checkedRunning = useRef(false);
@@ -43,7 +41,13 @@ export default function FeedPickScreen() {
   }, [router]);
   const renderFeed = useCallback(
     ({ item }: { item: Logged<Feed> }) => (
-      <FeedHistoryRow feed={item.item} previousAt={item.previousAt} now={now} locale={app.locale} onOpen={openRow} />
+      <ActivityRow
+        item={{ kind: "feed", at: item.item.startedAt, feed: item.item, previousAt: item.previousAt }}
+        now={now}
+        locale={app.locale}
+        today={todayDateKey(new Date(now))}
+        onOpen={openRow}
+      />
     ),
     [app.locale, now, openRow],
   );
@@ -115,7 +119,7 @@ export default function FeedPickScreen() {
       <FlatList
         data={history.rows}
         keyExtractor={(item) => item.item.id}
-        getItemLayout={(_data, index) => ({ length: 72, offset: 72 * index, index })}
+        getItemLayout={(_data, index) => ({ length: ACTIVITY_ROW_HEIGHT, offset: ACTIVITY_ROW_HEIGHT * index, index })}
         onEndReached={() => {
           if (history.hasMore) history.loadMore();
         }}
@@ -204,51 +208,6 @@ function SideButton({
   );
 }
 
-const ROW_HEIGHT = 72;
-
-const FeedHistoryRow = memo(function FeedHistoryRow({
-  feed,
-  previousAt,
-  now,
-  locale,
-  onOpen,
-}: {
-  feed: Feed;
-  previousAt: string | null;
-  now: number;
-  locale: "en" | "ko";
-  onOpen: (path: string) => void;
-}) {
-  const colors = useColors();
-  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
-  const detail =
-    feed.endedAt == null
-      ? t("inProgress")
-      : feed.kind === "bottle"
-        ? `${feed.bottleContents === "breast_milk" ? t("breastMilk") : t("formula")} ${feed.bottleMl ?? 0} ml`
-        : `${sideTotalsMs(feed, now).right > sideTotalsMs(feed, now).left ? t("right") : t("left")} ${formatMinutes(
-            breastElapsedMs(feed, now) / 60_000,
-            locale,
-          )}`;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => onOpen(`/feed/${feed.id}`)}
-      style={[styles.history, { height: ROW_HEIGHT }]}
-    >
-      <View style={styles.historyTop}>
-        <BottleIcon color={colors.feeding} size={22} />
-        <Text style={{ color: colors.muted, flex: 1 }} numberOfLines={1}>
-          {detail}
-        </Text>
-      </View>
-      <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 16 }} numberOfLines={1}>
-        {sincePreviousLabel(locale, "feed", previousAt, feed.startedAt) ?? ""}
-      </Text>
-    </Pressable>
-  );
-});
-
 const styles = StyleSheet.create({
   body: { padding: 20, paddingBottom: 8 },
   header: { gap: 14, marginBottom: 8 },
@@ -276,6 +235,4 @@ const styles = StyleSheet.create({
   },
   bottleText: { fontSize: 20, fontWeight: "800" },
   link: { minHeight: 48, alignItems: "center", justifyContent: "center" },
-  history: { justifyContent: "center", gap: 2 },
-  historyTop: { flexDirection: "row", alignItems: "center", gap: 10 },
 });

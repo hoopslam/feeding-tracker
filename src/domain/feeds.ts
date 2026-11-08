@@ -233,6 +233,21 @@ export function startBottleFeed(input: NewFeedIds & { ml: number; contents: Bott
   };
 }
 
+/** Live elapsed while open. A stored end equal to the start is a legacy point with no duration. */
+export function bottleDurationMs(feed: Feed, nowMs: number): number | null {
+  if (feed.kind !== "bottle" || feed.deletedAt != null) return null;
+  const start = Date.parse(feed.startedAt);
+  if (!Number.isFinite(start)) return null;
+  if (feed.endedAt == null) {
+    const elapsed = nowMs - start;
+    return elapsed >= 0 ? elapsed : null;
+  }
+  if (feed.endedAt === feed.startedAt) return null;
+  const end = Date.parse(feed.endedAt);
+  if (!Number.isFinite(end) || end <= start) return null;
+  return end - start;
+}
+
 export function activeFeed(feeds: readonly Feed[]): Feed | null {
   const open = feeds.filter((feed) => isBreastOpen(feed));
   open.sort((a, b) => b.startedAt.localeCompare(a.startedAt));
@@ -250,19 +265,23 @@ export function buildBottleFeed(
     ml: number;
     contents: BottleContents;
     atIso: string;
+    /** Omit to keep the old point-in-time save. Null leaves the session open. */
+    endIso?: string | null;
     note: string | null;
     createdAt?: string;
   },
 ): Feed {
   if (!(input.ml > 0)) throw new Error("bottle amount must be positive");
   const createdAt = input.createdAt ?? input.nowIso;
+  const endedAt = input.endIso === undefined ? input.atIso : input.endIso;
+  if (endedAt && Date.parse(endedAt) < Date.parse(input.atIso)) throw new Error("bottle end");
   return {
     id: input.id,
     householdId: input.householdId,
     babyId: input.babyId,
     kind: "bottle",
     startedAt: input.atIso,
-    endedAt: input.atIso,
+    endedAt,
     segments: [],
     bottleMl: Math.round(input.ml),
     bottleContents: input.contents,

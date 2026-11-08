@@ -180,19 +180,30 @@ export function DiaperKindMarks({
   return <DirtyIcon color={color} size={size} />;
 }
 
-/** Custom diaper in the Tabler outline style: 24 grid, 2px round stroke. */
+/** Original diaper outline in the Tabler 24-grid, 2px round-stroke style. Side tabs stick out from the waist. */
 export function DiaperIcon({ color, size = 24 }: { color: string; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
-        d="M7 5h10a1 1 0 0 1 1 1v2c1.5.3 2.5 1.5 2.5 3v.5c0 4-2.8 7-6.5 7h-5c-3.7 0-6.5-3-6.5-7V11c0-1.5 1-2.7 2.5-3V6a1 1 0 0 1 1-1Z"
+        d="M8 7.5h8M7 9.5h10"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
+      <Path
+        d="M7.2 9.5v2.2c0 4.6 2.1 7.8 4.8 7.8s4.8-3.2 4.8-7.8V9.5"
         stroke={color}
         strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Path d="M4 9h2.2v3H4zM17.8 9H20v3h-2.2z" stroke={color} strokeWidth={2} strokeLinejoin="round" />
-      <Path d="M8 6.5h8M9 15h6" stroke={color} strokeWidth={2} strokeLinecap="round" />
+      <Path
+        d="M3.8 9.2h3.4v3.6H3.8zM16.8 9.2H20.2v3.6h-3.4z"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinejoin="round"
+      />
+      <Path d="M9.2 15.2c.8.9 1.7 1.3 2.8 1.3s2-.4 2.8-1.3" stroke={color} strokeWidth={2} strokeLinecap="round" />
     </Svg>
   );
 }
