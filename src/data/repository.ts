@@ -60,6 +60,7 @@ export interface Repository {
   saveDiaper(row: Diaper, options?: { enqueue?: boolean }): Promise<void>;
   softDeleteDiaper(id: string, atIso: string): Promise<void>;
   listSleeps(babyId: string): Promise<Sleep[]>;
+  listSleepsPage(babyId: string, limit: number, offset: number): Promise<PageResult<Sleep>>;
   getSleepById(id: string): Promise<Sleep | null>;
   saveSleep(row: Sleep, options?: { enqueue?: boolean }): Promise<void>;
   softDeleteSleep(id: string, atIso: string): Promise<void>;

@@ -1,15 +1,20 @@
 import { useRouter } from "expo-router";
-import { useRef } from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { useCallback, useRef } from "react";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { createId } from "@/data/id";
+import { todayDateKey } from "@/domain/dates";
 import { activeSleep, startSleep } from "@/domain/sleep";
+import type { Sleep } from "@/domain/types";
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
+import { ACTIVITY_ROW_HEIGHT, ActivityRow } from "@/ui/ActivityRow";
 import { tapHaptic } from "@/ui/haptics";
 import { SleepIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
-import { NavBar, Screen } from "@/ui/ui";
+import { Muted, NavBar, Screen } from "@/ui/ui";
+import { dataStamp, usePagedSleeps } from "@/ui/useHomeLog";
+import { useCoarseNow } from "@/ui/useNow";
 
 export default function SleepPickScreen() {
   const app = useApp();
@@ -17,7 +22,24 @@ export default function SleepPickScreen() {
   const colors = useColors();
   const baby = app.baby;
   const busy = useRef(false);
+  const now = useCoarseNow();
+  const history = usePagedSleeps(baby?.id ?? "", dataStamp(app.sleeps));
   const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
+  const openRow = useCallback((path: string) => {
+    router.push(path);
+  }, [router]);
+  const renderSleep = useCallback(
+    ({ item }: { item: Sleep }) => (
+      <ActivityRow
+        item={{ kind: "sleep", at: item.startedAt, sleep: item, previousAt: null }}
+        now={now}
+        locale={app.locale}
+        today={todayDateKey(new Date(now))}
+        onOpen={openRow}
+      />
+    ),
+    [app.locale, now, openRow],
+  );
   if (!baby) return null;
 
   const begin = async () => {
@@ -47,24 +69,41 @@ export default function SleepPickScreen() {
   return (
     <Screen>
       <NavBar title={t("homeSleep")} backLabel={t("back")} onBack={() => router.back()} />
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => void begin()}
-        style={[styles.start, { backgroundColor: colors.sleep, borderColor: colors.line }]}
-      >
-        <SleepIcon color={colors.onAccent} size={40} />
-        <Text style={[styles.label, { color: colors.onAccent }]}>{t("startSleep")}</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" onPress={() => router.push("/sleep/new")} style={styles.link}>
-        <Text style={{ color: colors.ink, fontWeight: "800", fontSize: 16 }}>{t("addPastSleep")}</Text>
-      </Pressable>
+      <FlatList
+        data={history.rows}
+        keyExtractor={(item) => item.id}
+        renderItem={renderSleep}
+        getItemLayout={(_data, index) => ({ length: ACTIVITY_ROW_HEIGHT, offset: ACTIVITY_ROW_HEIGHT * index, index })}
+        onEndReached={() => {
+          if (history.hasMore) history.loadMore();
+        }}
+        onEndReachedThreshold={0.4}
+        contentContainerStyle={styles.body}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void begin()}
+              style={[styles.start, { backgroundColor: colors.sleep, borderColor: colors.line }]}
+            >
+              <SleepIcon color={colors.onAccent} size={40} />
+              <Text style={[styles.label, { color: colors.onAccent }]}>{t("startSleep")}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => router.push("/sleep/new")} style={styles.link}>
+              <Text style={{ color: colors.ink, fontWeight: "800", fontSize: 16 }}>{t("addPastSleep")}</Text>
+            </Pressable>
+          </View>
+        }
+        ListEmptyComponent={<Muted>{t("sleepEmpty")}</Muted>}
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  body: { padding: 20, paddingBottom: 8 },
+  header: { gap: 8, marginBottom: 8 },
   start: {
-    margin: 20,
     minHeight: 108,
     borderRadius: 20,
     borderWidth: 1,

@@ -4,7 +4,7 @@ import type { ActivityItem, Logged } from "@/data/repository";
 import { getRepository } from "@/data/sqliteRepository";
 import { localDayIsoRange } from "@/domain/dates";
 import { PAGE_SIZE } from "@/domain/paging";
-import type { Diaper, Feed } from "@/domain/types";
+import type { Diaper, Feed, Sleep } from "@/domain/types";
 
 export function dataStamp(rows: readonly { updatedAt: string }[]): string {
   let max = "";
@@ -48,7 +48,11 @@ export function usePagedDiapers(babyId: string, refreshKey: string) {
   return useOffsetPage<Logged<Diaper>>(babyId, refreshKey, "diaper");
 }
 
-function useOffsetPage<T>(babyId: string, refreshKey: string, which: "feed" | "diaper" | "activity") {
+export function usePagedSleeps(babyId: string, refreshKey: string) {
+  return useOffsetPage<Sleep>(babyId, refreshKey, "sleep");
+}
+
+function useOffsetPage<T>(babyId: string, refreshKey: string, which: "feed" | "diaper" | "activity" | "sleep") {
   const [rows, setRows] = useState<T[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const offset = useRef(0);
@@ -68,7 +72,9 @@ function useOffsetPage<T>(babyId: string, refreshKey: string, which: "feed" | "d
             ? await repository.listFeedsPage(babyId, PAGE_SIZE, start)
             : which === "diaper"
               ? await repository.listDiapersPage(babyId, PAGE_SIZE, start)
-              : await repository.listActivityPage(babyId, PAGE_SIZE, start);
+              : which === "sleep"
+                ? await repository.listSleepsPage(babyId, PAGE_SIZE, start)
+                : await repository.listActivityPage(babyId, PAGE_SIZE, start);
         return page as { rows: T[]; hasMore: boolean };
       })
       .then((page) => {

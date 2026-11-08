@@ -6,6 +6,7 @@ import {
   FEEDS_BETWEEN_SQL,
   ACTIVITY_PAGE_SQL,
   FEED_PAGE_SQL,
+  SLEEP_PAGE_SQL,
   assertPage,
 } from "@/data/homeQueries";
 import { createId } from "@/data/id";
@@ -735,6 +736,12 @@ class SqliteRepository implements Repository {
       row.deletedAt,
     );
     if (options?.enqueue !== false) await this.enqueue("diaper", row.id);
+  }
+
+  async listSleepsPage(babyId: string, limit: number, offset: number): Promise<PageResult<Sleep>> {
+    assertPage(limit, offset);
+    const rows = await this.db.getAllAsync<SleepRow>(SLEEP_PAGE_SQL, babyId, limit + 1, offset);
+    return { rows: rows.slice(0, limit).map(toSleep), hasMore: rows.length > limit };
   }
 
   async listSleeps(babyId: string): Promise<Sleep[]> {

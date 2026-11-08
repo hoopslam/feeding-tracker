@@ -33,7 +33,7 @@ import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
 import { Card, Disclaimer, Muted, Screen } from "@/ui/ui";
 import { dataStamp, useRecentActivity, useTodayLog, type ActivityItem } from "@/ui/useHomeLog";
-import { useNow } from "@/ui/useNow";
+import { useCoarseNow, useNow } from "@/ui/useNow";
 import { WeightChart } from "@/ui/WeightChart";
 
 export default function HomeScreen() {
@@ -45,7 +45,9 @@ export default function HomeScreen() {
   const baby = app.baby;
   const active = activeFeed(app.feeds);
   const openSleep = activeSleep(app.sleeps);
-  const now = useNow(active != null || openSleep != null);
+  const ticking = useNow(active != null || openSleep != null);
+  const coarse = useCoarseNow();
+  const now = active != null || openSleep != null ? ticking : coarse;
   const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
     translate(app.locale, key, vars);
   const babyId = baby?.id ?? "";
@@ -222,7 +224,9 @@ export default function HomeScreen() {
               ]}
             >
               <BottleIcon color={colors.feedStrong} size={40} />
-              <Text style={[styles.tileLabel, { color: colors.feedStrong }]}>{t("homeFeed")}</Text>
+              <Text style={[styles.tileLabel, { color: colors.feedStrong }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {t("homeFeed")}
+              </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -237,7 +241,9 @@ export default function HomeScreen() {
               ]}
             >
               <DiaperIcon color={colors.changeStrong} size={40} />
-              <Text style={[styles.tileLabel, { color: colors.changeStrong }]}>{t("homeChange")}</Text>
+              <Text style={[styles.tileLabel, { color: colors.changeStrong }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {t("homeChange")}
+              </Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -253,7 +259,9 @@ export default function HomeScreen() {
               ]}
             >
               <SleepIcon color={colors.onAccent} size={40} />
-              <Text style={[styles.tileLabel, { color: colors.onAccent }]}>{t("homeSleep")}</Text>
+              <Text style={[styles.tileLabel, { color: colors.onAccent }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {t("homeSleep")}
+              </Text>
             </Pressable>
             </View>
             {activity.length === 0 ? <Muted>{t("noFeedsYet")}</Muted> : null}
@@ -515,10 +523,11 @@ const styles = StyleSheet.create({
     minHeight: 128,
     borderRadius: 22,
     borderWidth: 1,
-    padding: 16,
+    paddingHorizontal: 10,
+    paddingVertical: 16,
     justifyContent: "space-between",
   },
-  tileLabel: { fontSize: 22, fontWeight: "800" },
+  tileLabel: { fontSize: 18, fontWeight: "800" },
   countStrip: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
   stat: { fontSize: 16, lineHeight: 24, fontWeight: "700" },
   since: { fontSize: 32, lineHeight: 38, fontWeight: "800" },

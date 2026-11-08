@@ -3,15 +3,15 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { ActivityItem } from "@/data/repository";
 import { localDateKey } from "@/domain/dates";
-import { breastElapsedMs, sideTotalsMs } from "@/domain/feeds";
+import { bottleDurationMs, breastElapsedMs, sideTotalsMs } from "@/domain/feeds";
 import { sincePreviousLabel } from "@/domain/gap";
 import type { Diaper, Feed, Sleep } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
-import { formatClock, formatDay, formatMinutes } from "@/i18n/format";
+import { formatClock, formatDay, formatMinutes, formatSince } from "@/i18n/format";
 import { BottleIcon, DiaperIcon, EllipsisIcon, SleepIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
 
-export const ACTIVITY_ROW_HEIGHT = 72;
+export const ACTIVITY_ROW_HEIGHT = 96;
 
 export const ActivityRow = memo(function ActivityRow({
   item,
@@ -46,7 +46,10 @@ export const ActivityRow = memo(function ActivityRow({
       style={[styles.row, { borderColor: colors.line, height: ACTIVITY_ROW_HEIGHT }]}
     >
       <View style={styles.top}>
-        <Text style={{ color: colors.ink, fontWeight: "700" }}>{whenLabel(item.at, today, locale)}</Text>
+        <View>
+          <Text style={{ color: colors.ink, fontWeight: "700" }}>{whenLabel(item.at, today, locale)}</Text>
+          <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 16 }}>{agoLabel(item.at, now, locale)}</Text>
+        </View>
         <View style={styles.cluster}>
           {item.kind === "feed" ? (
             <BottleIcon color={colors.feeding} size={22} />
@@ -70,6 +73,16 @@ export const ActivityRow = memo(function ActivityRow({
   );
 });
 
+function agoLabel(iso: string, now: number, locale: Locale): string {
+  const ms = now - Date.parse(iso);
+  if (!Number.isFinite(ms) || ms < 0) return "";
+  const hours = Math.floor(ms / 3_600_000);
+  if (hours < 48) return formatSince(ms, locale);
+  const days = Math.floor(hours / 24);
+  if (locale === "ko") return `${days}일 전`;
+  return days === 1 ? "1 day ago" : `${days} days ago`;
+}
+
 function whenLabel(iso: string, today: string, locale: Locale): string {
   const day = localDateKey(iso);
   const clock = formatClock(iso, locale);
@@ -90,7 +103,9 @@ function feedDetail(
 ): string {
   if (feed.kind === "bottle") {
     const name = feed.bottleContents === "breast_milk" ? t("breastMilk") : t("formula");
-    return `${name} ${feed.bottleMl ?? 0} ml`;
+    const duration = bottleDurationMs(feed, now);
+    const length = duration == null ? "" : ` · ${formatMinutes(duration / 60_000, locale)}`;
+    return `${name} ${feed.bottleMl ?? 0} ml${length}`;
   }
   if (feed.endedAt == null) return t("inProgress");
   const totals = sideTotalsMs(feed, now);

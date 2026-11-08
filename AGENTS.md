@@ -2,7 +2,7 @@
 
 Read [docs/PRODUCT.md](docs/PRODUCT.md) before changing Baby Log.
 
-Current APK: **v1.3.7-prototype**, `versionCode` 16. Branch from `main`. Open pull requests into `main`. Sleep migration `supabase/migrations/20261107084156_sleep_sessions.sql` is not applied on Seoul.
+Current APK: **v1.3.8-prototype**, `versionCode` 17. Branch from `main`. Open pull requests into `main`. Sleep migration `supabase/migrations/20261107084156_sleep_sessions.sql` is still not confirmed applied on Seoul. Do not assume it was.
 
 ## Working rules
 
@@ -11,7 +11,7 @@ Current APK: **v1.3.7-prototype**, `versionCode` 16. Branch from `main`. Open pu
 - Keep the Android package `com.hoopslam.feedingtracker` and the URL scheme `feedinglog`.
 - Keep `signing/debug.keystore`. Do not commit `android/` or `ios/`. After `expo prebuild`, restore the `package.json` scripts and the version.
 - SQLite on the phone is the screen source of truth. History lists page 30 rows (`src/domain/paging.ts`) through FlatList `onEndReached`. Home activity is capped at five and does not page.
-- Themes are Day and Night only (`src/ui/theme.ts`), switched with the sun/moon control. `migrateTheme` maps older saved values.
+- Themes are Day and Night only (`src/ui/theme.ts`), switched with the sun/moon control. Night is the default when nothing is saved. `migrateTheme` keeps an explicit Day/Night choice and the older light/system and dark/amber mappings. The launcher background is Night `#121624`.
 - The bottle icon is Tabler `baby-bottle` (MIT). The diaper icon is original. Keep the README attribution when either changes.
 - Word ranges descriptively. Keep the one-line not-medical-advice disclaimer. Leave “too much” and “not enough” out of the copy.
 - English is the default UI language. Korean strings live in `src/i18n/index.ts` and stay key-aligned with the Korean source object.

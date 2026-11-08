@@ -2,7 +2,7 @@
 
 Personal log for David Cho and his wife in Seoul. Feeds, wet and dirty diapers, and weight, compared with published ranges. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
 
-Latest APK: **v1.3.7-prototype** (`versionCode` 16), [feeding-tracker-1.3.7.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.7-prototype/feeding-tracker-1.3.7.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
+Latest APK: **v1.3.8-prototype** (`versionCode` 17), [feeding-tracker-1.3.8.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.8-prototype/feeding-tracker-1.3.8.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
 
 ## Architecture
 
@@ -18,25 +18,27 @@ Migrations already on Seoul: `20261025180000_household_sync.sql`, `2026102519000
 
 `src/ui/theme.ts`. Exactly two persisted themes, Day and Night. A sun/moon button on Home and in Settings switches them. There is no System option. Sleep uses accent `#8E9BF0` on both themes.
 
-Saved `day` stays Day. Saved `night`, `dark`, and `amber` become Night. Saved `light`, `system`, or anything else becomes Day. The migrated value is written back to the `theme` setting.
+Saved `day`, `light`, and `system` stay Day. Saved `night`, `dark`, and `amber` stay Night. A phone with no saved theme starts on Night. Opening the app does not rewrite a theme the user already chose.
 
 Day (Warm Amber Nursery): primary `#E89838`, secondary `#F3BE58`, background `#FAF6EF`, cards `#FFFFFF`, text `#2C2623`, muted `#7D7571`, success `#7CA982`. Night (Moonlight & Amber Dim): primary `#F4A24B`, secondary `#FFE082`, background `#121624`, cards `#1C2235`, text `#E2E8F0`, muted `#78829C`, alert `#E06C75`. Both use feed `#F4A24B`, diaper `#68D391`, growth `#F6AD55`. Button labels on those fills are dark `#2C2623`. Cards are 20px radius. Day cards have a soft shadow. Night cards use a dim gold border. Screens keep the aliases (`bg`, `card`, `ink`, `feed`, `change`, `primary`).
 
 ## Icons
 
-Bottle: Tabler Icons `baby-bottle` (MIT, https://github.com/tabler/tabler-icons), copied into `src/ui/icons.tsx`. Diaper: original 24-grid, 2px round-stroke briefs. Launcher, adaptive icon, and splash: `scripts/render-bottle-icon.py` on `#D98C7E`. WHO tables in `src/data/who/` are CC BY-NC-SA 3.0 IGO. The rest of the repo is MIT, Copyright 2026 David Cho.
+Bottle: Tabler Icons `baby-bottle` (MIT, https://github.com/tabler/tabler-icons), copied into `src/ui/icons.tsx`. Diaper: original 24-grid, 2px round-stroke briefs with side tabs, same stroke weight as the bottle. Launcher and adaptive icon background are Night `#121624` behind the same white bottle outline (`scripts/render-bottle-icon.py`). Splash stays the day page color. WHO tables in `src/data/who/` are CC BY-NC-SA 3.0 IGO. The rest of the repo is MIT, Copyright 2026 David Cho.
 
 ## Charts and paging
 
 Axis titles use `src/ui/chartAxis.tsx` so they sit clear of tick labels. Bars and bands are semi-transparent. Weight by Week: 3rd–97th is a light translucent pink from `primaryButton`, 15th–85th is a darker translucent pink, and the 3rd and 97th edges are dotted. Growth order: Weight by Week, Gain per week, one line “Gained since birth”, feed charts, diaper charts. Empty feed and diaper charts stay hidden. Daily bottle ml draws a dotted typical range from the latest known weight that day: 150–200 ml/kg/day, upper cap 1000 ml/day, legend “Typical range”, NHS/AAP note in the info control.
 
-Home shows at most five newest activity rows, including sleep, and does not load more. "See more" opens History. History pages 30. Feed history and Change history page 30. Each feed or change row shows the gap from the previous same-type start (`2h 15m since previous feed`), including when that previous row is outside the page. Sleep is not part of those gaps. The previous start is one SQL lookup for the rows on the page, not one query per row. Home and History share `src/ui/ActivityRow.tsx` (time, icon and detail, ellipsis, gap). Rows are 72px.
+Home shows at most five newest activity rows, including sleep, and does not load more. "See more" opens History. History pages 30. Feed history and Change history page 30. Each feed or change row shows the gap from the previous same-type start (`2h 15m since previous feed`), including when that previous row is outside the page. Sleep is not part of those gaps. The previous start is one SQL lookup for the rows on the page, not one query per row. Home, Logs, Feed, Change, and Sleep share `src/ui/ActivityRow.tsx`: exact start time, a coarse "ago" label (one minute timer per screen, refreshed when the app returns), details, icon, edit dots, and the same-type gap on its own line. Rows are 96px. The footer labels are Logs and Data. Routes stay `/history` and `/growth`.
 
 Growth has one 24-hour clock for a chosen local day (default today): midnight at the top, 06 on the right, noon at the bottom, 18 on the left. Feeds and changes are marks. Sleep is an arc clipped to that day. Wet, dirty, and mixed use different marks. Sleep charts are total hours per calendar day (overnight split at local midnight, no double count) and completed session length. No sleep targets.
 
 Home Sleep starts a timer, or opens the running one. Start time can be changed. Stop or a past entry sets the end. Back does not discard a running timer. Edit and delete use the shared rows. An active sleep survives restart because it is a SQLite row with no end time.
 
-The Bottle control matches the side buttons and uses the Tabler bottle icon. One tap stores a bottle session at the current time and opens its editor. Volume starts at the baby's latest saved bottle amount, or 90 ml. The editor is a numeric field. Preset chips and the ±10 stepper are gone. Back leaves the session in place. Saving writes the end time and volume on that same row.
+The Bottle control matches the side buttons and uses the Tabler bottle icon. One tap stores a bottle session at the current time and opens its editor. Volume starts at the baby's latest saved bottle amount, or 90 ml. The editor is a numeric field with a start and an optional end. Stop records the end as now. Formula and breast-milk bottles both keep start and end. A stored end that equals the start is a legacy point-in-time row: the row omits duration instead of showing zero. Preset chips and the ±10 stepper are gone. Back leaves an open session in place.
+
+The Sleep screen lists paged sleep history with the shared row, plus Start and Add a past sleep.
 
 Ranges stay descriptive. No “too much” or “not enough”. One-line disclaimer: not medical advice.
 

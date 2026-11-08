@@ -5,6 +5,8 @@ import { useRouter } from "expo-router";
 import { createId } from "@/data/id";
 import { isoToLocalParts, localDateTimeToIso, todayDateKey } from "@/domain/dates";
 import { buildBottleFeed, buildPastBreastFeed, sideTotalsMs } from "@/domain/feeds";
+import { useNow } from "@/ui/useNow";
+import { formatTimer } from "@/i18n/format";
 import type { BottleContents, Feed, FeedKind, Side } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { DateField } from "@/ui/datePicker";
@@ -38,12 +40,21 @@ export function FeedEditor({
   const [firstSide, setFirstSide] = useState<Side>(existing?.segments[0]?.side ?? "left");
   const [leftMin, setLeftMin] = useState(initialTotals ? String(Math.round(initialTotals.left / 60_000)) : "");
   const [rightMin, setRightMin] = useState(initialTotals ? String(Math.round(initialTotals.right / 60_000)) : "");
+  const recordedEnd =
+    existing?.kind === "bottle" && existing.endedAt && existing.endedAt !== existing.startedAt
+      ? isoToLocalParts(existing.endedAt)
+      : null;
+  const [endEdited, setEndEdited] = useState(Boolean(recordedEnd));
+  const [endDate, setEndDate] = useState(recordedEnd?.date ?? todayDateKey());
+  const [endTime, setEndTime] = useState(recordedEnd?.time ?? isoToLocalParts(new Date().toISOString()).time);
+  const openBottleSession = existing?.kind === "bottle" && existing.endedAt == null;
+  const now = useNow(openBottleSession);
   const [ml, setMl] = useState(existing?.bottleMl ? String(existing.bottleMl) : "90");
   const [contents, setContents] = useState<BottleContents>(existing?.bottleContents ?? "breast_milk");
   const [note, setNote] = useState(existing?.note ?? "");
   const [error, setError] = useState<string | null>(null);
 
-  const save = async () => {
+  const save = async (endOverride?: { date: string; time: string }) => {
     const nowIso = new Date().toISOString();
     let atIso: string;
     try {
@@ -62,6 +73,29 @@ export function FeedEditor({
       return;
     }
     const id = existing?.id ?? createId();
+    let endIso: string | null | undefined;
+    if (kind === "bottle") {
+      if (!existing && !endEdited && !endOverride) {
+        setError(t("invalidDuration"));
+        return;
+      }
+      if (endOverride || endEdited) {
+        try {
+          endIso = localDateTimeToIso(endOverride?.date ?? endDate, endOverride?.time ?? endTime);
+        } catch {
+          setError(t("invalidDate"));
+          return;
+        }
+        if (Date.parse(endIso) < Date.parse(atIso) || Date.parse(endIso) > Date.now()) {
+          setError(t("invalidDuration"));
+          return;
+        }
+      } else if (existing?.endedAt && existing.endedAt === existing.startedAt) {
+        endIso = atIso;
+      } else {
+        endIso = null;
+      }
+    }
     try {
       const feed =
         kind === "bottle"
@@ -71,6 +105,7 @@ export function FeedEditor({
               babyId,
               nowIso,
               atIso,
+              endIso,
               ml: amount,
               contents,
               note: note.trim() || null,
@@ -113,15 +148,27 @@ export function FeedEditor({
           { value: "bottle", label: t("bottle") },
         ]}
       />
+      {kind === "bottle" ? (
+        <>
+          {openBottleSession ? (
+            <Text style={{ color: colors.ink, fontSize: 32, fontWeight: "800", textAlign: "center" }}>
+              {formatTimer(Math.max(0, now - Date.parse(existing?.startedAt ?? "")))}
+            </Text>
+          ) : null}
+          <FieldLabel>{t("bottleStart")}</FieldLabel>
+        </>
+      ) : (
+        <FieldLabel>{t("when")}</FieldLabel>
+      )}
       <DateField
-        label={t("feedDate")}
+        label={kind === "bottle" ? t("bottleStart") : t("feedDate")}
         value={date}
         onChange={setDate}
         locale={locale}
         previousLabel={t("dayBefore")}
         nextLabel={t("dayAfter")}
       />
-      <TimeField label={t("when")} value={time} onChange={setTime} locale={locale} />
+      <TimeField label={kind === "bottle" ? t("bottleStart") : t("when")} value={time} onChange={setTime} locale={locale} />
       {kind === "breast" ? (
         <>
           <View style={styles.block}>
@@ -158,6 +205,60 @@ export function FeedEditor({
               { value: "formula", label: t("formula") },
             ]}
           />
+          {endEdited ? (
+            <>
+              <FieldLabel>{t("bottleEnd")}</FieldLabel>
+              <DateField
+                label={t("bottleEnd")}
+                value={endDate}
+                onChange={(value) => {
+                  setEndEdited(true);
+                  setEndDate(value);
+                }}
+                locale={locale}
+                previousLabel={t("dayBefore")}
+                nextLabel={t("dayAfter")}
+              />
+              <TimeField
+                label={t("bottleEnd")}
+                value={endTime}
+                onChange={(value) => {
+                  setEndEdited(true);
+                  setEndTime(value);
+                }}
+                locale={locale}
+              />
+            </>
+          ) : (
+            <>
+              <Text style={{ color: colors.muted }}>{t("durationUnavailable")}</Text>
+              <BigButton
+                label={t("addEnd")}
+                background={colors.card}
+                color={colors.ink}
+                onPress={() => {
+                  const parts = isoToLocalParts(new Date().toISOString());
+                  setEndDate(parts.date);
+                  setEndTime(parts.time);
+                  setEndEdited(true);
+                }}
+              />
+            </>
+          )}
+          {openBottleSession ? (
+            <BigButton
+              label={t("stopBottle")}
+              background={colors.bottle}
+              color={colors.onAccent}
+              onPress={() => {
+                const parts = isoToLocalParts(new Date().toISOString());
+                setEndDate(parts.date);
+                setEndTime(parts.time);
+                setEndEdited(true);
+                void save(parts);
+              }}
+            />
+          ) : null}
         </>
       )}
       <View style={styles.block}>

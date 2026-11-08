@@ -8,12 +8,12 @@ import { useApp } from "@/state/AppState";
 import { ActivityRow, ACTIVITY_ROW_HEIGHT } from "@/ui/ActivityRow";
 import { Disclaimer, Muted, Screen, Title } from "@/ui/ui";
 import { dataStamp, usePagedActivity, type ActivityItem } from "@/ui/useHomeLog";
-import { useNow } from "@/ui/useNow";
+import { useCoarseNow } from "@/ui/useNow";
 
 export default function HistoryScreen() {
   const app = useApp();
   const router = useRouter();
-  const now = useNow(false);
+  const now = useCoarseNow();
   const today = todayDateKey(new Date(now));
   const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
   const babyId = app.baby?.id ?? "";
