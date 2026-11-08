@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import type { ActivityItem, Logged } from "@/data/repository";
 import { getRepository } from "@/data/sqliteRepository";
 import { localDayIsoRange } from "@/domain/dates";
 import { PAGE_SIZE } from "@/domain/paging";
@@ -13,9 +14,7 @@ export function dataStamp(rows: readonly { updatedAt: string }[]): string {
   return `${rows.length}:${max}`;
 }
 
-export type ActivityItem =
-  | { kind: "feed"; at: string; feed: Feed }
-  | { kind: "diaper"; at: string; diaper: Diaper };
+export type { ActivityItem };
 
 export function usePagedActivity(babyId: string, refreshKey: string) {
   return useOffsetPage<ActivityItem>(babyId, refreshKey, "activity");
@@ -42,11 +41,11 @@ export function useRecentActivity(babyId: string, refreshKey: string) {
 }
 
 export function usePagedFeeds(babyId: string, refreshKey: string) {
-  return useOffsetPage<Feed>(babyId, refreshKey, "feed");
+  return useOffsetPage<Logged<Feed>>(babyId, refreshKey, "feed");
 }
 
 export function usePagedDiapers(babyId: string, refreshKey: string) {
-  return useOffsetPage<Diaper>(babyId, refreshKey, "diaper");
+  return useOffsetPage<Logged<Diaper>>(babyId, refreshKey, "diaper");
 }
 
 function useOffsetPage<T>(babyId: string, refreshKey: string, which: "feed" | "diaper" | "activity") {

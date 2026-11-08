@@ -17,6 +17,7 @@ import {
   switchSide,
 } from "@/domain/feeds";
 import { latestWeightDelta } from "@/domain/growth";
+import { activeSleep } from "@/domain/sleep";
 import { describePercentile, zScore } from "@/domain/lms";
 import { formatWeight } from "@/domain/measure";
 import type { WeightUnit } from "@/domain/types";
@@ -26,7 +27,7 @@ import { formatAge, formatClock, formatDay, formatMinutes, formatSince, formatTi
 import { useApp } from "@/state/AppState";
 import { clearDiaperToast, subscribeDiaperToast, type DiaperToast } from "@/ui/diaperToast";
 import { ACTIVITY_ROW_HEIGHT, ActivityRow } from "@/ui/ActivityRow";
-import { BottleIcon, DiaperIcon, GearIcon } from "@/ui/icons";
+import { BottleIcon, DiaperIcon, GearIcon, SleepIcon } from "@/ui/icons";
 import { ThemeToggle } from "@/ui/ThemeToggle";
 import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
@@ -43,11 +44,12 @@ export default function HomeScreen() {
   const [toast, setToast] = useState<DiaperToast | null>(null);
   const baby = app.baby;
   const active = activeFeed(app.feeds);
-  const now = useNow(active != null);
+  const openSleep = activeSleep(app.sleeps);
+  const now = useNow(active != null || openSleep != null);
   const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
     translate(app.locale, key, vars);
   const babyId = baby?.id ?? "";
-  const stamp = `${dataStamp(app.feeds)}|${dataStamp(app.diapers)}`;
+  const stamp = `${dataStamp(app.feeds)}|${dataStamp(app.diapers)}|${dataStamp(app.sleeps)}`;
   const today = todayDateKey(new Date(now));
   const activity = useRecentActivity(babyId, stamp);
   const todayLog = useTodayLog(babyId, today, stamp);
@@ -171,6 +173,31 @@ export default function HomeScreen() {
           </View>
         ) : null}
 
+        {openSleep ? (
+          <View style={styles.timerWrap}>
+            <Card>
+              <Pressable accessibilityRole="button" onPress={() => router.push(`/sleep/${openSleep.id}`)}>
+                <Text style={[styles.timer, { color: colors.ink }]}>
+                  {formatTimer(Math.max(0, now - Date.parse(openSleep.startedAt)))}
+                </Text>
+                <Muted>{t("homeSleep")}</Muted>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  const nowIso = new Date().toISOString();
+                  const next = { ...openSleep, endedAt: nowIso, updatedAt: nowIso };
+                  if (Date.parse(nowIso) < Date.parse(openSleep.startedAt)) return;
+                  void app.persistSleep(next);
+                }}
+                style={[styles.addWeight, { backgroundColor: colors.sleep }]}
+              >
+                <Text style={{ color: colors.onAccent, fontWeight: "800" }}>{t("stopSleep")}</Text>
+              </Pressable>
+            </Card>
+          </View>
+        ) : null}
+
         <FlatList
           style={styles.grow}
           contentContainerStyle={styles.content}
@@ -194,7 +221,7 @@ export default function HomeScreen() {
                 { backgroundColor: colors.feed, borderColor: colors.line, opacity: pressed ? 0.9 : 1 },
               ]}
             >
-              <BottleIcon color={colors.feedStrong} size={52} />
+              <BottleIcon color={colors.feedStrong} size={40} />
               <Text style={[styles.tileLabel, { color: colors.feedStrong }]}>{t("homeFeed")}</Text>
             </Pressable>
             <Pressable
@@ -209,8 +236,24 @@ export default function HomeScreen() {
                 { backgroundColor: colors.change, borderColor: colors.line, opacity: pressed ? 0.9 : 1 },
               ]}
             >
-              <DiaperIcon color={colors.changeStrong} size={52} />
+              <DiaperIcon color={colors.changeStrong} size={40} />
               <Text style={[styles.tileLabel, { color: colors.changeStrong }]}>{t("homeChange")}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("homeSleep")}
+              onPress={() => {
+                tapHaptic();
+                if (openSleep) router.push(`/sleep/${openSleep.id}`);
+                else router.push("/sleep/pick");
+              }}
+              style={({ pressed }) => [
+                styles.tile,
+                { backgroundColor: colors.sleep, borderColor: colors.line, opacity: pressed ? 0.9 : 1 },
+              ]}
+            >
+              <SleepIcon color={colors.onAccent} size={40} />
+              <Text style={[styles.tileLabel, { color: colors.onAccent }]}>{t("homeSleep")}</Text>
             </Pressable>
             </View>
             {activity.length === 0 ? <Muted>{t("noFeedsYet")}</Muted> : null}
@@ -416,7 +459,7 @@ function ShowMore({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 function activityKey(item: ActivityItem): string {
-  return item.kind === "feed" ? item.feed.id : item.diaper.id;
+  return item.kind === "feed" ? item.feed.id : item.kind === "diaper" ? item.diaper.id : item.sleep.id;
 }
 
 function activityLayout(_data: ArrayLike<ActivityItem> | null | undefined, index: number) {

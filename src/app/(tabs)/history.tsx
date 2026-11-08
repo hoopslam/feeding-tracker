@@ -17,7 +17,7 @@ export default function HistoryScreen() {
   const today = todayDateKey(new Date(now));
   const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
   const babyId = app.baby?.id ?? "";
-  const page = usePagedActivity(babyId, `${dataStamp(app.feeds)}|${dataStamp(app.diapers)}`);
+  const page = usePagedActivity(babyId, `${dataStamp(app.feeds)}|${dataStamp(app.diapers)}|${dataStamp(app.sleeps)}`);
   const openRow = useCallback((path: string) => {
     router.push(path);
   }, [router]);
@@ -49,7 +49,7 @@ export default function HistoryScreen() {
 }
 
 function activityKey(item: ActivityItem): string {
-  return item.kind === "feed" ? item.feed.id : item.diaper.id;
+  return item.kind === "feed" ? item.feed.id : item.kind === "diaper" ? item.diaper.id : item.sleep.id;
 }
 
 function activityLayout(_data: ArrayLike<ActivityItem> | null | undefined, index: number) {

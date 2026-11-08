@@ -11,6 +11,8 @@ import { translate } from "@/i18n";
 import { formatDay } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { PoopChart, WetDiaperChart } from "@/ui/DiaperCharts";
+import { DayClock } from "@/ui/DayClock";
+import { SleepDayChart, SleepSessionChart } from "@/ui/SleepCharts";
 import { VolumeChart } from "@/ui/TrendCharts";
 import { WeeklyGainChart, WeightChart } from "@/ui/WeightChart";
 import { FeedContextCard } from "@/ui/FeedContextCard";
@@ -25,6 +27,7 @@ export default function GrowthScreen() {
   const baby = app.baby;
   const now = useNow(false);
   const [volumeWindow, setVolumeWindow] = useState<VolumeWindow>("14");
+  const [clockDate, setClockDate] = useState(() => todayDateKey());
   const scrollRef = useRef<ScrollViewInstance>(null);
   const compareY = useRef(0);
   const params = useLocalSearchParams<{ focus?: string | string[] }>();
@@ -148,6 +151,31 @@ export default function GrowthScreen() {
           <Card>
             <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("poopChartTitle")}</Text>
             <PoopChart days={diaperDays} locale={app.locale} />
+          </Card>
+        ) : null}
+
+        <Card>
+          <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("dayClock")}</Text>
+          <DayClock
+            date={clockDate}
+            onDate={setClockDate}
+            feeds={app.feeds}
+            diapers={app.diapers}
+            sleeps={app.sleeps}
+            now={now}
+            locale={app.locale}
+          />
+        </Card>
+        {app.sleeps.some((row) => row.deletedAt == null) ? (
+          <Card>
+            <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("sleepPerDay")}</Text>
+            <SleepDayChart sleeps={app.sleeps} now={now} locale={app.locale} />
+          </Card>
+        ) : null}
+        {app.sleeps.some((row) => row.deletedAt == null && row.endedAt != null) ? (
+          <Card>
+            <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("sleepSessions")}</Text>
+            <SleepSessionChart sleeps={app.sleeps} locale={app.locale} />
           </Card>
         ) : null}
 
