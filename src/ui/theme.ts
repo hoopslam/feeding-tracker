@@ -39,6 +39,7 @@ const nightSpec = {
 const FEED = "#F4A24B";
 const DIAPER = "#68D391";
 const GROWTH = "#F6AD55";
+const SLEEP = "#8E9BF0";
 const ON_AMBER = "#2C2623";
 
 function build(spec: typeof daySpec | typeof nightSpec) {
@@ -56,6 +57,7 @@ function build(spec: typeof daySpec | typeof nightSpec) {
     success: spec.success,
     feeding: FEED,
     diaper: DIAPER,
+    sleep: SLEEP,
     bg: spec.bgPrimary,
     card: spec.surface,
     line: spec.borderDefault,

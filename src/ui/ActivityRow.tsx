@@ -1,16 +1,17 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import type { ActivityItem } from "@/data/repository";
 import { localDateKey } from "@/domain/dates";
 import { breastElapsedMs, sideTotalsMs } from "@/domain/feeds";
-import type { Diaper, Feed } from "@/domain/types";
+import { sincePreviousLabel } from "@/domain/gap";
+import type { Diaper, Feed, Sleep } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { formatClock, formatDay, formatMinutes } from "@/i18n/format";
-import { BottleIcon, DiaperIcon, EllipsisIcon } from "@/ui/icons";
+import { BottleIcon, DiaperIcon, EllipsisIcon, SleepIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
-import type { ActivityItem } from "@/ui/useHomeLog";
 
-export const ACTIVITY_ROW_HEIGHT = 56;
+export const ACTIVITY_ROW_HEIGHT = 72;
 
 export const ActivityRow = memo(function ActivityRow({
   item,
@@ -27,9 +28,16 @@ export const ActivityRow = memo(function ActivityRow({
 }) {
   const colors = useColors();
   const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
-  const feed = item.kind === "feed";
-  const path = feed ? `/feed/${item.feed.id}` : `/diaper/${item.diaper.id}`;
-  const detail = feed ? feedDetail(item.feed, now, locale, t) : changeDetail(item.diaper, t);
+  const path =
+    item.kind === "feed" ? `/feed/${item.feed.id}` : item.kind === "diaper" ? `/diaper/${item.diaper.id}` : `/sleep/${item.sleep.id}`;
+  const detail =
+    item.kind === "feed"
+      ? feedDetail(item.feed, now, locale, t)
+      : item.kind === "diaper"
+        ? changeDetail(item.diaper, t)
+        : sleepDetail(item.sleep, now, locale, t);
+  const gap =
+    item.kind === "sleep" ? null : sincePreviousLabel(locale, item.kind === "feed" ? "feed" : "change", item.previousAt, item.at);
   const open = () => onOpen(path);
   return (
     <Pressable
@@ -37,16 +45,27 @@ export const ActivityRow = memo(function ActivityRow({
       onPress={open}
       style={[styles.row, { borderColor: colors.line, height: ACTIVITY_ROW_HEIGHT }]}
     >
-      <Text style={{ color: colors.ink, fontWeight: "700" }}>{whenLabel(item.at, today, locale)}</Text>
-      <View style={styles.cluster}>
-        {feed ? <BottleIcon color={colors.feeding} size={22} /> : <DiaperIcon color={colors.diaper} size={22} />}
-        <Text style={[styles.detail, { color: colors.muted }]} numberOfLines={1}>
-          {detail}
-        </Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("edit")} onPress={open} hitSlop={8}>
-          <EllipsisIcon color={colors.muted} />
-        </Pressable>
+      <View style={styles.top}>
+        <Text style={{ color: colors.ink, fontWeight: "700" }}>{whenLabel(item.at, today, locale)}</Text>
+        <View style={styles.cluster}>
+          {item.kind === "feed" ? (
+            <BottleIcon color={colors.feeding} size={22} />
+          ) : item.kind === "diaper" ? (
+            <DiaperIcon color={colors.diaper} size={22} />
+          ) : (
+            <SleepIcon color={colors.sleep} size={22} />
+          )}
+          <Text style={[styles.detail, { color: colors.muted }]} numberOfLines={1}>
+            {detail}
+          </Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("edit")} onPress={open} hitSlop={8}>
+            <EllipsisIcon color={colors.muted} />
+          </Pressable>
+        </View>
       </View>
+      <Text style={[styles.gap, { color: colors.muted }]} numberOfLines={1}>
+        {gap ?? ""}
+      </Text>
     </Pressable>
   );
 });
@@ -79,14 +98,21 @@ function feedDetail(
   return `${side} ${formatMinutes(breastElapsedMs(feed, now) / 60_000, locale)}`;
 }
 
+function sleepDetail(
+  sleep: Sleep,
+  now: number,
+  locale: Locale,
+  t: (key: Parameters<typeof translate>[1]) => string,
+): string {
+  if (sleep.endedAt == null) return t("homeSleep");
+  const minutes = Math.max(0, (Date.parse(sleep.endedAt) - Date.parse(sleep.startedAt)) / 60_000);
+  return formatMinutes(minutes, locale);
+}
+
 const styles = StyleSheet.create({
-  row: {
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
+  row: { borderBottomWidth: 1, justifyContent: "center", gap: 2 },
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   cluster: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8 },
   detail: { flexShrink: 1, textAlign: "right" },
+  gap: { fontSize: 12, lineHeight: 16 },
 });

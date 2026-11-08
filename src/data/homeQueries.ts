@@ -16,6 +16,8 @@ export const ACTIVITY_PAGE_SQL = `select kind, id, at from (
   select 'feed' as kind, id, started_at as at from feeds where baby_id = ? and deleted_at is null
   union all
   select 'diaper' as kind, id, at from diapers where baby_id = ? and deleted_at is null
+  union all
+  select 'sleep' as kind, id, started_at as at from sleeps where baby_id = ? and deleted_at is null
 ) as activity
 order by at desc, id desc
 limit ? offset ?`;

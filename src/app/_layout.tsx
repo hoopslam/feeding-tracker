@@ -93,6 +93,9 @@ function RootNavigator() {
         <Stack.Screen name="feed/new" />
         <Stack.Screen name="feed/[id]" />
         <Stack.Screen name="diaper/[id]" />
+        <Stack.Screen name="sleep/pick" options={{ presentation: "modal" }} />
+        <Stack.Screen name="sleep/new" />
+        <Stack.Screen name="sleep/[id]" />
         <Stack.Screen name="weight/new" />
         <Stack.Screen name="weight/[id]" />
       </Stack>

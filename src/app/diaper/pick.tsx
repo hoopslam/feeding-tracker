@@ -4,6 +4,8 @@ import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { createDiaper } from "@/domain/diapers";
+import type { Logged } from "@/data/repository";
+import { sincePreviousLabel } from "@/domain/gap";
 import type { Diaper, DiaperKind } from "@/domain/types";
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
@@ -26,7 +28,9 @@ export default function DiaperPickScreen() {
     router.push(path);
   }, [router]);
   const renderChange = useCallback(
-    ({ item }: { item: Diaper }) => <ChangeHistoryRow row={item} locale={app.locale} onOpen={openRow} />,
+    ({ item }: { item: Logged<Diaper> }) => (
+      <ChangeHistoryRow row={item.item} previousAt={item.previousAt} locale={app.locale} onOpen={openRow} />
+    ),
     [app.locale, openRow],
   );
 
@@ -59,8 +63,8 @@ export default function DiaperPickScreen() {
       <NavBar title={t("homeChange")} backLabel={t("close")} onBack={() => router.back()} />
       <FlatList
         data={history.rows}
-        keyExtractor={(row) => row.id}
-        getItemLayout={(_data, index) => ({ length: 56, offset: 56 * index, index })}
+        keyExtractor={(item) => item.item.id}
+        getItemLayout={(_data, index) => ({ length: 72, offset: 72 * index, index })}
         onEndReached={() => {
           if (history.hasMore) history.loadMore();
         }}
@@ -107,14 +111,16 @@ function KindButton({
   );
 }
 
-const ROW_HEIGHT = 56;
+const ROW_HEIGHT = 72;
 
 const ChangeHistoryRow = memo(function ChangeHistoryRow({
   row,
+  previousAt,
   locale,
   onOpen,
 }: {
   row: Diaper;
+  previousAt: string | null;
   locale: "en" | "ko";
   onOpen: (path: string) => void;
 }) {
@@ -126,9 +132,14 @@ const ChangeHistoryRow = memo(function ChangeHistoryRow({
       onPress={() => onOpen(`/diaper/${row.id}`)}
       style={[styles.history, { height: ROW_HEIGHT }]}
     >
-      <DiaperIcon color={colors.diaper} size={22} />
-      <Text style={{ color: colors.muted, flex: 1 }} numberOfLines={1}>
-        {row.kind === "both" ? t("mixed") : t(row.kind)}
+      <View style={styles.historyTop}>
+        <DiaperIcon color={colors.diaper} size={22} />
+        <Text style={{ color: colors.muted, flex: 1 }} numberOfLines={1}>
+          {row.kind === "both" ? t("mixed") : t(row.kind)}
+        </Text>
+      </View>
+      <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 16 }} numberOfLines={1}>
+        {sincePreviousLabel(locale, "change", previousAt, row.at) ?? ""}
       </Text>
     </Pressable>
   );
@@ -137,7 +148,8 @@ const ChangeHistoryRow = memo(function ChangeHistoryRow({
 const styles = StyleSheet.create({
   body: { padding: 20, paddingBottom: 8 },
   header: { gap: 12, marginBottom: 8 },
-  history: { flexDirection: "row", alignItems: "center", gap: 10 },
+  history: { justifyContent: "center", gap: 2 },
+  historyTop: { flexDirection: "row", alignItems: "center", gap: 10 },
   kind: { minHeight: 76, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   kindRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   kindText: { fontSize: 22, fontWeight: "800" },

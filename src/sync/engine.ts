@@ -4,7 +4,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 
 import type { Repository } from "@/data/repository";
 import { getRepository, setLocalWriteListener } from "@/data/sqliteRepository";
-import type { Baby, BottleContents, Diaper, DiaperKind, Feed, FeedKind, PoopColor, Segment, Sex, Todo, VaccineRecord, WeightEntry } from "@/domain/types";
+import type { Baby, BottleContents, Diaper, DiaperKind, Feed, FeedKind, PoopColor, Segment, Sex, Sleep, Todo, VaccineRecord, WeightEntry } from "@/domain/types";
 import { getSupabase } from "@/sync/client";
 import { inviteLink } from "@/sync/config";
 import { failureDisposition, isJwtError, partitionOutbox, postponeOutbox } from "@/sync/outbox";
@@ -72,6 +72,7 @@ let hooks: SyncHooks | null = null;
 let snapshot: SyncSnapshot = emptySnapshot();
 const coalesce = createCoalescedQueue();
 let channel: RealtimeChannel | null = null;
+let sleepChannel: RealtimeChannel | null = null;
 let channelHousehold: string | null = null;
 let realtimeTimer: ReturnType<typeof setTimeout> | null = null;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -438,6 +439,9 @@ async function enqueueHousehold(repository: Repository, householdId: string): Pr
   for (const todo of rows.todos) {
     if (todo.householdId === householdId) await repository.enqueueRow("todo", todo.id);
   }
+  for (const sleep of rows.sleeps) {
+    if (sleep.householdId === householdId) await repository.enqueueRow("sleep", sleep.id);
+  }
 }
 
 async function dropForeignOutbox(repository: Repository, householdId: string): Promise<void> {
@@ -488,6 +492,7 @@ async function pullHousehold(repository: Repository, householdId: string): Promi
   await applyPull(repository, "todo", remoteTodos, pendingIds("todo"), (id) => repository.getTodoById(id), (row) =>
     repository.saveTodo(row, { enqueue: false }),
   );
+  const remoteSleeps = await pullSleeps(repository, householdId, cursor, pendingIds("sleep"));
   const stamped: Stamp[] = [
     ...remoteBabies,
     ...remoteFeeds,
@@ -495,14 +500,42 @@ async function pullHousehold(repository: Repository, householdId: string): Promi
     ...remoteDiapers,
     ...remoteVaccines,
     ...remoteTodos,
+    ...remoteSleeps,
   ];
   await repository.setSetting(cursorKey, nextCursor(cursor, stamped));
 }
 
 type ChangedRow = { id: string; updated_at: string };
 
+async function pullSleeps(
+  repository: Repository,
+  householdId: string,
+  cursor: string,
+  pending: ReadonlySet<string>,
+): Promise<Sleep[]> {
+  try {
+    const rows = await selectChanged("sleeps", householdId, cursor);
+    const remote = (rows as RemoteSleep[]).map(toSleep);
+    await applyPull(repository, "sleep", remote, pending, (id) => repository.getSleepById(id), (row) =>
+      repository.saveSleep(row, { enqueue: false }),
+    );
+    return remote;
+  } catch (error) {
+    if (isMissingRelation(error)) return [];
+    throw error;
+  }
+}
+
+function isMissingRelation(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const row = error as { code?: unknown; message?: unknown };
+  const code = typeof row.code === "string" ? row.code : "";
+  const message = typeof row.message === "string" ? row.message.toLowerCase() : "";
+  return code === "PGRST205" || code === "42P01" || message.includes("schema cache") || message.includes("does not exist");
+}
+
 async function selectChanged(
-  table: "babies" | "feeds" | "weights" | "diapers" | "vaccine_records" | "todos",
+  table: "babies" | "feeds" | "weights" | "diapers" | "vaccine_records" | "todos" | "sleeps",
   householdId: string,
   since: string,
 ): Promise<ChangedRow[]> {
@@ -537,7 +570,7 @@ async function selectChanged(
 }
 
 async function selectPage(
-  table: "babies" | "feeds" | "weights" | "diapers" | "vaccine_records" | "todos",
+  table: "babies" | "feeds" | "weights" | "diapers" | "vaccine_records" | "todos" | "sleeps",
   householdId: string,
   cursor: SyncCursor,
   boundaryRaw: string | null,
@@ -610,7 +643,7 @@ async function applyPull<T extends Stamp & { householdId: string }>(
 }
 
 async function pushOutbox(repository: Repository, householdId: string, userId: string): Promise<void> {
-  const rank: Record<SyncEntity, number> = { baby: 0, feed: 1, weight: 2, diaper: 3, vaccine: 4, todo: 5 };
+  const rank: Record<SyncEntity, number> = { baby: 0, feed: 1, weight: 2, diaper: 3, vaccine: 4, todo: 5, sleep: 6 };
   const nowIso = new Date().toISOString();
   const { due } = partitionOutbox(await repository.listOutbox(), nowIso);
   const items = due.sort((left, right) => rank[left.entity] - rank[right.entity]);
@@ -625,6 +658,11 @@ async function pushOutbox(repository: Repository, householdId: string, userId: s
     try {
       saved = await pushRow(item.entity, row, userId);
     } catch (caught) {
+      if (item.entity === "sleep" && isMissingRelation(caught)) {
+        const postponed = postponeOutbox(item, nowIso);
+        await repository.scheduleOutboxRetry(item.entity, item.entityId, postponed.attempts, postponed.nextAttemptAt ?? nowIso);
+        continue;
+      }
       if (failureDisposition(caught) === "pause-queue") throw caught;
       const postponed = postponeOutbox(item, nowIso);
       await repository.scheduleOutboxRetry(item.entity, item.entityId, postponed.attempts, postponed.nextAttemptAt ?? nowIso);
@@ -643,13 +681,14 @@ async function pushOutbox(repository: Repository, householdId: string, userId: s
     if (item.entity === "diaper") await repository.saveDiaper(stamped as Diaper, { enqueue: false });
     if (item.entity === "vaccine") await repository.saveVaccine(stamped as VaccineRecord, { enqueue: false });
     if (item.entity === "todo") await repository.saveTodo(stamped as Todo, { enqueue: false });
+    if (item.entity === "sleep") await repository.saveSleep(stamped as Sleep, { enqueue: false });
     await repository.removeOutbox(item.entity, item.entityId);
   }
 }
 
 async function pushRow(
   entity: SyncEntity,
-  row: Baby | Feed | WeightEntry | Diaper | VaccineRecord | Todo,
+  row: Baby | Feed | WeightEntry | Diaper | VaccineRecord | Todo | Sleep,
   userId: string,
 ): Promise<{ updated_at: string; created_by: string }> {
   if (entity === "baby") return writeRow("babies", row as Baby, babyInsert(row as Baby, userId), babyUpdate(row as Baby));
@@ -659,11 +698,12 @@ async function pushRow(
   if (entity === "vaccine") {
     return writeRow("vaccine_records", row as VaccineRecord, vaccineInsert(row as VaccineRecord, userId), vaccineUpdate(row as VaccineRecord));
   }
+  if (entity === "sleep") return writeRow("sleeps", row as Sleep, sleepInsert(row as Sleep, userId), sleepUpdate(row as Sleep));
   return writeRow("todos", row as Todo, todoInsert(row as Todo, userId), todoUpdate(row as Todo));
 }
 
 async function writeRow(
-  table: "babies" | "feeds" | "weights" | "diapers" | "vaccine_records" | "todos",
+  table: "babies" | "feeds" | "weights" | "diapers" | "vaccine_records" | "todos" | "sleeps",
   row: { id: string; createdBy?: string | null },
   insertRow: Record<string, unknown>,
   updateRow: Record<string, unknown>,
@@ -752,6 +792,25 @@ async function subscribeHousehold(householdId: string): Promise<void> {
   if (token !== generation) return;
   channel = next.subscribe();
   channelHousehold = householdId;
+  if (sleepChannel) {
+    const previous = sleepChannel;
+    sleepChannel = null;
+    await getSupabase().removeChannel(previous);
+  }
+  if (token !== generation) return;
+  const sleep = getSupabase().channel(`household-sleep:${householdId}:${token}`);
+  sleep.on(
+    "postgres_changes",
+    { event: "*", schema: "public", table: "sleeps", filter: `household_id=eq.${householdId}` },
+    () => scheduleRealtime(),
+  );
+  sleepChannel = sleep;
+  sleep.subscribe((status) => {
+    if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+      if (sleepChannel === sleep) sleepChannel = null;
+      void getSupabase().removeChannel(sleep);
+    }
+  });
 }
 
 function scheduleRealtime(): void {
@@ -765,22 +824,25 @@ function scheduleRealtime(): void {
 async function stopRealtime(): Promise<void> {
   generation += 1;
   channelHousehold = null;
-  if (!channel) return;
   const current = channel;
+  const sleep = sleepChannel;
   channel = null;
-  await getSupabase().removeChannel(current);
+  sleepChannel = null;
+  if (current) await getSupabase().removeChannel(current);
+  if (sleep) await getSupabase().removeChannel(sleep);
 }
 
 async function loadRow(
   repository: Repository,
   entity: SyncEntity,
   id: string,
-): Promise<(Baby | Feed | WeightEntry | Diaper | VaccineRecord | Todo) | null> {
+): Promise<(Baby | Feed | WeightEntry | Diaper | VaccineRecord | Todo | Sleep) | null> {
   if (entity === "baby") return repository.getBabyById(id);
   if (entity === "feed") return repository.getFeedById(id);
   if (entity === "weight") return repository.getWeightById(id);
   if (entity === "diaper") return repository.getDiaperById(id);
   if (entity === "vaccine") return repository.getVaccineById(id);
+  if (entity === "sleep") return repository.getSleepById(id);
   return repository.getTodoById(id);
 }
 
@@ -999,6 +1061,49 @@ function diaperUpdate(row: Diaper): Record<string, unknown> {
     poop_color: row.kind === "pee" ? null : row.poopColor,
     note: row.note,
     deleted_at: row.deletedAt,
+  };
+}
+
+type RemoteSleep = {
+  id: string;
+  household_id: string;
+  baby_id: string;
+  started_at: string;
+  ended_at: string | null;
+  note: string | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+function toSleep(row: RemoteSleep): Sleep {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    babyId: row.baby_id,
+    startedAt: asIso(row.started_at),
+    endedAt: asIsoOrNull(row.ended_at),
+    note: row.note,
+    createdBy: row.created_by,
+    createdAt: asIso(row.created_at),
+    updatedAt: asIso(row.updated_at),
+    deletedAt: asIsoOrNull(row.deleted_at),
+  };
+}
+
+function sleepUpdate(row: Sleep): Record<string, unknown> {
+  return { started_at: row.startedAt, ended_at: row.endedAt, note: row.note, deleted_at: row.deletedAt };
+}
+
+function sleepInsert(row: Sleep, userId: string): Record<string, unknown> {
+  return {
+    id: row.id,
+    household_id: row.householdId,
+    baby_id: row.babyId,
+    created_by: userId,
+    created_at: row.createdAt,
+    ...sleepUpdate(row),
   };
 }
 

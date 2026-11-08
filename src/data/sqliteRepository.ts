@@ -9,7 +9,7 @@ import {
   assertPage,
 } from "@/data/homeQueries";
 import { createId } from "@/data/id";
-import type { PageResult, Repository } from "@/data/repository";
+import type { ActivityItem, Logged, PageResult, Repository } from "@/data/repository";
 import type {
   Baby,
   BottleContents,
@@ -20,6 +20,7 @@ import type {
   Side,
   Diaper,
   DiaperKind,
+  Sleep,
   PoopColor,
   Todo,
   VaccineRecord,
@@ -96,6 +97,22 @@ create table if not exists diapers (
 
 create index if not exists diapers_baby_at on diapers (baby_id, at);
 create index if not exists diapers_household_updated on diapers (household_id, updated_at);
+
+create table if not exists sleeps (
+  id text primary key not null,
+  household_id text not null,
+  baby_id text not null,
+  started_at text not null,
+  ended_at text,
+  note text,
+  created_by text,
+  created_at text not null,
+  updated_at text not null,
+  deleted_at text
+);
+
+create index if not exists sleeps_baby_started on sleeps (baby_id, started_at);
+create index if not exists sleeps_household_updated on sleeps (household_id, updated_at);
 
 create table if not exists vaccine_records (
   id text primary key not null,
@@ -308,6 +325,34 @@ type DiaperRow = {
   deleted_at: string | null;
 };
 
+type SleepRow = {
+  id: string;
+  household_id: string;
+  baby_id: string;
+  started_at: string;
+  ended_at: string | null;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+function toSleep(row: SleepRow): Sleep {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    babyId: row.baby_id,
+    startedAt: row.started_at,
+    endedAt: row.ended_at,
+    note: row.note,
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at,
+  };
+}
+
 function toDiaper(row: DiaperRow): Diaper {
   return {
     id: row.id,
@@ -339,7 +384,7 @@ function toTodo(row: TodoRow): Todo {
   };
 }
 
-const ENTITIES: readonly SyncEntity[] = ["baby", "feed", "weight", "diaper", "vaccine", "todo"];
+const ENTITIES: readonly SyncEntity[] = ["baby", "feed", "weight", "diaper", "vaccine", "todo", "sleep"];
 
 function isEntity(value: string): value is SyncEntity {
   return ENTITIES.some((entity) => entity === value);
@@ -439,10 +484,15 @@ class SqliteRepository implements Repository {
     return rows.map(toFeed);
   }
 
-  async listFeedsPage(babyId: string, limit: number, offset: number): Promise<PageResult<Feed>> {
+  async listFeedsPage(babyId: string, limit: number, offset: number): Promise<PageResult<Logged<Feed>>> {
     assertPage(limit, offset);
     const rows = await this.db.getAllAsync<FeedRow>(FEED_PAGE_SQL, babyId, limit + 1, offset);
-    return { rows: rows.slice(0, limit).map(toFeed), hasMore: rows.length > limit };
+    const page = rows.slice(0, limit);
+    const previous = await this.previousStarts("feeds", "started_at", page.map((row) => row.id));
+    return {
+      rows: page.map((row) => ({ item: toFeed(row), previousAt: previous.get(row.id) ?? null })),
+      hasMore: rows.length > limit,
+    };
   }
 
   async listFeedsStartedBetween(babyId: string, startIso: string, endIso: string): Promise<Feed[]> {
@@ -551,20 +601,22 @@ class SqliteRepository implements Repository {
     return rows.map(toDiaper);
   }
 
-  async listDiapersPage(babyId: string, limit: number, offset: number): Promise<PageResult<Diaper>> {
+  async listDiapersPage(babyId: string, limit: number, offset: number): Promise<PageResult<Logged<Diaper>>> {
     assertPage(limit, offset);
     const rows = await this.db.getAllAsync<DiaperRow>(DIAPER_PAGE_SQL, babyId, limit + 1, offset);
-    return { rows: rows.slice(0, limit).map(toDiaper), hasMore: rows.length > limit };
+    const page = rows.slice(0, limit);
+    const previous = await this.previousStarts("diapers", "at", page.map((row) => row.id));
+    return {
+      rows: page.map((row) => ({ item: toDiaper(row), previousAt: previous.get(row.id) ?? null })),
+      hasMore: rows.length > limit,
+    };
   }
 
-  async listActivityPage(
-    babyId: string,
-    limit: number,
-    offset: number,
-  ): Promise<PageResult<{ kind: "feed"; at: string; feed: Feed } | { kind: "diaper"; at: string; diaper: Diaper }>> {
+  async listActivityPage(babyId: string, limit: number, offset: number): Promise<PageResult<ActivityItem>> {
     assertPage(limit, offset);
     const index = await this.db.getAllAsync<{ kind: string; id: string; at: string }>(
       ACTIVITY_PAGE_SQL,
+      babyId,
       babyId,
       babyId,
       limit + 1,
@@ -573,6 +625,7 @@ class SqliteRepository implements Repository {
     const page = index.slice(0, limit);
     const feedIds = page.filter((row) => row.kind === "feed").map((row) => row.id);
     const diaperIds = page.filter((row) => row.kind === "diaper").map((row) => row.id);
+    const sleepIds = page.filter((row) => row.kind === "sleep").map((row) => row.id);
     const feeds = feedIds.length
       ? await this.db.getAllAsync<FeedRow>(
           `select * from feeds where id in (${feedIds.map(() => "?").join(",")})`,
@@ -585,19 +638,53 @@ class SqliteRepository implements Repository {
           ...diaperIds,
         )
       : [];
+    const sleeps = sleepIds.length
+      ? await this.db.getAllAsync<SleepRow>(
+          `select * from sleeps where id in (${sleepIds.map(() => "?").join(",")})`,
+          ...sleepIds,
+        )
+      : [];
+    const previousFeeds = await this.previousStarts("feeds", "started_at", feedIds);
+    const previousDiapers = await this.previousStarts("diapers", "at", diaperIds);
     const feedById = new Map(feeds.map((row) => [row.id, toFeed(row)]));
     const diaperById = new Map(diapers.map((row) => [row.id, toDiaper(row)]));
-    const rows: ({ kind: "feed"; at: string; feed: Feed } | { kind: "diaper"; at: string; diaper: Diaper })[] = [];
+    const sleepById = new Map(sleeps.map((row) => [row.id, toSleep(row)]));
+    const rows: ActivityItem[] = [];
     for (const row of page) {
       if (row.kind === "feed") {
         const feed = feedById.get(row.id);
-        if (feed) rows.push({ kind: "feed", at: row.at, feed });
-      } else {
+        if (feed) rows.push({ kind: "feed", at: row.at, feed, previousAt: previousFeeds.get(row.id) ?? null });
+      } else if (row.kind === "diaper") {
         const diaper = diaperById.get(row.id);
-        if (diaper) rows.push({ kind: "diaper", at: row.at, diaper });
+        if (diaper) rows.push({ kind: "diaper", at: row.at, diaper, previousAt: previousDiapers.get(row.id) ?? null });
+      } else {
+        const sleep = sleepById.get(row.id);
+        if (sleep) rows.push({ kind: "sleep", at: row.at, sleep, previousAt: null });
       }
     }
     return { rows, hasMore: index.length > limit };
+  }
+
+  private async previousStarts(
+    table: "feeds" | "diapers",
+    column: "started_at" | "at",
+    ids: string[],
+  ): Promise<Map<string, string | null>> {
+    const found = new Map<string, string | null>();
+    if (ids.length === 0) return found;
+    const rows = await this.db.getAllAsync<{ id: string; previous_at: string | null }>(
+      `select f.id as id, (
+        select p.${column} from ${table} p
+        where p.baby_id = f.baby_id and p.deleted_at is null
+          and (p.${column} < f.${column} or (p.${column} = f.${column} and p.id < f.id))
+        order by p.${column} desc, p.id desc
+        limit 1
+      ) as previous_at
+      from ${table} f where f.id in (${ids.map(() => "?").join(",")})`,
+      ...ids,
+    );
+    for (const row of rows) found.set(row.id, row.previous_at);
+    return found;
   }
 
   async countDiapersBetween(
@@ -648,6 +735,52 @@ class SqliteRepository implements Repository {
       row.deletedAt,
     );
     if (options?.enqueue !== false) await this.enqueue("diaper", row.id);
+  }
+
+  async listSleeps(babyId: string): Promise<Sleep[]> {
+    const rows = await this.db.getAllAsync<SleepRow>(
+      "select * from sleeps where baby_id = ? and deleted_at is null order by started_at desc",
+      babyId,
+    );
+    return rows.map(toSleep);
+  }
+
+  async getSleepById(id: string): Promise<Sleep | null> {
+    const row = await this.db.getFirstAsync<SleepRow>("select * from sleeps where id = ?", id);
+    return row ? toSleep(row) : null;
+  }
+
+  async saveSleep(row: Sleep, options?: { enqueue?: boolean }): Promise<void> {
+    const remoteIds = options?.enqueue === false ? "household_id = excluded.household_id, baby_id = excluded.baby_id," : "";
+    await this.db.runAsync(
+      `insert into sleeps (
+        id, household_id, baby_id, started_at, ended_at, note, created_by, created_at, updated_at, deleted_at
+      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      on conflict(id) do update set
+        ${remoteIds}
+        started_at = excluded.started_at,
+        ended_at = excluded.ended_at,
+        note = excluded.note,
+        created_by = coalesce(excluded.created_by, sleeps.created_by),
+        updated_at = excluded.updated_at,
+        deleted_at = excluded.deleted_at`,
+      row.id,
+      row.householdId,
+      row.babyId,
+      row.startedAt,
+      row.endedAt,
+      row.note,
+      row.createdBy ?? null,
+      row.createdAt,
+      row.updatedAt,
+      row.deletedAt,
+    );
+    if (options?.enqueue !== false) await this.enqueue("sleep", row.id);
+  }
+
+  async softDeleteSleep(id: string, atIso: string): Promise<void> {
+    await this.db.runAsync("update sleeps set deleted_at = ?, updated_at = ? where id = ?", atIso, atIso, id);
+    await this.enqueue("sleep", id);
   }
 
   async softDeleteDiaper(id: string, atIso: string): Promise<void> {
@@ -767,6 +900,7 @@ class SqliteRepository implements Repository {
     vaccines: VaccineRecord[];
     todos: Todo[];
     diapers: Diaper[];
+    sleeps: Sleep[];
   }> {
     const babies = await this.db.getAllAsync<BabyRow>("select * from babies order by created_at asc");
     const feeds = await this.db.getAllAsync<FeedRow>("select * from feeds order by started_at asc");
@@ -774,6 +908,7 @@ class SqliteRepository implements Repository {
     const vaccines = await this.db.getAllAsync<VaccineRow>("select * from vaccine_records order by created_at asc");
     const todos = await this.db.getAllAsync<TodoRow>("select * from todos order by created_at asc");
     const diapers = await this.db.getAllAsync<DiaperRow>("select * from diapers order by at asc");
+    const sleeps = await this.db.getAllAsync<SleepRow>("select * from sleeps order by started_at asc");
     return {
       babies: babies.map(toBaby),
       feeds: feeds.map(toFeed),
@@ -781,6 +916,7 @@ class SqliteRepository implements Repository {
       vaccines: vaccines.map(toVaccine),
       todos: todos.map(toTodo),
       diapers: diapers.map(toDiaper),
+      sleeps: sleeps.map(toSleep),
     };
   }
 
@@ -844,6 +980,7 @@ class SqliteRepository implements Repository {
       await this.db.runAsync("update feeds set household_id = ? where household_id = ?", toId, fromId);
       await this.db.runAsync("update weights set household_id = ? where household_id = ?", toId, fromId);
       await this.db.runAsync("update diapers set household_id = ? where household_id = ?", toId, fromId);
+      await this.db.runAsync("update sleeps set household_id = ? where household_id = ?", toId, fromId);
       await this.db.runAsync("update vaccine_records set household_id = ? where household_id = ?", toId, fromId);
       await this.db.runAsync("update todos set household_id = ? where household_id = ?", toId, fromId);
     });

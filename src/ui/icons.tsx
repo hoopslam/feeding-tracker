@@ -32,6 +32,21 @@ export function MoonIcon({ color, size = 24 }: { color: string; size?: number })
   );
 }
 
+export function SleepIcon({ color, size = 24 }: { color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M4 16.5h16M6.5 16.5v-2.2h11v2.2M7 14.3c.4-2.4 2.2-4.3 5-4.3s4.6 1.9 5 4.3"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path d="M15.2 5.2h4.2l-4.2 3.6h4.2" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
 export function EllipsisIcon({ color, size = 22 }: { color: string; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">

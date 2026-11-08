@@ -13,6 +13,8 @@ import {
   startBreastFeed,
   suggestedNextSide,
 } from "@/domain/feeds";
+import { sincePreviousLabel } from "@/domain/gap";
+import type { Logged } from "@/data/repository";
 import type { Feed, Side } from "@/domain/types";
 import { translate } from "@/i18n";
 import { formatMinutes } from "@/i18n/format";
@@ -40,7 +42,9 @@ export default function FeedPickScreen() {
     router.push(path);
   }, [router]);
   const renderFeed = useCallback(
-    ({ item }: { item: Feed }) => <FeedHistoryRow feed={item} now={now} locale={app.locale} onOpen={openRow} />,
+    ({ item }: { item: Logged<Feed> }) => (
+      <FeedHistoryRow feed={item.item} previousAt={item.previousAt} now={now} locale={app.locale} onOpen={openRow} />
+    ),
     [app.locale, now, openRow],
   );
 
@@ -110,8 +114,8 @@ export default function FeedPickScreen() {
       <NavBar title={t("homeFeed")} backLabel={t("back")} onBack={() => router.back()} />
       <FlatList
         data={history.rows}
-        keyExtractor={(feed) => feed.id}
-        getItemLayout={(_data, index) => ({ length: 56, offset: 56 * index, index })}
+        keyExtractor={(item) => item.item.id}
+        getItemLayout={(_data, index) => ({ length: 72, offset: 72 * index, index })}
         onEndReached={() => {
           if (history.hasMore) history.loadMore();
         }}
@@ -200,15 +204,17 @@ function SideButton({
   );
 }
 
-const ROW_HEIGHT = 56;
+const ROW_HEIGHT = 72;
 
 const FeedHistoryRow = memo(function FeedHistoryRow({
   feed,
+  previousAt,
   now,
   locale,
   onOpen,
 }: {
   feed: Feed;
+  previousAt: string | null;
   now: number;
   locale: "en" | "ko";
   onOpen: (path: string) => void;
@@ -230,9 +236,14 @@ const FeedHistoryRow = memo(function FeedHistoryRow({
       onPress={() => onOpen(`/feed/${feed.id}`)}
       style={[styles.history, { height: ROW_HEIGHT }]}
     >
-      <BottleIcon color={colors.feeding} size={22} />
-      <Text style={{ color: colors.muted, flex: 1 }} numberOfLines={1}>
-        {detail}
+      <View style={styles.historyTop}>
+        <BottleIcon color={colors.feeding} size={22} />
+        <Text style={{ color: colors.muted, flex: 1 }} numberOfLines={1}>
+          {detail}
+        </Text>
+      </View>
+      <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 16 }} numberOfLines={1}>
+        {sincePreviousLabel(locale, "feed", previousAt, feed.startedAt) ?? ""}
       </Text>
     </Pressable>
   );
@@ -265,5 +276,6 @@ const styles = StyleSheet.create({
   },
   bottleText: { fontSize: 20, fontWeight: "800" },
   link: { minHeight: 48, alignItems: "center", justifyContent: "center" },
-  history: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10 },
+  history: { justifyContent: "center", gap: 2 },
+  historyTop: { flexDirection: "row", alignItems: "center", gap: 10 },
 });

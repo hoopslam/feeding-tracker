@@ -2,7 +2,7 @@
 
 Personal log for two parents. Feeds, wet and dirty diapers, and weight, compared with published ranges. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
 
-Latest APK: **v1.3.6-prototype** (`versionCode` 15), [feeding-tracker-1.3.6.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.6-prototype/feeding-tracker-1.3.6.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
+Latest APK: **v1.3.7-prototype** (`versionCode` 16), [feeding-tracker-1.3.7.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.7-prototype/feeding-tracker-1.3.7.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
 
 ## Architecture
 
@@ -12,11 +12,11 @@ Phone SQLite `feeding-tracker.db` is what screens read (`src/data/sqliteReposito
 
 Seoul project only: `https://mzcywfgoueflqorpaoil.supabase.co`. Public config is in `src/sync/config.ts` (URL, publishable key, Google web client ID). No service-role key. Authenticated RPCs: `is_member`, `create_household`, `create_invite`, `accept_invite`. Invites last 7 days. `create_invite` uses the account’s earliest household. Joining adds the user as a caregiver and does not reassign or upload the phone’s existing rows. Other memberships switch with “Restore previous data”.
 
-Migrations already on Seoul: `20261025180000_household_sync.sql`, `20261025190000_harden_function_grants.sql`, `20261025200000_care_and_realtime.sql`. New schema is a file under `supabase/migrations/` only. Do not apply SQL on the live project.
+Migrations already on Seoul: `20261025180000_household_sync.sql`, `20261025190000_harden_function_grants.sql`, `20261025200000_care_and_realtime.sql`. Sleep is **not** applied yet: `supabase/migrations/20261107084156_sleep_sessions.sql`. David applies that file on Seoul. The phone still logs sleep in SQLite and still syncs feeds and diapers if the remote `sleeps` table is missing. Do not apply SQL from the agent.
 
 ## Themes
 
-`src/ui/theme.ts`. Exactly two persisted themes, Day and Night. A sun/moon button on Home and in Settings switches them. There is no System option and no sleep palette.
+`src/ui/theme.ts`. Exactly two persisted themes, Day and Night. A sun/moon button on Home and in Settings switches them. There is no System option. Sleep uses accent `#8E9BF0` on both themes.
 
 Saved `day` stays Day. Saved `night`, `dark`, and `amber` become Night. Saved `light`, `system`, or anything else becomes Day. The migrated value is written back to the `theme` setting.
 
@@ -30,7 +30,11 @@ Bottle: Tabler Icons `baby-bottle` (MIT, https://github.com/tabler/tabler-icons)
 
 Axis titles use `src/ui/chartAxis.tsx` so they sit clear of tick labels. Bars and bands are semi-transparent. Weight by Week: 3rd–97th is a light translucent pink from `primaryButton`, 15th–85th is a darker translucent pink, and the 3rd and 97th edges are dotted. Growth order: Weight by Week, Gain per week, one line “Gained since birth”, feed charts, diaper charts. Empty feed and diaper charts stay hidden. Daily bottle ml draws a dotted typical range from the latest known weight that day: 150–200 ml/kg/day, upper cap 1000 ml/day, legend “Typical range”, NHS/AAP note in the info control.
 
-Home shows at most five newest activity rows and does not load more. "See more" opens History. History, Feed history, and Change history load 30 SQLite rows (`LIMIT`/`OFFSET` in `src/data/homeQueries.ts`) and the next 30 from `FlatList` `onEndReached`. Home and History share `src/ui/ActivityRow.tsx`: time on one side, icon and detail on the other, vertical ellipsis for the existing edit screen. Rows are 56px.
+Home shows at most five newest activity rows, including sleep, and does not load more. "See more" opens History. History pages 30. Feed history and Change history page 30. Each feed or change row shows the gap from the previous same-type start (`2h 15m since previous feed`), including when that previous row is outside the page. Sleep is not part of those gaps. The previous start is one SQL lookup for the rows on the page, not one query per row. Home and History share `src/ui/ActivityRow.tsx` (time, icon and detail, ellipsis, gap). Rows are 72px.
+
+Growth has one 24-hour clock for a chosen local day (default today): midnight at the top, 06 on the right, noon at the bottom, 18 on the left. Feeds and changes are marks. Sleep is an arc clipped to that day. Wet, dirty, and mixed use different marks. Sleep charts are total hours per calendar day (overnight split at local midnight, no double count) and completed session length. No sleep targets.
+
+Home Sleep starts a timer, or opens the running one. Start time can be changed. Stop or a past entry sets the end. Back does not discard a running timer. Edit and delete use the shared rows. An active sleep survives restart because it is a SQLite row with no end time.
 
 The Bottle control matches the side buttons and uses the Tabler bottle icon. One tap stores a bottle session at the current time and opens its editor. Volume starts at the baby's latest saved bottle amount, or 90 ml. The editor is a numeric field. Preset chips and the ±10 stepper are gone. Back leaves the session in place. Saving writes the end time and volume on that same row.
 
