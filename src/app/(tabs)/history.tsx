@@ -5,7 +5,7 @@ import { FlatList, StyleSheet } from "react-native";
 import { todayDateKey } from "@/domain/dates";
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
-import { ActivityRow, ACTIVITY_ROW_HEIGHT } from "@/ui/ActivityRow";
+import { ActivityRow, ACTIVITY_LOG_HEIGHT } from "@/ui/ActivityRow";
 import { Disclaimer, Muted, Screen, Title } from "@/ui/ui";
 import { dataStamp, usePagedActivity, type ActivityItem } from "@/ui/useHomeLog";
 import { useCoarseNow } from "@/ui/useNow";
@@ -23,7 +23,7 @@ export default function HistoryScreen() {
   }, [router]);
   const renderItem = useCallback(
     ({ item }: { item: ActivityItem }) => (
-      <ActivityRow item={item} now={now} locale={app.locale} today={today} onOpen={openRow} />
+      <ActivityRow item={item} now={now} locale={app.locale} today={today} onOpen={openRow} note={null} />
     ),
     [app.locale, now, openRow, today],
   );
@@ -53,7 +53,7 @@ function activityKey(item: ActivityItem): string {
 }
 
 function activityLayout(_data: ArrayLike<ActivityItem> | null | undefined, index: number) {
-  return { length: ACTIVITY_ROW_HEIGHT, offset: ACTIVITY_ROW_HEIGHT * index, index };
+  return { length: ACTIVITY_LOG_HEIGHT, offset: ACTIVITY_LOG_HEIGHT * index, index };
 }
 
 const styles = StyleSheet.create({

@@ -8,7 +8,7 @@ import { activeSleep, startSleep } from "@/domain/sleep";
 import type { Sleep } from "@/domain/types";
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
-import { ACTIVITY_ROW_HEIGHT, ActivityRow } from "@/ui/ActivityRow";
+import { ACTIVITY_ROW_HEIGHT, ActivityRow, rowGapNote } from "@/ui/ActivityRow";
 import { tapHaptic } from "@/ui/haptics";
 import { SleepIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
@@ -29,16 +29,24 @@ export default function SleepPickScreen() {
     router.push(path);
   }, [router]);
   const renderSleep = useCallback(
-    ({ item }: { item: Sleep }) => (
+    ({ item, index }: { item: Sleep; index: number }) => (
       <ActivityRow
         item={{ kind: "sleep", at: item.startedAt, sleep: item }}
         now={now}
         locale={app.locale}
         today={todayDateKey(new Date(now))}
         onOpen={openRow}
+        note={rowGapNote({
+          index,
+          at: item.startedAt,
+          newerAt: history.rows[index - 1]?.startedAt,
+          now,
+          locale: app.locale,
+          kind: "sleep",
+        })}
       />
     ),
-    [app.locale, now, openRow],
+    [app.locale, history.rows, now, openRow],
   );
   if (!baby) return null;
 

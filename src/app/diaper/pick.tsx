@@ -10,7 +10,7 @@ import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
 import { showDiaperToast } from "@/ui/diaperToast";
 import { tapHaptic } from "@/ui/haptics";
-import { ACTIVITY_ROW_HEIGHT, ActivityRow } from "@/ui/ActivityRow";
+import { ACTIVITY_ROW_HEIGHT, ActivityRow, rowGapNote } from "@/ui/ActivityRow";
 import { DiaperKindMarks } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
 import { useCoarseNow } from "@/ui/useNow";
@@ -30,16 +30,24 @@ export default function DiaperPickScreen() {
     router.push(path);
   }, [router]);
   const renderChange = useCallback(
-    ({ item }: { item: Diaper }) => (
+    ({ item, index }: { item: Diaper; index: number }) => (
       <ActivityRow
         item={{ kind: "diaper", at: item.at, diaper: item }}
         now={now}
         locale={app.locale}
         today={todayDateKey(new Date(now))}
         onOpen={openRow}
+        note={rowGapNote({
+          index,
+          at: item.at,
+          newerAt: history.rows[index - 1]?.at,
+          now,
+          locale: app.locale,
+          kind: "change",
+        })}
       />
     ),
-    [app.locale, openRow],
+    [app.locale, history.rows, now, openRow],
   );
 
   if (!baby) return null;
