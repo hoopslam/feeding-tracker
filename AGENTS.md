@@ -2,7 +2,7 @@
 
 Read [docs/PRODUCT.md](docs/PRODUCT.md) before changing Baby Log.
 
-Current APK: **v1.3.9-prototype**, `versionCode` 18. Branch from `main`. Open pull requests into `main`. Sleep migration `supabase/migrations/20261107084156_sleep_sessions.sql` is still not confirmed applied on Seoul. Do not assume it was.
+Current APK: **v1.3.10-prototype**, `versionCode` 19. Branch from `main`. Open pull requests into `main`. Sleep migration `supabase/migrations/20261107084156_sleep_sessions.sql` is still not confirmed applied on Seoul. Do not assume it was.
 
 ## Working rules
 
@@ -10,7 +10,7 @@ Current APK: **v1.3.9-prototype**, `versionCode` 18. Branch from `main`. Open pu
 - Update `docs/PRODUCT.md` in the same pull request as any feature or product decision.
 - Keep the Android package `com.hoopslam.feedingtracker` and the URL scheme `feedinglog`.
 - Keep `signing/debug.keystore`. Do not commit `android/` or `ios/`. After `expo prebuild`, restore the `package.json` scripts and the version.
-- SQLite on the phone is the screen source of truth. History lists page 30 rows (`src/domain/paging.ts`) through FlatList `onEndReached`. Home activity is capped at five and does not page.
+- SQLite on the phone is the screen source of truth. History lists page 30 rows (`src/domain/paging.ts`) through FlatList `onEndReached`. Home shows the active tab's five newest rows and does not page. The last tab is the `homeTab` setting.
 - Themes are Day and Night only (`src/ui/theme.ts`), switched with the sun/moon control. Night is the default when nothing is saved. `migrateTheme` keeps an explicit Day/Night choice and the older light/system and dark/amber mappings. The launcher background is Night `#121624`.
 - The bottle icon is Tabler `baby-bottle` (MIT). The diaper icon is original. Keep the README attribution when either changes.
 - Word ranges descriptively. Keep the one-line not-medical-advice disclaimer. Leave “too much” and “not enough” out of the copy.

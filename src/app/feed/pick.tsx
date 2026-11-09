@@ -20,7 +20,7 @@ import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
 import { Muted, NavBar, Screen } from "@/ui/ui";
 import { dataStamp, usePagedFeeds } from "@/ui/useHomeLog";
-import { ACTIVITY_ROW_HEIGHT, ActivityRow } from "@/ui/ActivityRow";
+import { ACTIVITY_ROW_HEIGHT, ActivityRow, rowGapNote } from "@/ui/ActivityRow";
 import { useCoarseNow } from "@/ui/useNow";
 
 export default function FeedPickScreen() {
@@ -39,16 +39,24 @@ export default function FeedPickScreen() {
     router.push(path);
   }, [router]);
   const renderFeed = useCallback(
-    ({ item }: { item: Feed }) => (
+    ({ item, index }: { item: Feed; index: number }) => (
       <ActivityRow
         item={{ kind: "feed", at: item.startedAt, feed: item }}
         now={now}
         locale={app.locale}
         today={todayDateKey(new Date(now))}
         onOpen={openRow}
+        note={rowGapNote({
+          index,
+          at: item.startedAt,
+          newerAt: history.rows[index - 1]?.startedAt,
+          now,
+          locale: app.locale,
+          kind: "feed",
+        })}
       />
     ),
-    [app.locale, now, openRow],
+    [app.locale, history.rows, now, openRow],
   );
 
   useEffect(() => {

@@ -6,11 +6,12 @@ import { localDateKey } from "@/domain/dates";
 import { bottleDurationMs, breastElapsedMs, sideTotalsMs } from "@/domain/feeds";
 import type { Diaper, Feed, Sleep } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
-import { formatClock, formatDay, formatMinutes, formatSince } from "@/i18n/format";
+import { formatClock, formatDay, formatMinutes } from "@/i18n/format";
 import { BottleIcon, DiaperIcon, EllipsisIcon, SleepIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
 
 export const ACTIVITY_ROW_HEIGHT = 72;
+export const ACTIVITY_LOG_HEIGHT = 52;
 
 export const ActivityRow = memo(function ActivityRow({
   item,
@@ -18,12 +19,15 @@ export const ActivityRow = memo(function ActivityRow({
   locale,
   today,
   onOpen,
+  note = null,
 }: {
   item: ActivityItem;
   now: number;
   locale: Locale;
   today: string;
   onOpen: (path: string) => void;
+  /** Gap or since-last line. Logs pass null and omit it. */
+  note?: string | null;
 }) {
   const colors = useColors();
   const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
@@ -40,12 +44,16 @@ export const ActivityRow = memo(function ActivityRow({
     <Pressable
       accessibilityRole="button"
       onPress={open}
-      style={[styles.row, { borderColor: colors.line, height: ACTIVITY_ROW_HEIGHT }]}
+      style={[styles.row, { borderColor: colors.line, height: note == null ? ACTIVITY_LOG_HEIGHT : ACTIVITY_ROW_HEIGHT }]}
     >
       <View style={styles.top}>
         <View>
           <Text style={{ color: colors.ink, fontWeight: "700" }}>{whenLabel(item.at, today, locale)}</Text>
-          <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 16 }}>{agoLabel(item.at, now, locale)}</Text>
+          {note == null ? null : (
+            <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 16 }} numberOfLines={1}>
+              {note}
+            </Text>
+          )}
         </View>
         <View style={styles.cluster}>
           {item.kind === "feed" ? (
@@ -67,14 +75,35 @@ export const ActivityRow = memo(function ActivityRow({
   );
 });
 
-function agoLabel(iso: string, now: number, locale: Locale): string {
-  const ms = now - Date.parse(iso);
-  if (!Number.isFinite(ms) || ms < 0) return "";
-  const hours = Math.floor(ms / 3_600_000);
-  if (hours < 48) return formatSince(ms, locale);
-  const days = Math.floor(hours / 24);
-  if (locale === "ko") return `${days}일 전`;
-  return days === 1 ? "1 day ago" : `${days} days ago`;
+export function rowGapNote(input: {
+  index: number;
+  at: string;
+  newerAt?: string;
+  now: number;
+  locale: Locale;
+  kind: "feed" | "change" | "sleep";
+}): string {
+  if (input.index === 0) {
+    const ms = Math.max(0, input.now - Date.parse(input.at));
+    const key = input.kind === "feed" ? "sinceLastFeed" : input.kind === "change" ? "sinceLastChange" : "sinceLastSleep";
+    return translate(input.locale, key, { gap: formatSpan(ms, input.locale) });
+  }
+  const ms = Math.max(0, Date.parse(input.newerAt ?? input.at) - Date.parse(input.at));
+  return formatSpan(ms, input.locale);
+}
+
+function formatSpan(ms: number, locale: Locale): string {
+  const minutes = Math.max(0, Math.floor(ms / 60_000));
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (locale === "ko") {
+    if (hours > 0 && rest > 0) return `${hours}시간 ${rest}분`;
+    if (hours > 0) return `${hours}시간`;
+    return `${rest}분`;
+  }
+  if (hours > 0 && rest > 0) return `${hours}h ${rest}m`;
+  if (hours > 0) return `${hours}h`;
+  return `${rest}m`;
 }
 
 function whenLabel(iso: string, today: string, locale: Locale): string {

@@ -22,20 +22,32 @@ export function usePagedActivity(babyId: string, refreshKey: string) {
 
 const HOME_ACTIVITY_CAP = 5;
 
-/** Five newest rows. Home must not page further. */
-export function useRecentActivity(babyId: string, refreshKey: string) {
+/** Five newest rows of one type. Home must not page further. */
+export function useRecentActivity(babyId: string, kind: "feed" | "change" | "sleep", refreshKey: string) {
   const [rows, setRows] = useState<ActivityItem[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     void getRepository().then(async (repository) => {
-      const page = babyId ? await repository.listActivityPage(babyId, HOME_ACTIVITY_CAP, 0) : { rows: [], hasMore: false };
-      if (!cancelled) setRows(page.rows.slice(0, HOME_ACTIVITY_CAP));
+      if (!babyId) {
+        if (!cancelled) setRows([]);
+        return;
+      }
+      if (kind === "feed") {
+        const page = await repository.listFeedsPage(babyId, HOME_ACTIVITY_CAP, 0);
+        if (!cancelled) setRows(page.rows.slice(0, HOME_ACTIVITY_CAP).map((feed) => ({ kind: "feed", at: feed.startedAt, feed })));
+      } else if (kind === "change") {
+        const page = await repository.listDiapersPage(babyId, HOME_ACTIVITY_CAP, 0);
+        if (!cancelled) setRows(page.rows.slice(0, HOME_ACTIVITY_CAP).map((diaper) => ({ kind: "diaper", at: diaper.at, diaper })));
+      } else {
+        const page = await repository.listSleepsPage(babyId, HOME_ACTIVITY_CAP, 0);
+        if (!cancelled) setRows(page.rows.slice(0, HOME_ACTIVITY_CAP).map((sleep) => ({ kind: "sleep", at: sleep.startedAt, sleep })));
+      }
     });
     return () => {
       cancelled = true;
     };
-  }, [babyId, refreshKey]);
+  }, [babyId, kind, refreshKey]);
 
   return rows;
 }

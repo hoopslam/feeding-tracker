@@ -2,7 +2,7 @@
 
 Personal log for two parents. Feeds, wet and dirty diapers, and weight, compared with published ranges. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
 
-Latest APK: **v1.3.9-prototype** (`versionCode` 18), [feeding-tracker-1.3.9.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.9-prototype/feeding-tracker-1.3.9.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
+Latest APK: **v1.3.10-prototype** (`versionCode` 19), [feeding-tracker-1.3.10.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.10-prototype/feeding-tracker-1.3.10.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
 
 ## Architecture
 
@@ -30,13 +30,15 @@ Bottle: Tabler Icons `baby-bottle` (MIT, https://github.com/tabler/tabler-icons)
 
 Axis titles use `src/ui/chartAxis.tsx` so they sit clear of tick labels. Bars and bands are semi-transparent. Weight by Week: 3rd–97th is a light translucent pink from `primaryButton`, 15th–85th is a darker translucent pink, and the 3rd and 97th edges are dotted.
 
-Home shows at most five newest activity rows and does not load more. "See more" opens Logs. Logs, Feed, Change, and Sleep page 30. They share `src/ui/ActivityRow.tsx`: exact start time, a coarse "ago" label, details, icon, and edit dots. The same-type gap line is gone. Rows are 72px. Home no longer shows a next-side forecast on the last-feed card. Footer labels are Logs and Data. Routes stay `/history` and `/growth`.
+Home has folder tabs for Feed, Change, and Sleep. A tap only selects the tab. The last tab is saved as `homeTab` and restored; a new phone starts on Feed. One Start button under the tabs starts that activity: Feed asks Left, Right, or Bottle and then uses the existing one-tap start; Change asks Wet, Dirty, or Mixed and logs now; Sleep starts immediately. If that type is already running, the button says Stop. The pinned breast and sleep timers stay. The list is the five newest rows of the selected type only. See more opens that type's screen. It does not load more on Home.
+
+Feed, Change, and Sleep rows, including Home, show the start time, details, duration, icon, and edit dots. The newest row says how long since that start, updated about once a minute. Each older row shows the gap to the start of the row above it, including across a page boundary once the next page is loaded. Logs keeps the start time and drops both the ago line and the gaps. Footer labels are Logs and Data. Routes stay `/history` and `/growth`.
 
 The Data screen keeps Weight by Week, its source note, the disclaimer, and one 24-hour clock. Gain per week, gained since birth, age reference ranges, daily bottle ml, wet and dirty day charts, and the sleep summary charts are not on that screen. Tracking those events is unchanged.
 
 The clock defaults to today. Tapping the date opens a month calendar. Future days are not selectable. A dot marks a day that has a feed, a change, or sleep, including days a recorded feed or sleep interval overlaps. Days are marked from the logs already on the phone, not one query per day. A recorded feed or sleep with a real start and end is an arc on its ring, clipped to the selected day, including across midnight. A running feed or sleep extends to now. A point with no recorded length stays a dot. Diaper marks stay instants. Midnight is at the top, 06 on the right, noon at the bottom, 18 on the left.
 
-Home Sleep starts a timer, or opens the running one. Start time can be changed. Stop or a past entry sets the end. Back does not discard a running timer. Edit and delete use the shared rows. An active sleep survives restart because it is a SQLite row with no end time.
+Sleep still starts a timer that survives restart. Start time can be changed. Stop or a past entry sets the end. Back does not discard a running timer. Edit and delete use the shared rows.
 
 The Bottle control matches the side buttons and uses the Tabler bottle icon. One tap stores a bottle session at the current time and opens its editor. Volume starts at the baby's latest saved bottle amount, or 90 ml. The editor is a numeric field with a start and an optional end. Stop records the end as now. Formula and breast-milk bottles both keep start and end. A stored end that equals the start is a legacy point-in-time row: the row omits duration instead of showing zero. Preset chips and the ±10 stepper are gone. Back leaves an open session in place.
 

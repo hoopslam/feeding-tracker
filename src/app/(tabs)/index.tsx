@@ -1,31 +1,37 @@
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 
+import { createId } from "@/data/id";
 import { todayDateKey, calendarDaysBetween } from "@/domain/dates";
+import { createDiaper } from "@/domain/diapers";
 import {
   activeFeed,
   breastElapsedMs,
   endingSide,
   isPaused,
   lastCompletedFeed,
+  latestBottleDefaults,
+  openBottle,
   pauseFeed,
   resumeFeed,
+  startBottleFeed,
+  startBreastFeed,
   stopFeed,
   summarizeFeeds,
   switchSide,
 } from "@/domain/feeds";
 import { latestWeightDelta } from "@/domain/growth";
-import { activeSleep } from "@/domain/sleep";
+import { activeSleep, startSleep } from "@/domain/sleep";
 import { describePercentile, zScore } from "@/domain/lms";
 import { formatWeight } from "@/domain/measure";
-import type { WeightUnit } from "@/domain/types";
+import type { DiaperKind, Side, WeightUnit } from "@/domain/types";
 import { weightForAgeLms } from "@/domain/who";
 import { translate } from "@/i18n";
 import { formatAge, formatClock, formatDay, formatMinutes, formatSince, formatTimer, percentileCopy } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
-import { clearDiaperToast, subscribeDiaperToast, type DiaperToast } from "@/ui/diaperToast";
-import { ACTIVITY_ROW_HEIGHT, ActivityRow } from "@/ui/ActivityRow";
+import { clearDiaperToast, showDiaperToast, subscribeDiaperToast, type DiaperToast } from "@/ui/diaperToast";
+import { ACTIVITY_ROW_HEIGHT, ActivityRow, rowGapNote } from "@/ui/ActivityRow";
 import { BottleIcon, DiaperIcon, GearIcon, SleepIcon } from "@/ui/icons";
 import { ThemeToggle } from "@/ui/ThemeToggle";
 import { tapHaptic } from "@/ui/haptics";
@@ -41,6 +47,9 @@ export default function HomeScreen() {
   const colors = useColors();
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<DiaperToast | null>(null);
+  const [tab, setTab] = useState<"feed" | "change" | "sleep">("feed");
+  const [chooser, setChooser] = useState<"feed" | "change" | null>(null);
+  const busy = useRef(false);
   const baby = app.baby;
   const active = activeFeed(app.feeds);
   const openSleep = activeSleep(app.sleeps);
@@ -52,17 +61,36 @@ export default function HomeScreen() {
   const babyId = baby?.id ?? "";
   const stamp = `${dataStamp(app.feeds)}|${dataStamp(app.diapers)}|${dataStamp(app.sleeps)}`;
   const today = todayDateKey(new Date(now));
-  const activity = useRecentActivity(babyId, stamp);
+  const activity = useRecentActivity(babyId, tab, stamp);
   const todayLog = useTodayLog(babyId, today, stamp);
   const openRow = useCallback((path: string) => {
     router.push(path);
   }, [router]);
   const renderActivity = useCallback(
-    ({ item }: { item: ActivityItem }) => (
-      <ActivityRow item={item} today={today} now={now} locale={app.locale} onOpen={openRow} />
+    ({ item, index }: { item: ActivityItem; index: number }) => (
+      <ActivityRow
+        item={item}
+        today={today}
+        now={now}
+        locale={app.locale}
+        onOpen={openRow}
+        note={rowGapNote({
+          index,
+          at: item.at,
+          newerAt: activity[index - 1]?.at,
+          now,
+          locale: app.locale,
+          kind: tab === "change" ? "change" : tab,
+        })}
+      />
     ),
-    [app.locale, now, openRow, today],
+    [activity, app.locale, now, openRow, tab, today],
   );
+  useEffect(() => {
+    void app.getSetting("homeTab").then((value) => {
+      if (value === "feed" || value === "change" || value === "sleep") setTab(value);
+    });
+  }, [app]);
 
   useEffect(() => subscribeDiaperToast(setToast), []);
   useEffect(() => {
@@ -89,6 +117,113 @@ export default function HomeScreen() {
         : endingSide(last) === "right"
           ? t("endedRight")
           : t("endedLeft");
+  const bottleOpen = openBottle(app.feeds);
+  const feedRunning = active != null || bottleOpen != null;
+  const running = tab === "feed" ? feedRunning : tab === "sleep" ? openSleep != null : false;
+  const tabColor = tab === "feed" ? colors.feed : tab === "change" ? colors.diaper : colors.sleep;
+
+  const startSide = async (side: Side) => {
+    if (busy.current || active) return;
+    busy.current = true;
+    tapHaptic();
+    setChooser(null);
+    try {
+      const nowIso = new Date().toISOString();
+      const feed = startBreastFeed({
+        id: createId(),
+        householdId: app.householdId,
+        babyId: baby.id,
+        side,
+        nowIso,
+      });
+      await app.persistFeed(feed);
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  const startBottle = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    tapHaptic();
+    setChooser(null);
+    try {
+      const existing = openBottle(app.feeds);
+      if (existing) {
+        router.push(`/feed/${existing.id}`);
+        return;
+      }
+      const defaults = latestBottleDefaults(app.feeds);
+      const nowIso = new Date().toISOString();
+      const feed = startBottleFeed({
+        id: createId(),
+        householdId: app.householdId,
+        babyId: baby.id,
+        nowIso,
+        ml: defaults.ml,
+        contents: defaults.contents,
+      });
+      await app.persistFeed(feed);
+      router.push(`/feed/${feed.id}`);
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  const saveChange = async (kind: DiaperKind) => {
+    if (busy.current) return;
+    busy.current = true;
+    tapHaptic();
+    setChooser(null);
+    try {
+      const nowIso = new Date().toISOString();
+      const row = createDiaper({
+        id: createId(),
+        householdId: app.householdId,
+        babyId: baby.id,
+        kind,
+        atIso: nowIso,
+        nowIso,
+      });
+      await app.persistDiaper(row);
+      showDiaperToast(row.id);
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  const onMainAction = async () => {
+    tapHaptic();
+    if (tab === "feed" && feedRunning) {
+      const nowIso = new Date().toISOString();
+      if (active) {
+        await app.persistFeed(stopFeed(active, nowIso));
+        return;
+      }
+      if (bottleOpen && Date.parse(nowIso) >= Date.parse(bottleOpen.startedAt)) {
+        await app.persistFeed({ ...bottleOpen, endedAt: nowIso, updatedAt: nowIso });
+      }
+      return;
+    }
+    if (tab === "sleep" && openSleep) {
+      const nowIso = new Date().toISOString();
+      if (Date.parse(nowIso) < Date.parse(openSleep.startedAt)) return;
+      await app.persistSleep({ ...openSleep, endedAt: nowIso, updatedAt: nowIso });
+      return;
+    }
+    if (tab === "sleep") {
+      if (busy.current || openSleep) return;
+      busy.current = true;
+      try {
+        const nowIso = new Date().toISOString();
+        const row = startSleep({ id: createId(), householdId: app.householdId, babyId: baby.id, nowIso });
+        await app.persistSleep(row);
+      } finally {
+        busy.current = false;
+      }
+    }
+    if (tab === "feed" || tab === "change") setChooser((current) => (current === tab ? null : tab));
+  };
 
   return (
     <Screen padBottom={false}>
@@ -207,67 +342,84 @@ export default function HomeScreen() {
           getItemLayout={activityLayout}
           ListHeaderComponent={
             <View style={styles.stack}>
-            <View style={styles.tiles}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("homeFeed")}
-              onPress={() => {
-                tapHaptic();
-                if (active) router.push(`/feed/${active.id}`);
-                else router.push("/feed/pick");
-              }}
-              style={({ pressed }) => [
-                styles.tile,
-                { backgroundColor: colors.feed, borderColor: colors.line, opacity: pressed ? 0.9 : 1 },
-              ]}
-            >
-              <BottleIcon color={colors.feedStrong} size={40} />
-              <Text style={[styles.tileLabel, { color: colors.feedStrong }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                {t("homeFeed")}
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("homeChange")}
-              onPress={() => {
-                tapHaptic();
-                router.push("/diaper/pick");
-              }}
-              style={({ pressed }) => [
-                styles.tile,
-                { backgroundColor: colors.change, borderColor: colors.line, opacity: pressed ? 0.9 : 1 },
-              ]}
-            >
-              <DiaperIcon color={colors.changeStrong} size={40} />
-              <Text style={[styles.tileLabel, { color: colors.changeStrong }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                {t("homeChange")}
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("homeSleep")}
-              onPress={() => {
-                tapHaptic();
-                if (openSleep) router.push(`/sleep/${openSleep.id}`);
-                else router.push("/sleep/pick");
-              }}
-              style={({ pressed }) => [
-                styles.tile,
-                { backgroundColor: colors.sleep, borderColor: colors.line, opacity: pressed ? 0.9 : 1 },
-              ]}
-            >
-              <SleepIcon color={colors.onAccent} size={40} />
-              <Text style={[styles.tileLabel, { color: colors.onAccent }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                {t("homeSleep")}
-              </Text>
-            </Pressable>
+            <View style={[styles.tabs, { borderColor: colors.line }]}>
+              {([
+                ["feed", t("homeFeed"), colors.feeding],
+                ["change", t("homeChange"), colors.diaper],
+                ["sleep", t("homeSleep"), colors.sleep],
+              ] as const).map(([value, label, accent]) => {
+                const selected = tab === value;
+                return (
+                  <Pressable
+                    key={value}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={label}
+                    onPress={() => {
+                      tapHaptic();
+                      setChooser(null);
+                      setTab(value);
+                      void app.setSetting("homeTab", value);
+                    }}
+                    style={[
+                      styles.tab,
+                      {
+                        backgroundColor: selected ? colors.card : colors.bg,
+                        borderColor: selected ? accent : colors.line,
+                      },
+                    ]}
+                  >
+                    {value === "feed" ? (
+                      <BottleIcon color={selected ? accent : colors.muted} size={28} />
+                    ) : value === "change" ? (
+                      <DiaperIcon color={selected ? accent : colors.muted} size={28} />
+                    ) : (
+                      <SleepIcon color={selected ? accent : colors.muted} size={28} />
+                    )}
+                    <Text
+                      style={[styles.tileLabel, { color: selected ? colors.ink : colors.muted }]}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
-            {activity.length === 0 ? <Muted>{t("noFeedsYet")}</Muted> : null}
+            {chooser === "feed" ? (
+              <View style={styles.choices}>
+                <ChoiceButton label={t("left")} color={colors.onAccent} background={colors.feed} onPress={() => void startSide("left")} />
+                <ChoiceButton label={t("right")} color={colors.onAccent} background={colors.change} onPress={() => void startSide("right")} />
+                <ChoiceButton label={t("bottle")} color={colors.onAccent} background={colors.bottle} onPress={() => void startBottle()} />
+              </View>
+            ) : null}
+            {chooser === "change" ? (
+              <View style={styles.choices}>
+                <ChoiceButton label={t("pee")} color={colors.onAccent} background={colors.diaper} onPress={() => void saveChange("pee")} />
+                <ChoiceButton label={t("poop")} color={colors.onAccent} background={colors.diaper} onPress={() => void saveChange("poop")} />
+                <ChoiceButton label={t("mixed")} color={colors.onAccent} background={colors.diaper} onPress={() => void saveChange("both")} />
+              </View>
+            ) : null}
+            {chooser == null ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void onMainAction()}
+                style={[styles.start, { backgroundColor: running ? colors.primary : tabColor }]}
+              >
+                <Text style={[styles.startText, { color: colors.onAccent }]}>{running ? t("homeStop") : t("homeStart")}</Text>
+              </Pressable>
+            ) : null}
+            {activity.length === 0 ? <Muted>{tab === "sleep" ? t("sleepEmpty") : tab === "change" ? t("changeEmpty") : t("noFeedsYet")}</Muted> : null}
             </View>
           }
           ListFooterComponent={
             <View style={styles.stack}>
-          <ShowMore label={t("showMore")} onPress={() => router.navigate("/history")} />
+          <ShowMore
+            label={t("showMore")}
+            onPress={() => router.push(tab === "feed" ? "/feed/pick" : tab === "change" ? "/diaper/pick" : "/sleep/pick")}
+          />
           <Card>
             <Muted>{t("homeLastFeed")}</Muted>
             {last?.endedAt ? (
@@ -438,6 +590,26 @@ function MiniButton({
   );
 }
 
+function ChoiceButton({
+  label,
+  background,
+  color,
+  onPress,
+}: {
+  label: string;
+  background: string;
+  color: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.choice, { backgroundColor: background }]}>
+      <Text style={{ color, fontWeight: "800", fontSize: 16 }} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 function ShowMore({ label, onPress }: { label: string; onPress: () => void }) {
   const colors = useColors();
   return (
@@ -505,17 +677,25 @@ const styles = StyleSheet.create({
   miniText: { fontSize: 13, lineHeight: 16, fontWeight: "800", textAlign: "center" },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 },
   stack: { gap: 14 },
-  tiles: { flexDirection: "row", gap: 12 },
-  tile: {
+  tabs: { flexDirection: "row", gap: 8 },
+  tab: {
     flex: 1,
-    minHeight: 128,
-    borderRadius: 22,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 16,
-    justifyContent: "space-between",
+    minHeight: 84,
+    borderRadius: 18,
+    borderBottomLeftRadius: 6,
+    borderBottomRightRadius: 6,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 10,
   },
-  tileLabel: { fontSize: 18, fontWeight: "800" },
+  tileLabel: { fontSize: 16, fontWeight: "800", textAlign: "center" },
+  start: { minHeight: 56, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  startText: { fontSize: 20, fontWeight: "800" },
+  choices: { flexDirection: "row", gap: 8 },
+  choice: { flex: 1, minHeight: 56, borderRadius: 16, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   countStrip: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
   stat: { fontSize: 16, lineHeight: 24, fontWeight: "700" },
   since: { fontSize: 32, lineHeight: 38, fontWeight: "800" },
