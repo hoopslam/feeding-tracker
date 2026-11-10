@@ -1,6 +1,6 @@
 # Baby Log
 
-A phone log for one baby’s feeds, diapers, sleep, weights, and care. Personal sideload, not a store release. Latest APK: v1.3.11-prototype (`versionCode` 20).
+A phone log for one baby’s feeds, diapers, sleep, weights, and care. Personal sideload, not a store release. Latest APK: v1.3.12-prototype (`versionCode` 21).
 
 The handoff is [docs/PRODUCT.md](docs/PRODUCT.md). Working rules are in [AGENTS.md](AGENTS.md). Update `docs/PRODUCT.md` in the same pull request as any feature or product decision. Branch from `main` and open pull requests into `main`.
 

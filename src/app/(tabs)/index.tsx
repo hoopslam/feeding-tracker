@@ -427,6 +427,9 @@ export default function HomeScreen() {
               onPress={() => router.navigate("/growth")}
               style={styles.weightTap}
             >
+              <Text style={{ color: colors.ink, fontWeight: "800", fontSize: 16 }}>
+                {baby.name.trim() ? t("namedWeight", { name: baby.name.trim() }) : t("babyWeightLabel")}
+              </Text>
               <Text style={[styles.weight, { color: colors.ink }]}>
                 {formatWeight(weight.latestG, app.weightUnit)}
               </Text>
@@ -452,6 +455,8 @@ export default function HomeScreen() {
                   height={180}
                   compact
                   weightUnit={app.weightUnit}
+                  babyName={baby.name}
+                  currentLabel={false}
                 />
               </View>
             </Pressable>

@@ -2,8 +2,8 @@ import { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, G, Line, Rect, Text as SvgText } from "react-native-svg";
 
-import { addDays, calendarDaysBetween, localDateKey, parseIsoDate, todayDateKey } from "@/domain/dates";
-import { countDiaper, WET_REFERENCE_FROM_DAY, WET_REFERENCE_MIN } from "@/domain/diapers";
+import { addDays, localDateKey, parseIsoDate, todayDateKey } from "@/domain/dates";
+import { countDiaper } from "@/domain/diapers";
 import { sleepOverlapMs } from "@/domain/sleep";
 import type { Diaper, Feed, Sleep, WeightEntry } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
@@ -18,9 +18,6 @@ const PAD = { left: 44, right: 6, top: 14, bottom: 22 };
 export function WeekChart({
   kind,
   locale,
-  birthDate,
-  birthWeightG,
-  weights,
   feeds,
   diapers,
   sleeps,
@@ -43,14 +40,14 @@ export function WeekChart({
   const model = useMemo(() => {
     const today = todayDateKey(new Date(minute * 60_000));
     const dates = Array.from({ length: DAYS }, (_, index) => addDays(today, index - (DAYS - 1)));
-    if (kind === "feed") return { kind, days: feedDays(dates, birthDate, birthWeightG, weights, feeds) } as const;
-    if (kind === "change") return { kind, days: changeDays(dates, birthDate, diapers) } as const;
+    if (kind === "feed") return { kind, days: feedDays(dates, feeds) } as const;
+    if (kind === "change") return { kind, days: changeDays(dates, diapers) } as const;
     return { kind: "sleep" as const, days: sleepDays(dates, sleeps, minute * 60_000) };
-  }, [birthDate, birthWeightG, diapers, feeds, kind, minute, sleeps, weights]);
+  }, [diapers, feeds, kind, minute, sleeps]);
 
   const title = t(kind === "feed" ? "feedWeekTitle" : kind === "change" ? "changeWeekTitle" : "sleepWeekTitle");
   const note = t(kind === "feed" ? "feedWeekNote" : kind === "change" ? "changeWeekNote" : "sleepWeekNote");
-  const summary = t(kind === "change" ? "wetChartLine" : "typicalRange");
+  const summary = t(kind === "feed" ? "feedWeekSummary" : kind === "change" ? "changeWeekSummary" : "sleepWeekSummary");
 
   return (
     <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.block}>
@@ -72,16 +69,10 @@ export function WeekChart({
   );
 }
 
-type FeedDay = { date: string; ml: number; min: number | null; max: number | null; breast: boolean };
+type FeedDay = { date: string; ml: number; breast: boolean };
 type SleepDay = { date: string; hours: number };
 
-function feedDays(
-  dates: string[],
-  birthDate: string,
-  birthWeightG: number,
-  weights: readonly WeightEntry[],
-  feeds: readonly Feed[],
-): FeedDay[] {
+function feedDays(dates: string[], feeds: readonly Feed[]): FeedDay[] {
   const active = feeds.filter((feed) => feed.deletedAt == null);
   return dates.map((date) => {
     let ml = 0;
@@ -91,42 +82,11 @@ function feedDays(
       if (feed.kind === "breast") breast = true;
       else if (feed.bottleMl != null) ml += feed.bottleMl;
     }
-    const grams = weightOnOrBefore(date, birthDate, birthWeightG, weights);
-    const kg = grams == null ? null : grams / 1000;
-    return {
-      date,
-      ml,
-      min: kg == null ? null : kg * 150,
-      max: kg == null ? null : kg * 200,
-      breast,
-    };
+    return { date, ml, breast };
   });
 }
 
-function weightOnOrBefore(
-  date: string,
-  birthDate: string,
-  birthWeightG: number,
-  weights: readonly WeightEntry[],
-): number | null {
-  let bestStamp = "";
-  let best: number | null = null;
-  if (birthDate <= date && birthWeightG > 0) {
-    bestStamp = birthDate;
-    best = birthWeightG;
-  }
-  for (const weight of weights) {
-    if (weight.deletedAt != null || !(weight.weightG > 0) || weight.measuredOn > date) continue;
-    const stamp = `${weight.measuredOn}T${weight.updatedAt}`;
-    if (stamp >= bestStamp) {
-      bestStamp = stamp;
-      best = weight.weightG;
-    }
-  }
-  return best;
-}
-
-function changeDays(dates: string[], birthDate: string, diapers: readonly Diaper[]) {
+function changeDays(dates: string[], diapers: readonly Diaper[]) {
   const active = diapers.filter((row) => row.deletedAt == null);
   return dates.map((date) => {
     let wet = 0;
@@ -137,9 +97,36 @@ function changeDays(dates: string[], birthDate: string, diapers: readonly Diaper
       wet += count.wet;
       poop += count.poop;
     }
-    const ageDays = calendarDaysBetween(birthDate, date);
-    return { date, wet, poop, wetReference: ageDays >= WET_REFERENCE_FROM_DAY ? WET_REFERENCE_MIN : null };
+    return { date, wet, poop };
   });
+}
+
+/** About 3–6 ticks, preferring `preferred` among the rounded steps. */
+function axisScale(dataMax: number, steps: number[], preferred: number): { top: number; ticks: number[] } {
+  const max = Math.max(0, dataMax);
+  let step = preferred;
+  let top = preferred * 2;
+  let found = false;
+  let best = Infinity;
+  for (const next of steps) {
+    const span = max <= 0 ? next * 2 : Math.ceil(max / next) * next;
+    const count = Math.round(span / next) + 1;
+    if (count < 3 || count > 6) continue;
+    const distance = Math.abs(Math.log(next / preferred));
+    if (!found || distance < best) {
+      found = true;
+      best = distance;
+      step = next;
+      top = span;
+    }
+  }
+  if (!found) {
+    step = steps[0] ?? preferred;
+    top = Math.max(step * 2, Math.ceil(max / step) * step);
+  }
+  const ticks: number[] = [];
+  for (let value = 0; value <= top + step * 0.001; value += step) ticks.push(Math.round(value));
+  return { top, ticks };
 }
 
 function sleepDays(dates: string[], sleeps: readonly Sleep[], nowMs: number): SleepDay[] {
@@ -159,45 +146,15 @@ function weekday(date: string, locale: Locale): string {
 
 function FeedBars({ days, width, locale }: { days: FeedDay[]; width: number; locale: Locale }) {
   const colors = useColors();
-  const max = Math.max(1, ...days.map((day) => day.ml), ...days.map((day) => day.max ?? 0));
-  const innerH = HEIGHT - PAD.top - PAD.bottom;
-  const slot = (width - PAD.left - PAD.right) / days.length;
-  const yOf = (value: number) => PAD.top + ((max - value) / max) * innerH;
+  const scale = axisScale(Math.max(0, ...days.map((day) => day.ml)), [50, 100, 200, 500, 1000, 2000], 200);
   return (
-    <Svg width={width} height={HEIGHT}>
-      <YAxisTitle label={translate(locale, "axisMl")} height={HEIGHT} fill={colors.ink} pad={PAD} />
-      <SvgText x={yTickX(PAD)} y={yOf(max) + 4} fill={colors.muted} fontSize={10} textAnchor="end">
-        {Math.round(max)}
-      </SvgText>
-      {days.map((day, index) => {
-        const x = PAD.left + slot * index + slot * 0.22;
-        const barW = slot * 0.56;
-        const barH = (day.ml / max) * innerH;
-        return (
-          <G key={day.date}>
-            {day.min != null && day.max != null ? (
-              <>
-                <Rect
-                  x={x}
-                  y={yOf(day.max)}
-                  width={barW}
-                  height={Math.max(1, yOf(day.min) - yOf(day.max))}
-                  fill={colors.ink}
-                  fillOpacity={0.12}
-                />
-                <Line x1={x} x2={x + barW} y1={yOf(day.min)} y2={yOf(day.min)} stroke={colors.ink} strokeWidth={1} />
-                <Line x1={x} x2={x + barW} y1={yOf(day.max)} y2={yOf(day.max)} stroke={colors.ink} strokeWidth={1} />
-              </>
-            ) : null}
-            <Rect x={x} y={PAD.top + innerH - barH} width={barW} height={Math.max(day.ml > 0 ? 2 : 0, barH)} fill={colors.feed} fillOpacity={0.85} />
-            {day.breast ? <Circle cx={x + barW / 2} cy={7} r={3} fill={colors.ink} /> : null}
-            <SvgText x={PAD.left + slot * index + slot * 0.28} y={HEIGHT - 4} fill={colors.muted} fontSize={10}>
-              {weekday(day.date, locale)}
-            </SvgText>
-          </G>
-        );
-      })}
-    </Svg>
+    <Bars
+      width={width}
+      locale={locale}
+      axis={translate(locale, "axisMl")}
+      scale={scale}
+      days={days.map((day) => ({ date: day.date, parts: [day.ml], colors: [colors.feed], mark: day.breast }))}
+    />
   );
 }
 
@@ -206,78 +163,90 @@ function ChangeBars({
   width,
   locale,
 }: {
-  days: { date: string; wet: number; poop: number; wetReference: number | null }[];
+  days: { date: string; wet: number; poop: number }[];
   width: number;
   locale: Locale;
 }) {
   const colors = useColors();
-  const max = Math.max(6, ...days.map((day) => day.wet + day.poop));
-  const innerH = HEIGHT - PAD.top - PAD.bottom;
-  const slot = (width - PAD.left - PAD.right) / Math.max(1, days.length);
-  const yOf = (value: number) => PAD.top + ((max - value) / max) * innerH;
-  const marked = days.map((day, index) => (day.wetReference != null ? index : -1)).filter((index) => index >= 0);
+  const scale = axisScale(Math.max(0, ...days.map((day) => day.wet + day.poop)), [1, 2, 5, 10, 20], 2);
   return (
-    <Svg width={width} height={HEIGHT}>
-      <YAxisTitle label={translate(locale, "axisCount")} height={HEIGHT} fill={colors.ink} pad={PAD} />
-      <SvgText x={yTickX(PAD)} y={yOf(max) + 4} fill={colors.muted} fontSize={10} textAnchor="end">
-        {Math.round(max)}
-      </SvgText>
-      {marked.length > 0 ? (
-        <Line
-          x1={PAD.left + slot * (marked[0] ?? 0)}
-          x2={PAD.left + slot * ((marked[marked.length - 1] ?? 0) + 1)}
-          y1={yOf(6)}
-          y2={yOf(6)}
-          stroke={colors.ink}
-          strokeDasharray="4 3"
-        />
-      ) : null}
-      {days.map((day, index) => {
-        const x = PAD.left + slot * index + slot * 0.22;
-        const barW = slot * 0.56;
-        const wetH = (day.wet / max) * innerH;
-        const poopH = (day.poop / max) * innerH;
-        const base = PAD.top + innerH;
-        return (
-          <G key={day.date}>
-            <Rect x={x} y={base - wetH} width={barW} height={wetH} fill={colors.diaper} />
-            <Rect x={x} y={base - wetH - poopH} width={barW} height={poopH} fill={colors.primary} />
-            <SvgText x={PAD.left + slot * index + slot * 0.28} y={HEIGHT - 4} fill={colors.muted} fontSize={10}>
-              {weekday(day.date, locale)}
-            </SvgText>
-          </G>
-        );
-      })}
-    </Svg>
+    <Bars
+      width={width}
+      locale={locale}
+      axis={translate(locale, "axisCount")}
+      scale={scale}
+      days={days.map((day) => ({
+        date: day.date,
+        parts: [day.wet, day.poop],
+        colors: [colors.diaper, colors.primary],
+        mark: false,
+      }))}
+    />
   );
 }
 
 function SleepBars({ days, width, locale }: { days: SleepDay[]; width: number; locale: Locale }) {
   const colors = useColors();
-  const max = Math.max(17, ...days.map((day) => day.hours));
+  const scale = axisScale(Math.max(0, ...days.map((day) => day.hours)), [2, 4, 8, 12], 4);
+  return (
+    <Bars
+      width={width}
+      locale={locale}
+      axis={translate(locale, "axisHours")}
+      scale={scale}
+      days={days.map((day) => ({ date: day.date, parts: [day.hours], colors: [colors.sleep], mark: false }))}
+    />
+  );
+}
+
+function Bars({
+  width,
+  locale,
+  axis,
+  scale,
+  days,
+}: {
+  width: number;
+  locale: Locale;
+  axis: string;
+  scale: { top: number; ticks: number[] };
+  days: { date: string; parts: number[]; colors: string[]; mark: boolean }[];
+}) {
+  const colors = useColors();
   const innerH = HEIGHT - PAD.top - PAD.bottom;
-  const innerW = width - PAD.left - PAD.right;
-  const slot = innerW / days.length;
-  const yOf = (value: number) => PAD.top + ((max - value) / max) * innerH;
+  const slot = (width - PAD.left - PAD.right) / Math.max(1, days.length);
+  const yOf = (value: number) => PAD.top + ((scale.top - value) / Math.max(scale.top, 1)) * innerH;
   return (
     <Svg width={width} height={HEIGHT}>
-      <YAxisTitle label={translate(locale, "axisHours")} height={HEIGHT} fill={colors.ink} pad={PAD} />
-      <SvgText x={yTickX(PAD)} y={yOf(max) + 4} fill={colors.muted} fontSize={10} textAnchor="end">
-        {Math.round(max)}
-      </SvgText>
-      <Rect x={PAD.left} y={yOf(17)} width={innerW} height={Math.max(1, yOf(14) - yOf(17))} fill={colors.sleep} fillOpacity={0.22} />
+      <YAxisTitle label={axis} height={HEIGHT} fill={colors.ink} pad={PAD} />
+      {scale.ticks.map((tick) => (
+        <G key={tick}>
+          <Line
+            x1={PAD.left}
+            x2={width - PAD.right}
+            y1={yOf(tick)}
+            y2={yOf(tick)}
+            stroke={colors.line}
+            strokeDasharray="3 3"
+          />
+          <SvgText x={yTickX(PAD)} y={yOf(tick) + 3} fill={colors.muted} fontSize={10} textAnchor="end">
+            {tick}
+          </SvgText>
+        </G>
+      ))}
       {days.map((day, index) => {
-        const barH = (day.hours / max) * innerH;
         const x = PAD.left + slot * index + slot * 0.22;
+        const barW = slot * 0.56;
+        let stacked = 0;
         return (
           <G key={day.date}>
-            <Rect
-              x={x}
-              y={PAD.top + innerH - barH}
-              width={slot * 0.56}
-              height={Math.max(day.hours > 0 ? 2 : 0, barH)}
-              fill={colors.sleep}
-            />
+            {day.parts.map((part, partIndex) => {
+              const height = (part / Math.max(scale.top, 1)) * innerH;
+              const y = PAD.top + innerH - stacked - height;
+              stacked += height;
+              return <Rect key={partIndex} x={x} y={y} width={barW} height={Math.max(part > 0 ? 2 : 0, height)} fill={day.colors[partIndex]} />;
+            })}
+            {day.mark ? <Circle cx={x + barW / 2} cy={7} r={3} fill={colors.ink} /> : null}
             <SvgText x={PAD.left + slot * index + slot * 0.28} y={HEIGHT - 4} fill={colors.muted} fontSize={10}>
               {weekday(day.date, locale)}
             </SvgText>

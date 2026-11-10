@@ -2,7 +2,7 @@
   "expo": {
     "name": "Baby Log",
     "slug": "feeding-tracker",
-    "version": "1.3.11",
+    "version": "1.3.12",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "feedinglog",
@@ -19,7 +19,7 @@
     },
     "android": {
       "package": "com.hoopslam.feedingtracker",
-      "versionCode": 20,
+      "versionCode": 21,
       "adaptiveIcon": {
         "backgroundColor": "#121624",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
