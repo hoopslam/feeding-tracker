@@ -1,4 +1,4 @@
-import type { Baby, Diaper, Feed, Sleep, Todo, VaccineRecord, WeightEntry } from "@/domain/types";
+import type { Baby, Diaper, Feed, HeightEntry, Sleep, Todo, VaccineRecord, WeightEntry } from "@/domain/types";
 import type { SyncEntity } from "@/sync/merge";
 
 export type ActivityItem =
@@ -13,17 +13,17 @@ export type PageResult<T> = {
 
 export type ActivityStats = {
   feedCount: number;
+  feedDays: number;
   /** Average minutes between feed starts. Null when fewer than two feeds. */
   feedGapMin: number | null;
   bottleMl: number;
+  bottleDays: number;
   sleepGapMin: number | null;
   sleepHours: number;
+  sleepDays: number;
   longestSleepHours: number | null;
   changeCount: number;
-  totalFeeds: number;
-  totalBottleMl: number;
-  totalChanges: number;
-  totalSleepHours: number;
+  changeDays: number;
 };
 
 export type OutboxEntry = {
@@ -66,6 +66,10 @@ export interface Repository {
   getWeightById(id: string): Promise<WeightEntry | null>;
   saveWeight(weight: WeightEntry, options?: { enqueue?: boolean }): Promise<void>;
   softDeleteWeight(id: string, atIso: string): Promise<void>;
+  listHeights(babyId: string): Promise<HeightEntry[]>;
+  getHeightById(id: string): Promise<HeightEntry | null>;
+  saveHeight(height: HeightEntry, options?: { enqueue?: boolean }): Promise<void>;
+  softDeleteHeight(id: string, atIso: string): Promise<void>;
   listDiapers(babyId: string): Promise<Diaper[]>;
   /** Newest first. `limit` is the page size; the query reads one extra row for `hasMore`. */
   listDiapersPage(babyId: string, limit: number, offset: number): Promise<PageResult<Diaper>>;
@@ -94,6 +98,7 @@ export interface Repository {
     babies: Baby[];
     feeds: Feed[];
     weights: WeightEntry[];
+    heights: HeightEntry[];
     vaccines: VaccineRecord[];
     todos: Todo[];
     diapers: Diaper[];

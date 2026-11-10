@@ -1,4 +1,4 @@
-export type SyncEntity = "baby" | "feed" | "weight" | "diaper" | "vaccine" | "todo" | "sleep";
+export type SyncEntity = "baby" | "feed" | "weight" | "diaper" | "vaccine" | "todo" | "sleep" | "height";
 
 export type Stamp = {
   id: string;
