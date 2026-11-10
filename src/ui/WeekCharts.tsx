@@ -1,65 +1,153 @@
-import { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, G, Line, Rect, Text as SvgText } from "react-native-svg";
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Svg, { G, Line, Rect, Text as SvgText } from "react-native-svg";
 
-import { addDays, localDateKey, parseIsoDate, todayDateKey } from "@/domain/dates";
-import { countDiaper } from "@/domain/diapers";
-import { sleepOverlapMs } from "@/domain/sleep";
-import type { Diaper, Feed, Sleep, WeightEntry } from "@/domain/types";
+import { getRepository } from "@/data/sqliteRepository";
+import { addDays, parseIsoDate, todayDateKey } from "@/domain/dates";
 import { translate, type Locale } from "@/i18n";
+import { formatDay } from "@/i18n/format";
 import { YAxisTitle, yTickX } from "@/ui/chartAxis";
 import { useColors } from "@/ui/theme";
 import { InfoLine } from "@/ui/ui";
 
-const DAYS = 7;
 const HEIGHT = 168;
 const PAD = { left: 44, right: 6, top: 14, bottom: 22 };
+
+type Range = "7" | "30" | "month";
+type ChartDay = { date: string; ml: number; wet: number; poop: number; hours: number };
 
 export function WeekChart({
   kind,
   locale,
-  feeds,
-  diapers,
-  sleeps,
+  babyId,
+  birthDate,
+  refreshKey,
   now,
 }: {
   kind: "feed" | "change" | "sleep";
   locale: Locale;
+  babyId: string;
   birthDate: string;
-  birthWeightG: number;
-  weights: readonly WeightEntry[];
-  feeds: readonly Feed[];
-  diapers: readonly Diaper[];
-  sleeps: readonly Sleep[];
+  refreshKey: string;
   now: number;
 }) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
+  const [range, setRange] = useState<Range>("7");
+  const [month, setMonth] = useState(() => todayDateKey().slice(0, 7));
+  const [days, setDays] = useState<ChartDay[]>([]);
+  const [picked, setPicked] = useState<string | null>(null);
   const minute = Math.floor(now / 60_000);
   const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
-  const model = useMemo(() => {
-    const today = todayDateKey(new Date(minute * 60_000));
-    const dates = Array.from({ length: DAYS }, (_, index) => addDays(today, index - (DAYS - 1)));
-    if (kind === "feed") return { kind, days: feedDays(dates, feeds) } as const;
-    if (kind === "change") return { kind, days: changeDays(dates, diapers) } as const;
-    return { kind: "sleep" as const, days: sleepDays(dates, sleeps, minute * 60_000) };
-  }, [diapers, feeds, kind, minute, sleeps]);
+  const today = todayDateKey(new Date(minute * 60_000));
+  const birthMonth = birthDate.slice(0, 7);
+  const thisMonth = today.slice(0, 7);
+
+  useEffect(() => {
+    const dates = windowDates(range, today, month, birthDate);
+    if (!babyId || dates.length === 0) {
+      setDays([]);
+      return;
+    }
+    let cancelled = false;
+    const start = dates[0] ?? today;
+    const end = dates[dates.length - 1] ?? today;
+    void getRepository().then(async (repository) => {
+      const loaded = dates.map((date) => ({ date, ml: 0, wet: 0, poop: 0, hours: 0 }));
+      const byDate = new Map(loaded.map((day) => [day.date, day]));
+      if (kind === "feed") {
+        const rows = await repository.dailyBottleMl(babyId, start, end);
+        for (const row of rows) {
+          const day = byDate.get(row.date);
+          if (day) day.ml = row.ml;
+        }
+      } else if (kind === "change") {
+        const rows = await repository.dailyChangeCounts(babyId, start, end);
+        for (const row of rows) {
+          const day = byDate.get(row.date);
+          if (day) {
+            day.wet = row.wet;
+            day.poop = row.poop;
+          }
+        }
+      } else {
+        const rows = await repository.dailySleepHours(babyId, start, end, new Date(minute * 60_000).toISOString());
+        for (const row of rows) {
+          const day = byDate.get(row.date);
+          if (day) day.hours = row.hours;
+        }
+      }
+      if (!cancelled) setDays(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [babyId, birthDate, kind, minute, month, range, refreshKey, today]);
 
   const title = t(kind === "feed" ? "feedWeekTitle" : kind === "change" ? "changeWeekTitle" : "sleepWeekTitle");
   const note = t(kind === "feed" ? "feedWeekNote" : kind === "change" ? "changeWeekNote" : "sleepWeekNote");
   const summary = t(kind === "feed" ? "feedWeekSummary" : kind === "change" ? "changeWeekSummary" : "sleepWeekSummary");
+  const pickedDay = days.find((day) => day.date === picked);
+  const labelEvery = range === "7" ? 1 : 5;
 
   return (
     <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.block}>
       <Text style={[styles.title, { color: colors.ink }]}>{title}</Text>
-      <InfoLine summary={summary} detail={note} />
-      {width > 0 && model.kind === "feed" ? <FeedBars days={model.days} width={width} locale={locale} /> : null}
-      {width > 0 && model.kind === "change" ? <ChangeBars days={model.days} width={width} locale={locale} /> : null}
-      {width > 0 && model.kind === "sleep" ? <SleepBars days={model.days} width={width} locale={locale} /> : null}
-      {model.kind === "feed" && model.days.some((day) => day.breast) ? (
-        <Text style={{ color: colors.muted, fontSize: 12 }}>{t("includesBreastfeeds")}</Text>
+      <View style={styles.ranges}>
+        {(["7", "30", "month"] as const).map((value) => {
+          const selected = range === value;
+          return (
+            <Pressable
+              key={value}
+              accessibilityRole="button"
+              onPress={() => {
+                setRange(value);
+                setPicked(null);
+              }}
+              style={[styles.range, { backgroundColor: selected ? colors.card : colors.bg, borderColor: selected ? colors.ink : colors.line }]}
+            >
+              <Text style={{ color: colors.ink, fontWeight: "800", fontSize: 13 }}>
+                {t(value === "7" ? "range7" : value === "30" ? "range30" : "rangeMonth")}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {range === "month" ? (
+        <View style={styles.ranges}>
+          <Pressable accessibilityRole="button" disabled={month <= birthMonth} onPress={() => setMonth(shiftMonth(month, -1))}>
+            <Text style={{ color: month <= birthMonth ? colors.muted : colors.primary, fontWeight: "800" }}>‹</Text>
+          </Pressable>
+          <Text style={{ color: colors.ink, fontWeight: "800" }}>{monthLabel(month, locale)}</Text>
+          <Pressable accessibilityRole="button" disabled={month >= thisMonth} onPress={() => setMonth(shiftMonth(month, 1))}>
+            <Text style={{ color: month >= thisMonth ? colors.muted : colors.primary, fontWeight: "800" }}>›</Text>
+          </Pressable>
+        </View>
       ) : null}
-      {model.kind === "change" ? (
+      <InfoLine summary={summary} detail={note} />
+      {width > 0 ? (
+        <Bars
+          width={width}
+          locale={locale}
+          axis={t(kind === "feed" ? "axisMl" : kind === "change" ? "axisCount" : "axisHours")}
+          scale={
+            kind === "feed"
+              ? axisScale(Math.max(0, ...days.map((day) => day.ml)), [50, 100, 200, 500, 1000, 2000], 200)
+              : kind === "change"
+                ? axisScale(Math.max(0, ...days.map((day) => day.wet + day.poop)), [1, 2, 5, 10, 20], 2)
+                : axisScale(Math.max(0, ...days.map((day) => day.hours)), [2, 4, 8, 12], 4)
+          }
+          labelEvery={labelEvery}
+          onSelect={setPicked}
+          days={days.map((day) => ({
+            date: day.date,
+            parts: kind === "feed" ? [day.ml] : kind === "change" ? [day.wet, day.poop] : [day.hours],
+            colors: kind === "feed" ? [colors.feed] : kind === "change" ? [colors.diaper, colors.primary] : [colors.sleep],
+          }))}
+        />
+      ) : null}
+      {pickedDay ? <Text style={{ color: colors.ink, fontWeight: "700" }}>{dayDetail(pickedDay, kind, locale, t)}</Text> : null}
+      {kind === "change" ? (
         <View style={styles.legend}>
           <Text style={{ color: colors.diaper, fontWeight: "700" }}>{t("pee")}</Text>
           <Text style={{ color: colors.primary, fontWeight: "700" }}>{t("poop")}</Text>
@@ -69,36 +157,47 @@ export function WeekChart({
   );
 }
 
-type FeedDay = { date: string; ml: number; breast: boolean };
-type SleepDay = { date: string; hours: number };
+function windowDates(range: Range, today: string, month: string, birthDate: string): string[] {
+  let start = range === "month" ? `${month}-01` : addDays(today, range === "7" ? -6 : -29);
+  let end = today;
+  if (range === "month") {
+    const [year, monthNumber] = month.split("-").map(Number);
+    const last = new Date(Date.UTC(year ?? 2000, monthNumber ?? 1, 0)).getUTCDate();
+    end = `${month}-${String(last).padStart(2, "0")}`;
+    if (end > today) end = today;
+  }
+  if (start < birthDate) start = birthDate;
+  if (end < start) return [];
+  const dates: string[] = [];
+  for (let date = start; date <= end; date = addDays(date, 1)) dates.push(date);
+  return dates;
+}
 
-function feedDays(dates: string[], feeds: readonly Feed[]): FeedDay[] {
-  const active = feeds.filter((feed) => feed.deletedAt == null);
-  return dates.map((date) => {
-    let ml = 0;
-    let breast = false;
-    for (const feed of active) {
-      if (localDateKey(feed.startedAt) !== date) continue;
-      if (feed.kind === "breast") breast = true;
-      else if (feed.bottleMl != null) ml += feed.bottleMl;
-    }
-    return { date, ml, breast };
+function shiftMonth(month: string, delta: number): string {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const next = new Date(Date.UTC(year ?? 2000, (monthNumber ?? 1) - 1 + delta, 1));
+  return `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+function monthLabel(month: string, locale: Locale): string {
+  return new Date(parseIsoDate(`${month}-01`)).toLocaleDateString(locale === "ko" ? "ko-KR" : "en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
   });
 }
 
-function changeDays(dates: string[], diapers: readonly Diaper[]) {
-  const active = diapers.filter((row) => row.deletedAt == null);
-  return dates.map((date) => {
-    let wet = 0;
-    let poop = 0;
-    for (const diaper of active) {
-      if (localDateKey(diaper.at) !== date) continue;
-      const count = countDiaper(diaper.kind);
-      wet += count.wet;
-      poop += count.poop;
-    }
-    return { date, wet, poop };
-  });
+function dayDetail(
+  day: ChartDay,
+  kind: "feed" | "change" | "sleep",
+  locale: Locale,
+  t: (key: Parameters<typeof translate>[1]) => string,
+): string {
+  const label = formatDay(day.date, locale);
+  if (kind === "feed") return `${label} · ${Math.round(day.ml)} ml`;
+  if (kind === "change") return `${label} · ${t("pee")} ${day.wet} · ${t("poop")} ${day.poop}`;
+  const hours = Math.round(day.hours * 10) / 10;
+  return `${label} · ${hours}`;
 }
 
 /** About 3–6 ticks, preferring `preferred` among the rounded steps. */
@@ -122,19 +221,11 @@ function axisScale(dataMax: number, steps: number[], preferred: number): { top: 
   }
   if (!found) {
     step = steps[0] ?? preferred;
-    top = Math.max(step * 2, Math.ceil(max / step) * step);
+    top = Math.max(step * 2, Math.ceil(Math.max(max, 1) / step) * step);
   }
   const ticks: number[] = [];
   for (let value = 0; value <= top + step * 0.001; value += step) ticks.push(Math.round(value));
   return { top, ticks };
-}
-
-function sleepDays(dates: string[], sleeps: readonly Sleep[], nowMs: number): SleepDay[] {
-  const active = sleeps.filter((row) => row.deletedAt == null);
-  return dates.map((date) => ({
-    date,
-    hours: active.reduce((sum, row) => sum + sleepOverlapMs(row, date, nowMs), 0) / 3_600_000,
-  }));
 }
 
 function weekday(date: string, locale: Locale): string {
@@ -144,73 +235,22 @@ function weekday(date: string, locale: Locale): string {
   });
 }
 
-function FeedBars({ days, width, locale }: { days: FeedDay[]; width: number; locale: Locale }) {
-  const colors = useColors();
-  const scale = axisScale(Math.max(0, ...days.map((day) => day.ml)), [50, 100, 200, 500, 1000, 2000], 200);
-  return (
-    <Bars
-      width={width}
-      locale={locale}
-      axis={translate(locale, "axisMl")}
-      scale={scale}
-      days={days.map((day) => ({ date: day.date, parts: [day.ml], colors: [colors.feed], mark: day.breast }))}
-    />
-  );
-}
-
-function ChangeBars({
-  days,
-  width,
-  locale,
-}: {
-  days: { date: string; wet: number; poop: number }[];
-  width: number;
-  locale: Locale;
-}) {
-  const colors = useColors();
-  const scale = axisScale(Math.max(0, ...days.map((day) => day.wet + day.poop)), [1, 2, 5, 10, 20], 2);
-  return (
-    <Bars
-      width={width}
-      locale={locale}
-      axis={translate(locale, "axisCount")}
-      scale={scale}
-      days={days.map((day) => ({
-        date: day.date,
-        parts: [day.wet, day.poop],
-        colors: [colors.diaper, colors.primary],
-        mark: false,
-      }))}
-    />
-  );
-}
-
-function SleepBars({ days, width, locale }: { days: SleepDay[]; width: number; locale: Locale }) {
-  const colors = useColors();
-  const scale = axisScale(Math.max(0, ...days.map((day) => day.hours)), [2, 4, 8, 12], 4);
-  return (
-    <Bars
-      width={width}
-      locale={locale}
-      axis={translate(locale, "axisHours")}
-      scale={scale}
-      days={days.map((day) => ({ date: day.date, parts: [day.hours], colors: [colors.sleep], mark: false }))}
-    />
-  );
-}
-
 function Bars({
   width,
   locale,
   axis,
   scale,
   days,
+  labelEvery,
+  onSelect,
 }: {
   width: number;
   locale: Locale;
   axis: string;
   scale: { top: number; ticks: number[] };
-  days: { date: string; parts: number[]; colors: string[]; mark: boolean }[];
+  days: { date: string; parts: number[]; colors: string[] }[];
+  labelEvery: number;
+  onSelect: (date: string) => void;
 }) {
   const colors = useColors();
   const innerH = HEIGHT - PAD.top - PAD.bottom;
@@ -238,18 +278,38 @@ function Bars({
         const x = PAD.left + slot * index + slot * 0.22;
         const barW = slot * 0.56;
         let stacked = 0;
+        const showLabel = labelEvery <= 1 || index % labelEvery === 0 || index === days.length - 1;
         return (
-          <G key={day.date}>
+          <G key={day.date} onPress={() => onSelect(day.date)}>
+            <Rect
+              x={PAD.left + slot * index}
+              y={PAD.top}
+              width={slot}
+              height={innerH}
+              fill="transparent"
+              onPress={() => onSelect(day.date)}
+            />
             {day.parts.map((part, partIndex) => {
               const height = (part / Math.max(scale.top, 1)) * innerH;
               const y = PAD.top + innerH - stacked - height;
               stacked += height;
-              return <Rect key={partIndex} x={x} y={y} width={barW} height={Math.max(part > 0 ? 2 : 0, height)} fill={day.colors[partIndex]} />;
+              return (
+                <Rect
+                  key={partIndex}
+                  x={x}
+                  y={y}
+                  width={barW}
+                  height={Math.max(part > 0 ? 2 : 0, height)}
+                  fill={day.colors[partIndex]}
+                  onPress={() => onSelect(day.date)}
+                />
+              );
             })}
-            {day.mark ? <Circle cx={x + barW / 2} cy={7} r={3} fill={colors.ink} /> : null}
-            <SvgText x={PAD.left + slot * index + slot * 0.28} y={HEIGHT - 4} fill={colors.muted} fontSize={10}>
-              {weekday(day.date, locale)}
-            </SvgText>
+            {showLabel ? (
+              <SvgText x={PAD.left + slot * index + 1} y={HEIGHT - 4} fill={colors.muted} fontSize={10}>
+                {labelEvery <= 1 ? weekday(day.date, locale) : String(Number(day.date.slice(8)))}
+              </SvgText>
+            ) : null}
           </G>
         );
       })}
@@ -261,4 +321,6 @@ const styles = StyleSheet.create({
   block: { gap: 8 },
   title: { fontSize: 18, fontWeight: "800" },
   legend: { flexDirection: "row", gap: 12 },
+  ranges: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  range: { flex: 1, minHeight: 36, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
 });

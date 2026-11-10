@@ -36,6 +36,12 @@ export interface Repository {
   listFeedsPage(babyId: string, limit: number, offset: number): Promise<PageResult<Feed>>;
   /** Feeds whose start falls in `[startIso, endIso)`. */
   listFeedsStartedBetween(babyId: string, startIso: string, endIso: string): Promise<Feed[]>;
+  /** Bottle ml per local day, inclusive. Grouped in SQL. */
+  dailyBottleMl(babyId: string, startDate: string, endDate: string): Promise<{ date: string; ml: number }[]>;
+  /** Wet and dirty counts per local day. A mixed change counts as one of each. Grouped in SQL. */
+  dailyChangeCounts(babyId: string, startDate: string, endDate: string): Promise<{ date: string; wet: number; poop: number }[]>;
+  /** Sleep hours overlapping each local day. Midnight crossings are split. Grouped in SQL. */
+  dailySleepHours(babyId: string, startDate: string, endDate: string, nowIso: string): Promise<{ date: string; hours: number }[]>;
   getFeedById(id: string): Promise<Feed | null>;
   saveFeed(feed: Feed, options?: { enqueue?: boolean }): Promise<void>;
   softDeleteFeed(id: string, atIso: string): Promise<void>;
