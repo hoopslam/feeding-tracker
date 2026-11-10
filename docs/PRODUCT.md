@@ -2,7 +2,7 @@
 
 Personal log for two parents. Feeds, wet and dirty diapers, and weight, compared with published ranges. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
 
-Latest APK: **v1.3.12-prototype** (`versionCode` 21), [feeding-tracker-1.3.12.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.12-prototype/feeding-tracker-1.3.12.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
+Latest APK: **v1.3.13-prototype** (`versionCode` 22), [feeding-tracker-1.3.13.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.13-prototype/feeding-tracker-1.3.13.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
 
 ## Architecture
 
@@ -30,9 +30,9 @@ Bottle: Tabler Icons `baby-bottle` (MIT, https://github.com/tabler/tabler-icons)
 
 Axis titles use `src/ui/chartAxis.tsx` so they sit clear of tick labels. Bars and bands are semi-transparent. Weight by Week: 3rd–97th is a light translucent pink from `primaryButton`, 15th–85th is a darker translucent pink, and the 3rd and 97th edges are dotted.
 
-Home has folder tabs for Feed, Change, and Sleep. A tap only selects the tab. The last tab is saved as `homeTab` and restored; a new phone starts on Feed. One Start button under the tabs starts that activity: Feed asks Left, Right, or Bottle and then uses the existing one-tap start; Change asks Wet, Dirty, or Mixed and logs now; Sleep starts immediately. If that type is already running, the button says Stop. The pinned breast and sleep timers stay. The list is the five newest rows of the selected type only. See more opens that type's screen. It does not load more on Home. Below See more, Home shows only that tab's 7-day chart (today and the six days before). The Last feed card, the Today totals, and "How does today compare?" are gone. The weight card stays.
+Home has folder tabs for Feed, Change, and Sleep. A tap only selects the tab. The last tab is saved as `homeTab` and restored; a new phone starts on Feed. Feed shows Left, Right, and Bottle directly. Those are the same one-tap starts as before, and Bottle still opens the editor with the timer running. Change has a Log button that opens Wet, Dirty, or Mixed and logs now. Sleep keeps Start. A running breastfeed or sleep timer sits in that tab's action area and the area grows to fit the elapsed time and Stop. Breastfeed also shows Switch side there. Tapping the time opens that session's screen. If the other timer is running on a different tab, a compact line shows its elapsed time and opens that tab. There is no separate timer card at the top of Home. The list is the five newest rows of the selected type only. See more opens that type's screen. It does not load more on Home. Below See more, Home shows only that tab's 7-day chart (today and the six days before). The weight card stays.
 
-Activity rows are one shared component (`src/ui/ActivityRow.tsx`) on Home, Feed, Change, Sleep, and Logs. The category icon is at the far left. There is no divider between rows on the same day. The start-to-start gap is the separator: a short vertical line and the gap, such as `2h 10m`, including across a loaded page boundary. The newest row's live "since last" line sits above that row's time in larger bold type and updates about once a minute. A horizontal rule appears only when the date changes, labeled Today, Yesterday, or a short date such as Mon, Nov 9. Rows under it show the time only. Logs uses the same date headers and has no gaps and no since-last line. Exact time, details, duration, and edit dots stay.
+Activity rows are one shared component (`src/ui/ActivityRow.tsx`) on Home, Feed, Change, Sleep, and Logs. The category icon is at the far left. A bottle row uses the bottle icon. A breastfeed row uses a bold L or R in that same slot. There is no divider between rows on the same day. The start-to-start gap is the separator: a short vertical line and the gap, such as `2h 10m`, including across a loaded page boundary. The newest row's live "since last" line sits above that row's time in larger bold type and updates about once a minute. A horizontal rule appears only when the date changes, labeled Today, Yesterday, or a short date such as Mon, Nov 9. Rows under it show the time only. Logs uses the same date headers and has no gaps and no since-last line. Exact time, details, duration, and edit dots stay.
 
 `src/ui/WeekCharts.tsx` is the 7-day chart. Home shows the active tab. Data shows all three, then the 24-hour clock. These charts have no typical-range bands or reference lines. The info button only says what the bars are. Feed bars are bottle ml. A dot still marks a day that includes a breastfeed, and nursing is not added as ml. Change bars stack wet and dirty, and a mixed change counts as one of each. Sleep bars are hours on that calendar day, with midnight crossings split and a running timer counted to now. Dotted horizontal gridlines label the vertical axis: bottle ml about every 200 ml, changes about every 2 or 5, sleep about every 4 hours, with the step adjusted so there are about 3–6 lines. The not-medical-advice line stays at the bottom of Home and Data.
 
@@ -41,6 +41,8 @@ Home and Data use one Weight by Week component, `src/ui/WeightChart.tsx`, with t
 The clock defaults to today. Tapping the date opens a month calendar. Future days are not selectable. A dot marks a day that has a feed, a change, or sleep, including days a recorded feed or sleep interval overlaps. Days are marked from the logs already on the phone, not one query per day. A recorded feed or sleep with a real start and end is an arc on its ring, clipped to the selected day, including across midnight. A running feed or sleep extends to now. A point with no recorded length stays a dot. Diaper marks stay instants. Midnight is at the top, 06 on the right, noon at the bottom, 18 on the left.
 
 Sleep still starts a timer that survives restart. Start time can be changed. Stop or a past entry sets the end. Back does not discard a running timer. Edit and delete use the shared rows.
+
+Switch side ends the open breastfeed at now, as its own saved record, and starts a new record on the other side at that same time. It does not keep both sides on the original timer. The feed screen follows the new record. Pause and the rest of that screen stay there.
 
 The Bottle control matches the side buttons and uses the Tabler bottle icon. One tap stores a bottle session at the current time and opens its editor. Volume starts at the baby's latest saved bottle amount, or 90 ml. The editor is a numeric field with a start and an optional end. Stop records the end as now. Formula and breast-milk bottles both keep start and end. A stored end that equals the start is a legacy point-in-time row: the row omits duration instead of showing zero. Preset chips and the ±10 stepper are gone. Back leaves an open session in place.
 
@@ -75,3 +77,10 @@ Do not start these unless David asks.
 - Length and head circumference.
 - Google OAuth consent is still in Testing. Custom SMTP so the magic-link email can show a code.
 - `src/ui/theme.test.ts` still expects the old light-palette contrast numbers. Day and Night were set to the approved colors. Do not recolor them to satisfy that test unless asked.
+
+## Future work / monetization (not now)
+
+Only if the app gains traction. Do not build these yet.
+
+- A small ad banner near the bottom footer navigation.
+- A paywall for partner sync and invite, and for data export.

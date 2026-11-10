@@ -9,15 +9,11 @@ import {
   activeFeed,
   breastElapsedMs,
   endingSide,
-  isPaused,
   latestBottleDefaults,
   openBottle,
-  pauseFeed,
-  resumeFeed,
   startBottleFeed,
   startBreastFeed,
   stopFeed,
-  switchSide,
 } from "@/domain/feeds";
 import { latestWeightDelta } from "@/domain/growth";
 import { activeSleep, startSleep } from "@/domain/sleep";
@@ -47,7 +43,7 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<DiaperToast | null>(null);
   const [tab, setTab] = useState<"feed" | "change" | "sleep">("feed");
-  const [chooser, setChooser] = useState<"feed" | "change" | null>(null);
+  const [chooser, setChooser] = useState(false);
   const busy = useRef(false);
   const baby = app.baby;
   const active = activeFeed(app.feeds);
@@ -101,16 +97,11 @@ export default function HomeScreen() {
   const lms = weightAge >= 0 && weightAge <= 730 ? weightForAgeLms(baby.sex, weightAge) : null;
   const percentile = lms ? describePercentile(zScore(lms, weight.latestG / 1000)) : null;
   const signed = signedWeight(weight.deltaG, app.weightUnit);
-  const bottleOpen = openBottle(app.feeds);
-  const feedRunning = active != null || bottleOpen != null;
-  const running = tab === "feed" ? feedRunning : tab === "sleep" ? openSleep != null : false;
-  const tabColor = tab === "feed" ? colors.feed : tab === "change" ? colors.diaper : colors.sleep;
-
   const startSide = async (side: Side) => {
     if (busy.current || active) return;
     busy.current = true;
     tapHaptic();
-    setChooser(null);
+    setChooser(false);
     try {
       const nowIso = new Date().toISOString();
       const feed = startBreastFeed({
@@ -130,7 +121,7 @@ export default function HomeScreen() {
     if (busy.current) return;
     busy.current = true;
     tapHaptic();
-    setChooser(null);
+    setChooser(false);
     try {
       const existing = openBottle(app.feeds);
       if (existing) {
@@ -158,7 +149,7 @@ export default function HomeScreen() {
     if (busy.current) return;
     busy.current = true;
     tapHaptic();
-    setChooser(null);
+    setChooser(false);
     try {
       const nowIso = new Date().toISOString();
       const row = createDiaper({
@@ -176,37 +167,55 @@ export default function HomeScreen() {
     }
   };
 
-  const onMainAction = async () => {
+  const switchBreast = async () => {
+    if (busy.current || !active) return;
+    const side = endingSide(active);
+    if (side == null) return;
+    busy.current = true;
     tapHaptic();
-    if (tab === "feed" && feedRunning) {
+    try {
       const nowIso = new Date().toISOString();
-      if (active) {
-        await app.persistFeed(stopFeed(active, nowIso));
-        return;
-      }
-      if (bottleOpen && Date.parse(nowIso) >= Date.parse(bottleOpen.startedAt)) {
-        await app.persistFeed({ ...bottleOpen, endedAt: nowIso, updatedAt: nowIso });
-      }
-      return;
+      if (Date.parse(nowIso) < Date.parse(active.startedAt)) return;
+      await app.persistFeed(stopFeed(active, nowIso));
+      const next = startBreastFeed({
+        id: createId(),
+        householdId: app.householdId,
+        babyId: baby.id,
+        side: side === "left" ? "right" : "left",
+        nowIso,
+      });
+      await app.persistFeed(next);
+    } finally {
+      busy.current = false;
     }
-    if (tab === "sleep" && openSleep) {
+  };
+
+  const stopSleepNow = async () => {
+    if (!openSleep) return;
+    const nowIso = new Date().toISOString();
+    if (Date.parse(nowIso) < Date.parse(openSleep.startedAt)) return;
+    tapHaptic();
+    await app.persistSleep({ ...openSleep, endedAt: nowIso, updatedAt: nowIso });
+  };
+
+  const startSleepNow = async () => {
+    if (busy.current || openSleep) return;
+    busy.current = true;
+    tapHaptic();
+    try {
       const nowIso = new Date().toISOString();
-      if (Date.parse(nowIso) < Date.parse(openSleep.startedAt)) return;
-      await app.persistSleep({ ...openSleep, endedAt: nowIso, updatedAt: nowIso });
-      return;
+      const row = startSleep({ id: createId(), householdId: app.householdId, babyId: baby.id, nowIso });
+      await app.persistSleep(row);
+    } finally {
+      busy.current = false;
     }
-    if (tab === "sleep") {
-      if (busy.current || openSleep) return;
-      busy.current = true;
-      try {
-        const nowIso = new Date().toISOString();
-        const row = startSleep({ id: createId(), householdId: app.householdId, babyId: baby.id, nowIso });
-        await app.persistSleep(row);
-      } finally {
-        busy.current = false;
-      }
-    }
-    if (tab === "feed" || tab === "change") setChooser((current) => (current === tab ? null : tab));
+  };
+
+  const showTab = (value: "feed" | "change" | "sleep") => {
+    tapHaptic();
+    setChooser(false);
+    setTab(value);
+    void app.setSetting("homeTab", value);
   };
 
   return (
@@ -230,92 +239,6 @@ export default function HomeScreen() {
           </Pressable>
           <ThemeToggle />
         </View>
-
-        {active ? (
-          <View style={styles.timerWrap}>
-            <Card style={styles.timerCard}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t("inProgress")}
-                onPress={() => router.push(`/feed/${active.id}`)}
-                style={styles.timerTop}
-              >
-                <Text style={[styles.timer, { color: colors.ink }]}>{formatTimer(breastElapsedMs(active, now))}</Text>
-                <Text
-                  style={[
-                    styles.timerSide,
-                    { color: endingSide(active) === "right" ? colors.change : colors.feed },
-                  ]}
-                >
-                  {endingSide(active) === "right" ? t("right") : t("left")}
-                  {isPaused(active) ? ` · ${t("paused")}` : ""}
-                </Text>
-              </Pressable>
-              <View style={styles.timerActions}>
-                {isPaused(active) ? (
-                  <MiniButton
-                    label={t("resume")}
-                    background={colors.feed}
-                    color={colors.onAccent}
-                    border={colors.line}
-                    onPress={() =>
-                      void app.persistFeed(resumeFeed(active, endingSide(active) ?? "left", new Date().toISOString()))
-                    }
-                  />
-                ) : (
-                  <>
-                    <MiniButton
-                      label={t("switchSide")}
-                      background={endingSide(active) === "left" ? colors.change : colors.feed}
-                      color={colors.onAccent}
-                      border={colors.line}
-                      onPress={() => void app.persistFeed(switchSide(active, new Date().toISOString()))}
-                    />
-                    <MiniButton
-                      label={t("pause")}
-                      background={colors.card}
-                      color={colors.ink}
-                      border={colors.line}
-                      onPress={() => void app.persistFeed(pauseFeed(active, new Date().toISOString()))}
-                    />
-                  </>
-                )}
-                <MiniButton
-                  label={t("stopSave")}
-                  background={colors.primary}
-                  color={colors.onAccent}
-                  border={colors.line}
-                  onPress={() => void app.persistFeed(stopFeed(active, new Date().toISOString()))}
-                />
-              </View>
-            </Card>
-          </View>
-        ) : null}
-
-        {openSleep ? (
-          <View style={styles.timerWrap}>
-            <Card>
-              <Pressable accessibilityRole="button" onPress={() => router.push(`/sleep/${openSleep.id}`)}>
-                <Text style={[styles.timer, { color: colors.ink }]}>
-                  {formatTimer(Math.max(0, now - Date.parse(openSleep.startedAt)))}
-                </Text>
-                <Muted>{t("homeSleep")}</Muted>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  const nowIso = new Date().toISOString();
-                  const next = { ...openSleep, endedAt: nowIso, updatedAt: nowIso };
-                  if (Date.parse(nowIso) < Date.parse(openSleep.startedAt)) return;
-                  void app.persistSleep(next);
-                }}
-                style={[styles.addWeight, { backgroundColor: colors.sleep }]}
-              >
-                <Text style={{ color: colors.onAccent, fontWeight: "800" }}>{t("stopSleep")}</Text>
-              </Pressable>
-            </Card>
-          </View>
-        ) : null}
 
         <FlatList
           style={styles.grow}
@@ -342,12 +265,7 @@ export default function HomeScreen() {
                     accessibilityRole="tab"
                     accessibilityState={{ selected }}
                     accessibilityLabel={label}
-                    onPress={() => {
-                      tapHaptic();
-                      setChooser(null);
-                      setTab(value);
-                      void app.setSetting("homeTab", value);
-                    }}
+                    onPress={() => showTab(value)}
                     style={[
                       styles.tab,
                       {
@@ -375,27 +293,68 @@ export default function HomeScreen() {
                 );
               })}
             </View>
-            {chooser === "feed" ? (
+            {tab === "feed" && active ? (
+              <View style={[styles.timerBox, { backgroundColor: colors.feed }]}>
+                <Pressable accessibilityRole="button" onPress={() => router.push(`/feed/${active.id}`)}>
+                  <Text style={[styles.timer, { color: colors.onAccent }]}>{formatTimer(breastElapsedMs(active, now))}</Text>
+                  <Text style={{ color: colors.onAccent, fontWeight: "800", textAlign: "center" }}>
+                    {endingSide(active) === "right" ? t("right") : t("left")}
+                  </Text>
+                </Pressable>
+                <View style={styles.choices}>
+                  <ChoiceButton label={t("switchSide")} color={colors.onAccent} background={colors.primary} onPress={() => void switchBreast()} />
+                  <ChoiceButton label={t("homeStop")} color={colors.onAccent} background={colors.primary} onPress={() => void app.persistFeed(stopFeed(active, new Date().toISOString()))} />
+                </View>
+              </View>
+            ) : null}
+            {tab === "feed" && !active ? (
               <View style={styles.choices}>
                 <ChoiceButton label={t("left")} color={colors.onAccent} background={colors.feed} onPress={() => void startSide("left")} />
                 <ChoiceButton label={t("right")} color={colors.onAccent} background={colors.change} onPress={() => void startSide("right")} />
                 <ChoiceButton label={t("bottle")} color={colors.onAccent} background={colors.bottle} onPress={() => void startBottle()} />
               </View>
             ) : null}
-            {chooser === "change" ? (
+            {tab === "change" && chooser ? (
               <View style={styles.choices}>
                 <ChoiceButton label={t("pee")} color={colors.onAccent} background={colors.diaper} onPress={() => void saveChange("pee")} />
                 <ChoiceButton label={t("poop")} color={colors.onAccent} background={colors.diaper} onPress={() => void saveChange("poop")} />
                 <ChoiceButton label={t("mixed")} color={colors.onAccent} background={colors.diaper} onPress={() => void saveChange("both")} />
               </View>
             ) : null}
-            {chooser == null ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => void onMainAction()}
-                style={[styles.start, { backgroundColor: running ? colors.primary : tabColor }]}
-              >
-                <Text style={[styles.startText, { color: colors.onAccent }]}>{running ? t("homeStop") : t("homeStart")}</Text>
+            {tab === "change" && !chooser ? (
+              <Pressable accessibilityRole="button" onPress={() => { tapHaptic(); setChooser(true); }} style={[styles.start, { backgroundColor: colors.diaper }]}>
+                <Text style={[styles.startText, { color: colors.onAccent }]}>{t("homeLog")}</Text>
+              </Pressable>
+            ) : null}
+            {tab === "sleep" && openSleep ? (
+              <View style={[styles.timerBox, { backgroundColor: colors.sleep }]}>
+                <Pressable accessibilityRole="button" onPress={() => router.push(`/sleep/${openSleep.id}`)}>
+                  <Text style={[styles.timer, { color: colors.onAccent }]}>
+                    {formatTimer(Math.max(0, now - Date.parse(openSleep.startedAt)))}
+                  </Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" onPress={() => void stopSleepNow()} style={[styles.start, { backgroundColor: colors.primary }]}>
+                  <Text style={[styles.startText, { color: colors.onAccent }]}>{t("homeStop")}</Text>
+                </Pressable>
+              </View>
+            ) : null}
+            {tab === "sleep" && !openSleep ? (
+              <Pressable accessibilityRole="button" onPress={() => void startSleepNow()} style={[styles.start, { backgroundColor: colors.sleep }]}>
+                <Text style={[styles.startText, { color: colors.onAccent }]}>{t("homeStart")}</Text>
+              </Pressable>
+            ) : null}
+            {tab !== "feed" && active ? (
+              <Pressable accessibilityRole="button" onPress={() => showTab("feed")} style={[styles.compact, { borderColor: colors.line }]}>
+                <Text style={{ color: colors.ink, fontWeight: "800" }}>
+                  {t("homeFeed")} {formatTimer(breastElapsedMs(active, now))}
+                </Text>
+              </Pressable>
+            ) : null}
+            {tab !== "sleep" && openSleep ? (
+              <Pressable accessibilityRole="button" onPress={() => showTab("sleep")} style={[styles.compact, { borderColor: colors.line }]}>
+                <Text style={{ color: colors.ink, fontWeight: "800" }}>
+                  {t("homeSleep")} {formatTimer(Math.max(0, now - Date.parse(openSleep.startedAt)))}
+                </Text>
               </Pressable>
             ) : null}
             {activity.length === 0 ? <Muted>{tab === "sleep" ? t("sleepEmpty") : tab === "change" ? t("changeEmpty") : t("noFeedsYet")}</Muted> : null}
@@ -525,38 +484,6 @@ export default function HomeScreen() {
   );
 }
 
-function MiniButton({
-  label,
-  background,
-  color,
-  border,
-  onPress,
-}: {
-  label: string;
-  background: string;
-  color: string;
-  border: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => {
-        tapHaptic();
-        onPress();
-      }}
-      style={({ pressed }) => [
-        styles.mini,
-        { backgroundColor: background, borderColor: border, opacity: pressed ? 0.86 : 1 },
-      ]}
-    >
-      <Text style={[styles.miniText, { color }]} numberOfLines={2}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 function ChoiceButton({
   label,
   background,
@@ -656,6 +583,8 @@ const styles = StyleSheet.create({
   },
   tileLabel: { fontSize: 16, fontWeight: "800", textAlign: "center" },
   start: { minHeight: 56, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  timerBox: { borderRadius: 16, padding: 12, gap: 10 },
+  compact: { minHeight: 40, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
   startText: { fontSize: 20, fontWeight: "800" },
   choices: { flexDirection: "row", gap: 8 },
   choice: { flex: 1, minHeight: 56, borderRadius: 16, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
