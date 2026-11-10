@@ -34,7 +34,12 @@ export default function FeedScreen() {
         onBack={() => router.back()}
       />
       {isBreastOpen(feed) ? (
-        <LiveFeed feed={feed} locale={app.locale} onSave={app.persistFeed} />
+        <LiveFeed
+          feed={feed}
+          locale={app.locale}
+          onSave={app.persistFeed}
+          onStarted={(next) => router.replace(`/feed/${next.id}`)}
+        />
       ) : (
         <FeedEditor
           locale={app.locale}

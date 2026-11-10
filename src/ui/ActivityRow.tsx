@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { ActivityItem } from "@/data/repository";
 import { addDays, localDateKey } from "@/domain/dates";
-import { bottleDurationMs, breastElapsedMs, sideTotalsMs } from "@/domain/feeds";
+import { bottleDurationMs, breastElapsedMs, endingSide, sideTotalsMs } from "@/domain/feeds";
 import type { Diaper, Feed, Sleep } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { formatClock, formatDay, formatMinutes } from "@/i18n/format";
@@ -78,7 +78,11 @@ export const ActivityRow = memo(function ActivityRow({
     gaps && newerAt ? formatSpan(Math.max(0, Date.parse(newerAt) - Date.parse(item.at)), locale) : null;
   const icon =
     item.kind === "feed" ? (
-      <BottleIcon color={colors.feeding} size={22} />
+      item.feed.kind === "bottle" ? (
+        <BottleIcon color={colors.feeding} size={22} />
+      ) : (
+        <Text style={[styles.badge, { color: colors.feeding }]}>{endingSide(item.feed) === "right" ? "R" : "L"}</Text>
+      )
     ) : item.kind === "diaper" ? (
       <DiaperIcon color={colors.diaper} size={22} />
     ) : (
@@ -190,5 +194,6 @@ const styles = StyleSheet.create({
   rule: { flex: 1, height: 1 },
   since: { height: ACTIVITY_SINCE_HEIGHT, fontSize: 18, lineHeight: 24, fontWeight: "800" },
   body: { height: ACTIVITY_BODY_HEIGHT, flexDirection: "row", alignItems: "center", gap: 10 },
+  badge: { width: 22, textAlign: "center", fontSize: 18, fontWeight: "800" },
   detail: { flex: 1 },
 });
