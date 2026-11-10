@@ -10,6 +10,7 @@ import { useApp } from "@/state/AppState";
 import { dataStamp } from "@/ui/useHomeLog";
 import { DayClock } from "@/ui/DayClock";
 import { WeightChart } from "@/ui/WeightChart";
+import { StatsCard } from "@/ui/StatsCard";
 import { WeekChart } from "@/ui/WeekCharts";
 import { useColors } from "@/ui/theme";
 import { BigButton, Card, Disclaimer, InfoLine, Muted, Screen, Title } from "@/ui/ui";
@@ -29,7 +30,7 @@ export default function GrowthScreen() {
   const focus = Array.isArray(params.focus) ? params.focus[0] : params.focus;
   const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
     translate(app.locale, key, vars);
-  const chartKey = `${dataStamp(app.feeds)}|${dataStamp(app.diapers)}|${dataStamp(app.sleeps)}`;
+  const chartKey = `${dataStamp(app.feeds)}|${dataStamp(app.diapers)}|${dataStamp(app.sleeps)}|${dataStamp(app.weights)}`;
   useEffect(() => {
     if (focus !== "compare") return;
     const timer = setTimeout(() => {
@@ -62,6 +63,16 @@ export default function GrowthScreen() {
               scrollRef.current?.scrollTo({ y: Math.max(0, event.nativeEvent.layout.y - 8), animated: false });
             }
           }}
+        />
+        <StatsCard
+          locale={app.locale}
+          babyId={baby.id}
+          birthDate={baby.birthDate}
+          birthWeightG={baby.birthWeightG}
+          weights={app.weights}
+          weightUnit={app.weightUnit}
+          refreshKey={chartKey}
+          now={coarse}
         />
         <Card>
           <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("chartTitle")}</Text>
