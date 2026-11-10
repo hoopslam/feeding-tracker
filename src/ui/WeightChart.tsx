@@ -171,14 +171,13 @@ export function WeightChart({
       ) : (
         <View style={{ height }} />
       )}
-      {compact ? null : (
-        <View style={styles.legend}>
-          <Legend swatch={colors.primaryButton} label={translate(locale, "legendMost")} opacity={0.22} />
-          <Legend swatch={colors.primaryButton} label={translate(locale, "legendMiddle")} opacity={0.45} />
-          <Legend swatch={colors.ink} label={translate(locale, "legendAverage")} />
-          <Legend swatch={colors.ink} label={translate(locale, "legendWeighIns", { name: babyName })} dot />
-        </View>
-      )}
+      <View style={styles.legend}>
+        <Legend swatch={colors.primaryButton} label={translate(locale, "legendMost")} opacity={0.22} />
+        <Legend swatch={colors.primaryButton} label={translate(locale, "legendMiddle")} opacity={0.45} />
+        <Legend swatch={colors.ink} label={translate(locale, "legendDotted")} dashed />
+        <Legend swatch={colors.ink} label={translate(locale, "legendAverage")} />
+        <Legend swatch={colors.growth} label={translate(locale, "legendWeighIns")} dot />
+      </View>
     </View>
   );
 }
@@ -187,22 +186,28 @@ function Legend({
   swatch,
   label,
   dot = false,
+  dashed = false,
   opacity = 1,
 }: {
   swatch: string;
   label: string;
   dot?: boolean;
+  dashed?: boolean;
   opacity?: number;
 }) {
   const colors = useColors();
   return (
     <View style={styles.legendItem}>
-      <View
-        style={[
-          dot ? styles.dot : styles.swatch,
-          { backgroundColor: swatch, borderColor: colors.ink, borderWidth: 1, opacity },
-        ]}
-      />
+      {dashed ? (
+        <View style={[styles.dashed, { borderColor: swatch }]} />
+      ) : (
+        <View
+          style={[
+            dot ? styles.dot : styles.swatch,
+            { backgroundColor: swatch, borderColor: colors.ink, borderWidth: 1, opacity },
+          ]}
+        />
+      )}
       <Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text>
     </View>
   );
@@ -273,6 +278,7 @@ const styles = StyleSheet.create({
   legend: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 4 },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 4 },
   swatch: { width: 14, height: 10, borderRadius: 2 },
+  dashed: { width: 16, height: 0, borderTopWidth: 2, borderStyle: "dashed" },
   dot: { width: 10, height: 10, borderRadius: 5 },
 });
 

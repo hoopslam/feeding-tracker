@@ -68,6 +68,7 @@ const ko = {
   endedRight: "오른쪽에서 마침",
   lastWasBottle: "젖병",
   today: "오늘",
+  yesterday: "어제",
   feedsToday: "수유",
   bottleToday: "젖병",
   breastToday: "모유 수유",
@@ -129,10 +130,11 @@ const ko = {
   typicalRange: "보통 범위",
   typicalRangeNote: "점선은 최근 체중 기준 하루 체중 kg당 150–200 ml이며, 위쪽은 하루 1000 ml에서 멈춥니다. NHS와 AAP의 분유 안내입니다.",
   gainPerWeek: "주별 증가",
-  legendMost: "대부분 (3–97백분위)",
-  legendMiddle: "중간 (15–85백분위)",
+  legendMost: "3–97백분위 띠",
+  legendMiddle: "15–85백분위 띠",
+  legendDotted: "점선: 3백분위와 97백분위",
   legendAverage: "평균 (50백분위)",
-  legendWeighIns: "{name}의 체중",
+  legendWeighIns: "점: 기록한 체중",
   chartAge: "나이 (주)",
   chartWeight: "kg",
   legendBaby: "측정 체중",
@@ -340,6 +342,16 @@ const ko = {
   gainSinceBirth: "출생 이후 {amount}",
   gainSinceWeighIn: "{date} 이후 {amount}",
   noDiapersYet: "아직 기저귀 기록이 없습니다.",
+  feedWeekTitle: "최근 7일 젖병",
+  changeWeekTitle: "최근 7일 기저귀",
+  sleepWeekTitle: "최근 7일 수면",
+  feedWeekNote:
+    "막대는 그날 기록한 젖병 ml입니다. 보통 범위는 그날 또는 그 전에 기록된 가장 최근 체중 1kg당 150–200 ml입니다. 출생 체중은 출생일의 체중으로 셉니다. 그 전 체중이 없는 날에는 선을 그리지 않습니다. 모유 수유가 있는 날에는 점을 찍으며, 직수는 ml에 넣지 않습니다. NHS 분유 안내입니다.",
+  changeWeekNote:
+    "젖음과 응가를 쌓아서 보여 줍니다. 혼합은 젖음 1과 응가 1로 셉니다. 선은 생후 5일부터의 젖음 하루 6개 이상이며, 그 전 날에는 그리지 않습니다. 응가에는 기준선이 없습니다. AAP 설명입니다.",
+  sleepWeekNote:
+    "막대는 그 날짜에 겹친 수면 시간입니다. 자정을 넘는 수면은 날짜별로 나눕니다. 보통 범위는 신생아 하루 14–17시간입니다. National Sleep Foundation.",
+  includesBreastfeeds: "모유 수유 포함",
   homeAddWeight: "+ 체중 추가",
 } as const;
 
@@ -411,6 +423,7 @@ const en: { [K in keyof typeof ko]: string } = {
   endedRight: "Ended on the right",
   lastWasBottle: "Bottle",
   today: "Today",
+  yesterday: "Yesterday",
   feedsToday: "Feeds",
   bottleToday: "Bottle",
   breastToday: "Breastfeeding",
@@ -473,10 +486,11 @@ const en: { [K in keyof typeof ko]: string } = {
   typicalRangeNote:
     "Dotted lines are 150–200 ml per kg of the latest known weight each day, and the upper line stops at 1000 ml a day. NHS and AAP formula guidance.",
   gainPerWeek: "Gain per week",
-  legendMost: "Most babies (3rd–97th percentile)",
-  legendMiddle: "Middle range (15th–85th)",
+  legendMost: "3rd–97th band",
+  legendMiddle: "15th–85th band",
+  legendDotted: "Dotted lines: 3rd and 97th",
   legendAverage: "Average (50th)",
-  legendWeighIns: "{name}'s weigh-ins",
+  legendWeighIns: "Dots: logged weight",
   chartAge: "Age (weeks)",
   chartWeight: "kg",
   legendBaby: "Weigh-ins",
@@ -687,6 +701,16 @@ const en: { [K in keyof typeof ko]: string } = {
   gainSinceBirth: "{amount} since birth",
   gainSinceWeighIn: "{amount} since {date}",
   noDiapersYet: "No diaper changes yet.",
+  feedWeekTitle: "Bottle ml, last 7 days",
+  changeWeekTitle: "Changes, last 7 days",
+  sleepWeekTitle: "Sleep, last 7 days",
+  feedWeekNote:
+    "Bars are bottle ml logged that day. The typical range is 150–200 ml per kg of the latest weight logged on or before that day. Birth weight counts on the birth date. Days with no earlier weight have no lines. A dot means that day includes breastfeeds, which are not added as ml. NHS formula guidance.",
+  changeWeekNote:
+    "Wet and dirty are stacked. A mixed change counts as one wet and one dirty. The line is 6 or more wet diapers a day from day 5 of life, and it is not drawn before that. There is no dirty line. AAP description.",
+  sleepWeekNote:
+    "Bars are hours of sleep overlapping that calendar day. A session that crosses midnight is split across the days. The typical range is 14–17 hours a day for a newborn. National Sleep Foundation.",
+  includesBreastfeeds: "Includes breastfeeds",
   homeAddWeight: "+ Add weight",
 };
 

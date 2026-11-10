@@ -2,7 +2,7 @@ import { memo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { ActivityItem } from "@/data/repository";
-import { localDateKey } from "@/domain/dates";
+import { addDays, localDateKey } from "@/domain/dates";
 import { bottleDurationMs, breastElapsedMs, sideTotalsMs } from "@/domain/feeds";
 import type { Diaper, Feed, Sleep } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
@@ -10,8 +10,28 @@ import { formatClock, formatDay, formatMinutes } from "@/i18n/format";
 import { BottleIcon, DiaperIcon, EllipsisIcon, SleepIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
 
-export const ACTIVITY_ROW_HEIGHT = 72;
-export const ACTIVITY_LOG_HEIGHT = 52;
+export const ACTIVITY_BODY_HEIGHT = 48;
+export const ACTIVITY_SINCE_HEIGHT = 18;
+export const ACTIVITY_GAP_HEIGHT = 32;
+export const ACTIVITY_DATE_HEIGHT = 28;
+
+export function activityBlockHeight(at: string, newerAt: string | undefined, gaps: boolean): number {
+  let height = ACTIVITY_BODY_HEIGHT;
+  if (!newerAt || localDateKey(newerAt) !== localDateKey(at)) height += ACTIVITY_DATE_HEIGHT;
+  if (gaps && !newerAt) height += ACTIVITY_SINCE_HEIGHT;
+  if (gaps && newerAt) height += ACTIVITY_GAP_HEIGHT;
+  return height;
+}
+
+export function activityLayouts(ats: readonly string[], gaps: boolean): { length: number; offset: number }[] {
+  let offset = 0;
+  return ats.map((at, index) => {
+    const length = activityBlockHeight(at, index === 0 ? undefined : ats[index - 1], gaps);
+    const row = { length, offset };
+    offset += length;
+    return row;
+  });
+}
 
 export const ActivityRow = memo(function ActivityRow({
   item,
@@ -19,18 +39,24 @@ export const ActivityRow = memo(function ActivityRow({
   locale,
   today,
   onOpen,
-  note = null,
+  newerAt,
+  gaps,
+  gapKind = "feed",
 }: {
   item: ActivityItem;
   now: number;
   locale: Locale;
   today: string;
   onOpen: (path: string) => void;
-  /** Gap or since-last line. Logs pass null and omit it. */
-  note?: string | null;
+  /** Start of the newer row. Absent on the newest row. */
+  newerAt?: string;
+  /** Typed lists show since-last and start-to-start gaps. Logs do not. */
+  gaps: boolean;
+  gapKind?: "feed" | "change" | "sleep";
 }) {
   const colors = useColors();
-  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
+  const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
+    translate(locale, key, vars);
   const path =
     item.kind === "feed" ? `/feed/${item.feed.id}` : item.kind === "diaper" ? `/diaper/${item.diaper.id}` : `/sleep/${item.sleep.id}`;
   const detail =
@@ -40,56 +66,72 @@ export const ActivityRow = memo(function ActivityRow({
         ? changeDetail(item.diaper, t)
         : sleepDetail(item.sleep, now, locale, t);
   const open = () => onOpen(path);
+  const day = localDateKey(item.at);
+  const showDate = !newerAt || localDateKey(newerAt) !== day;
+  const since =
+    gaps && !newerAt
+      ? t(gapKind === "feed" ? "sinceLastFeed" : gapKind === "change" ? "sinceLastChange" : "sinceLastSleep", {
+          gap: formatSpan(Math.max(0, now - Date.parse(item.at)), locale),
+        })
+      : null;
+  const gap =
+    gaps && newerAt ? formatSpan(Math.max(0, Date.parse(newerAt) - Date.parse(item.at)), locale) : null;
+  const icon =
+    item.kind === "feed" ? (
+      <BottleIcon color={colors.feeding} size={22} />
+    ) : item.kind === "diaper" ? (
+      <DiaperIcon color={colors.diaper} size={22} />
+    ) : (
+      <SleepIcon color={colors.sleep} size={22} />
+    );
+
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={open}
-      style={[styles.row, { borderColor: colors.line, height: note == null ? ACTIVITY_LOG_HEIGHT : ACTIVITY_ROW_HEIGHT }]}
-    >
-      <View style={styles.top}>
-        <View>
-          <Text style={{ color: colors.ink, fontWeight: "700" }}>{whenLabel(item.at, today, locale)}</Text>
-          {note == null ? null : (
-            <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 16 }} numberOfLines={1}>
-              {note}
-            </Text>
-          )}
-        </View>
-        <View style={styles.cluster}>
-          {item.kind === "feed" ? (
-            <BottleIcon color={colors.feeding} size={22} />
-          ) : item.kind === "diaper" ? (
-            <DiaperIcon color={colors.diaper} size={22} />
-          ) : (
-            <SleepIcon color={colors.sleep} size={22} />
-          )}
-          <Text style={[styles.detail, { color: colors.muted }]} numberOfLines={1}>
-            {detail}
+    <View>
+      {gap ? (
+        <View style={styles.gap}>
+          <View style={styles.gapRail}>
+            <View style={[styles.gapLine, { backgroundColor: colors.line }]} />
+          </View>
+          <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={1}>
+            {gap}
           </Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={t("edit")} onPress={open} hitSlop={8}>
-            <EllipsisIcon color={colors.muted} />
-          </Pressable>
         </View>
-      </View>
-    </Pressable>
+      ) : null}
+      {showDate ? (
+        <View style={styles.date}>
+          <View style={[styles.rule, { backgroundColor: colors.line }]} />
+          <Text style={{ color: colors.ink, fontWeight: "800", fontSize: 13 }}>{dayLabel(day, today, locale, t)}</Text>
+          <View style={[styles.rule, { backgroundColor: colors.line }]} />
+        </View>
+      ) : null}
+      {since ? (
+        <Text style={[styles.since, { color: colors.muted }]} numberOfLines={1}>
+          {since}
+        </Text>
+      ) : null}
+      <Pressable accessibilityRole="button" onPress={open} style={styles.body}>
+        {icon}
+        <Text style={{ color: colors.ink, fontWeight: "700" }}>{formatClock(item.at, locale)}</Text>
+        <Text style={[styles.detail, { color: colors.muted }]} numberOfLines={1}>
+          {detail}
+        </Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("edit")} onPress={open} hitSlop={8}>
+          <EllipsisIcon color={colors.muted} />
+        </Pressable>
+      </Pressable>
+    </View>
   );
 });
 
-export function rowGapNote(input: {
-  index: number;
-  at: string;
-  newerAt?: string;
-  now: number;
-  locale: Locale;
-  kind: "feed" | "change" | "sleep";
-}): string {
-  if (input.index === 0) {
-    const ms = Math.max(0, input.now - Date.parse(input.at));
-    const key = input.kind === "feed" ? "sinceLastFeed" : input.kind === "change" ? "sinceLastChange" : "sinceLastSleep";
-    return translate(input.locale, key, { gap: formatSpan(ms, input.locale) });
-  }
-  const ms = Math.max(0, Date.parse(input.newerAt ?? input.at) - Date.parse(input.at));
-  return formatSpan(ms, input.locale);
+function dayLabel(
+  day: string,
+  today: string,
+  locale: Locale,
+  t: (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => string,
+): string {
+  if (day === today) return t("today");
+  if (day === addDays(today, -1)) return t("yesterday");
+  return formatDay(day, locale);
 }
 
 function formatSpan(ms: number, locale: Locale): string {
@@ -104,13 +146,6 @@ function formatSpan(ms: number, locale: Locale): string {
   if (hours > 0 && rest > 0) return `${hours}h ${rest}m`;
   if (hours > 0) return `${hours}h`;
   return `${rest}m`;
-}
-
-function whenLabel(iso: string, today: string, locale: Locale): string {
-  const day = localDateKey(iso);
-  const clock = formatClock(iso, locale);
-  if (day === today) return clock;
-  return `${formatDay(day, locale)} · ${clock}`;
 }
 
 function changeDetail(row: Diaper, t: (key: Parameters<typeof translate>[1]) => string): string {
@@ -148,8 +183,12 @@ function sleepDetail(
 }
 
 const styles = StyleSheet.create({
-  row: { borderBottomWidth: 1, justifyContent: "center", gap: 2 },
-  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  cluster: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8 },
-  detail: { flexShrink: 1, textAlign: "right" },
+  gap: { height: ACTIVITY_GAP_HEIGHT, flexDirection: "row", alignItems: "center", gap: 8 },
+  gapRail: { width: 22, alignSelf: "stretch", alignItems: "center" },
+  gapLine: { width: 1, flex: 1 },
+  date: { height: ACTIVITY_DATE_HEIGHT, flexDirection: "row", alignItems: "center", gap: 8 },
+  rule: { flex: 1, height: 1 },
+  since: { height: ACTIVITY_SINCE_HEIGHT, fontSize: 12, lineHeight: ACTIVITY_SINCE_HEIGHT },
+  body: { height: ACTIVITY_BODY_HEIGHT, flexDirection: "row", alignItems: "center", gap: 10 },
+  detail: { flex: 1 },
 });

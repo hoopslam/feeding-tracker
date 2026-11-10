@@ -9,9 +9,10 @@ import { formatDay } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { DayClock } from "@/ui/DayClock";
 import { WeightChart } from "@/ui/WeightChart";
+import { WeekChart } from "@/ui/WeekCharts";
 import { useColors } from "@/ui/theme";
 import { BigButton, Card, Disclaimer, InfoLine, Muted, Screen, Title } from "@/ui/ui";
-import { useNow } from "@/ui/useNow";
+import { useCoarseNow, useNow } from "@/ui/useNow";
 
 export default function GrowthScreen() {
   const app = useApp();
@@ -19,6 +20,7 @@ export default function GrowthScreen() {
   const colors = useColors();
   const baby = app.baby;
   const now = useNow(false);
+  const coarse = useCoarseNow();
   const [clockDate, setClockDate] = useState(() => todayDateKey());
   const scrollRef = useRef<ScrollViewInstance>(null);
   const compareY = useRef(0);
@@ -67,10 +69,52 @@ export default function GrowthScreen() {
             birthDate={baby.birthDate}
             birthWeightG={baby.birthWeightG}
             weights={app.weights}
+            height={180}
+            compact
             weightUnit={app.weightUnit}
             babyName={baby.name}
           />
           <InfoLine summary={t("chartAge")} detail={t("whoAttribution")} />
+        </Card>
+
+        <Card>
+          <WeekChart
+            kind="feed"
+            locale={app.locale}
+            birthDate={baby.birthDate}
+            birthWeightG={baby.birthWeightG}
+            weights={app.weights}
+            feeds={app.feeds}
+            diapers={app.diapers}
+            sleeps={app.sleeps}
+            now={coarse}
+          />
+        </Card>
+        <Card>
+          <WeekChart
+            kind="change"
+            locale={app.locale}
+            birthDate={baby.birthDate}
+            birthWeightG={baby.birthWeightG}
+            weights={app.weights}
+            feeds={app.feeds}
+            diapers={app.diapers}
+            sleeps={app.sleeps}
+            now={coarse}
+          />
+        </Card>
+        <Card>
+          <WeekChart
+            kind="sleep"
+            locale={app.locale}
+            birthDate={baby.birthDate}
+            birthWeightG={baby.birthWeightG}
+            weights={app.weights}
+            feeds={app.feeds}
+            diapers={app.diapers}
+            sleeps={app.sleeps}
+            now={coarse}
+          />
         </Card>
 
         <Card>

@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { createId } from "@/data/id";
@@ -20,7 +20,7 @@ import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
 import { Muted, NavBar, Screen } from "@/ui/ui";
 import { dataStamp, usePagedFeeds } from "@/ui/useHomeLog";
-import { ACTIVITY_ROW_HEIGHT, ActivityRow, rowGapNote } from "@/ui/ActivityRow";
+import { ActivityRow, activityLayouts } from "@/ui/ActivityRow";
 import { useCoarseNow } from "@/ui/useNow";
 
 export default function FeedPickScreen() {
@@ -38,6 +38,7 @@ export default function FeedPickScreen() {
   const openRow = useCallback((path: string) => {
     router.push(path);
   }, [router]);
+  const layouts = useMemo(() => activityLayouts(history.rows.map((item) => item.startedAt), true), [history.rows]);
   const renderFeed = useCallback(
     ({ item, index }: { item: Feed; index: number }) => (
       <ActivityRow
@@ -46,14 +47,9 @@ export default function FeedPickScreen() {
         locale={app.locale}
         today={todayDateKey(new Date(now))}
         onOpen={openRow}
-        note={rowGapNote({
-          index,
-          at: item.startedAt,
-          newerAt: history.rows[index - 1]?.startedAt,
-          now,
-          locale: app.locale,
-          kind: "feed",
-        })}
+        newerAt={history.rows[index - 1]?.startedAt}
+        gaps
+        gapKind="feed"
       />
     ),
     [app.locale, history.rows, now, openRow],
@@ -126,7 +122,10 @@ export default function FeedPickScreen() {
       <FlatList
         data={history.rows}
         keyExtractor={(item) => item.id}
-        getItemLayout={(_data, index) => ({ length: ACTIVITY_ROW_HEIGHT, offset: ACTIVITY_ROW_HEIGHT * index, index })}
+        getItemLayout={(_data, index) => {
+          const row = layouts[index];
+          return row ? { length: row.length, offset: row.offset, index } : { length: 0, offset: 0, index };
+        }}
         onEndReached={() => {
           if (history.hasMore) history.loadMore();
         }}

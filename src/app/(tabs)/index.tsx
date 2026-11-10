@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 
 import { createId } from "@/data/id";
@@ -10,7 +10,6 @@ import {
   breastElapsedMs,
   endingSide,
   isPaused,
-  lastCompletedFeed,
   latestBottleDefaults,
   openBottle,
   pauseFeed,
@@ -18,7 +17,6 @@ import {
   startBottleFeed,
   startBreastFeed,
   stopFeed,
-  summarizeFeeds,
   switchSide,
 } from "@/domain/feeds";
 import { latestWeightDelta } from "@/domain/growth";
@@ -28,16 +26,17 @@ import { formatWeight } from "@/domain/measure";
 import type { DiaperKind, Side, WeightUnit } from "@/domain/types";
 import { weightForAgeLms } from "@/domain/who";
 import { translate } from "@/i18n";
-import { formatAge, formatClock, formatDay, formatMinutes, formatSince, formatTimer, percentileCopy } from "@/i18n/format";
+import { formatAge, formatDay, formatTimer, percentileCopy } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { clearDiaperToast, showDiaperToast, subscribeDiaperToast, type DiaperToast } from "@/ui/diaperToast";
-import { ACTIVITY_ROW_HEIGHT, ActivityRow, rowGapNote } from "@/ui/ActivityRow";
+import { ActivityRow, activityLayouts } from "@/ui/ActivityRow";
 import { BottleIcon, DiaperIcon, GearIcon, SleepIcon } from "@/ui/icons";
 import { ThemeToggle } from "@/ui/ThemeToggle";
 import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
 import { Card, Disclaimer, Muted, Screen } from "@/ui/ui";
-import { dataStamp, useRecentActivity, useTodayLog, type ActivityItem } from "@/ui/useHomeLog";
+import { dataStamp, useRecentActivity, type ActivityItem } from "@/ui/useHomeLog";
+import { WeekChart } from "@/ui/WeekCharts";
 import { useCoarseNow, useNow } from "@/ui/useNow";
 import { WeightChart } from "@/ui/WeightChart";
 
@@ -62,7 +61,7 @@ export default function HomeScreen() {
   const stamp = `${dataStamp(app.feeds)}|${dataStamp(app.diapers)}|${dataStamp(app.sleeps)}`;
   const today = todayDateKey(new Date(now));
   const activity = useRecentActivity(babyId, tab, stamp);
-  const todayLog = useTodayLog(babyId, today, stamp);
+  const layouts = useMemo(() => activityLayouts(activity.map((item) => item.at), true), [activity]);
   const openRow = useCallback((path: string) => {
     router.push(path);
   }, [router]);
@@ -74,14 +73,9 @@ export default function HomeScreen() {
         now={now}
         locale={app.locale}
         onOpen={openRow}
-        note={rowGapNote({
-          index,
-          at: item.at,
-          newerAt: activity[index - 1]?.at,
-          now,
-          locale: app.locale,
-          kind: tab === "change" ? "change" : tab,
-        })}
+        newerAt={activity[index - 1]?.at}
+        gaps
+        gapKind={tab === "change" ? "change" : tab}
       />
     ),
     [activity, app.locale, now, openRow, tab, today],
@@ -102,21 +96,11 @@ export default function HomeScreen() {
   if (!baby) return null;
 
   const ageDays = Math.max(0, calendarDaysBetween(baby.birthDate, today));
-  const last = lastCompletedFeed(app.feeds);
-  const summary = summarizeFeeds(todayLog.feeds, now);
   const weight = latestWeightDelta(baby.birthWeightG, baby.birthDate, app.weights);
   const weightAge = calendarDaysBetween(baby.birthDate, weight.measuredOn);
   const lms = weightAge >= 0 && weightAge <= 730 ? weightForAgeLms(baby.sex, weightAge) : null;
   const percentile = lms ? describePercentile(zScore(lms, weight.latestG / 1000)) : null;
   const signed = signedWeight(weight.deltaG, app.weightUnit);
-  const sideLabel =
-    last == null
-      ? t("noFeedsYet")
-      : last.kind === "bottle"
-        ? t("lastWasBottle")
-        : endingSide(last) === "right"
-          ? t("endedRight")
-          : t("endedLeft");
   const bottleOpen = openBottle(app.feeds);
   const feedRunning = active != null || bottleOpen != null;
   const running = tab === "feed" ? feedRunning : tab === "sleep" ? openSleep != null : false;
@@ -339,7 +323,10 @@ export default function HomeScreen() {
           data={activity}
           keyExtractor={activityKey}
           renderItem={renderActivity}
-          getItemLayout={activityLayout}
+          getItemLayout={(_data, index) => {
+            const row = layouts[index];
+            return row ? { length: row.length, offset: row.offset, index } : { length: 0, offset: 0, index };
+          }}
           ListHeaderComponent={
             <View style={styles.stack}>
             <View style={[styles.tabs, { borderColor: colors.line }]}>
@@ -421,34 +408,17 @@ export default function HomeScreen() {
             onPress={() => router.push(tab === "feed" ? "/feed/pick" : tab === "change" ? "/diaper/pick" : "/sleep/pick")}
           />
           <Card>
-            <Muted>{t("homeLastFeed")}</Muted>
-            {last?.endedAt ? (
-              <>
-                <Text style={[styles.since, { color: colors.ink }]}>
-                  {formatSince(now - Date.parse(last.endedAt), app.locale)}
-                </Text>
-                <Text style={[styles.side, { color: colors.ink }]}>
-                  {sideLabel}
-                  {last.kind === "bottle" && last.bottleMl ? ` · ${last.bottleMl} ml` : ""}
-                </Text>
-                <Muted>{formatClock(last.endedAt, app.locale)}</Muted>
-              </>
-            ) : (
-              <Text style={[styles.since, { color: colors.ink }]}>{t("noFeedsYet")}</Text>
-            )}
-          </Card>
-
-          <Card>
-            <Muted>{t("today")}</Muted>
-            <Text style={[styles.stat, { color: colors.ink }]}>
-              {t("feedsToday")} {t("countUnit", { count: summary.feedCount })}
-            </Text>
-            <Text style={[styles.stat, { color: colors.ink }]}>
-              {t("bottleToday")} {summary.bottleMl} ml
-            </Text>
-            <Text style={[styles.stat, { color: colors.ink }]}>
-              {t("breastToday")} {formatMinutes(summary.breastMinutes, app.locale)}
-            </Text>
+            <WeekChart
+              kind={tab}
+              locale={app.locale}
+              birthDate={baby.birthDate}
+              birthWeightG={baby.birthWeightG}
+              weights={app.weights}
+              feeds={app.feeds}
+              diapers={app.diapers}
+              sleeps={app.sleeps}
+              now={now}
+            />
           </Card>
 
           <Card>
@@ -479,7 +449,7 @@ export default function HomeScreen() {
                   birthDate={baby.birthDate}
                   birthWeightG={baby.birthWeightG}
                   weights={app.weights}
-                  height={120}
+                  height={180}
                   compact
                   weightUnit={app.weightUnit}
                 />
@@ -500,14 +470,6 @@ export default function HomeScreen() {
             </Pressable>
           </Card>
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.navigate({ pathname: "/growth", params: { focus: "compare" } })}
-            style={[styles.compareLink, { backgroundColor: colors.card, borderColor: colors.line }]}
-          >
-            <Text style={[styles.compareText, { color: colors.ink }]}>{t("howTodayCompares")}</Text>
-            <Text style={{ color: colors.primary, fontSize: 22, fontWeight: "700" }}>›</Text>
-          </Pressable>
           <Disclaimer text={t("disclaimerFull")} />
             </View>
           }
@@ -628,10 +590,6 @@ function ShowMore({ label, onPress }: { label: string; onPress: () => void }) {
 
 function activityKey(item: ActivityItem): string {
   return item.kind === "feed" ? item.feed.id : item.kind === "diaper" ? item.diaper.id : item.sleep.id;
-}
-
-function activityLayout(_data: ArrayLike<ActivityItem> | null | undefined, index: number) {
-  return { length: ACTIVITY_ROW_HEIGHT, offset: ACTIVITY_ROW_HEIGHT * index, index };
 }
 
 function signedWeight(deltaG: number, unit: WeightUnit): string {
