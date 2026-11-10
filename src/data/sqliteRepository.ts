@@ -501,7 +501,7 @@ class SqliteRepository implements Repository {
     const rows = await this.db.getAllAsync<{ day: string; ml: number }>(
       `select ${day} as day, sum(coalesce(bottle_ml, 0)) as ml
        from feeds
-       where baby_id = ? and deleted_at is null and kind = 'bottle'
+       where baby_id = ? and deleted_at is null and kind = 'bottle' and ended_at is not null
          and ${day} >= ? and ${day} <= ?
        group by day
        order by day`,
