@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useCallback, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { createId } from "@/data/id";
@@ -8,7 +8,7 @@ import { activeSleep, startSleep } from "@/domain/sleep";
 import type { Sleep } from "@/domain/types";
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
-import { ACTIVITY_ROW_HEIGHT, ActivityRow, rowGapNote } from "@/ui/ActivityRow";
+import { ActivityRow, activityLayouts } from "@/ui/ActivityRow";
 import { tapHaptic } from "@/ui/haptics";
 import { SleepIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
@@ -28,6 +28,7 @@ export default function SleepPickScreen() {
   const openRow = useCallback((path: string) => {
     router.push(path);
   }, [router]);
+  const layouts = useMemo(() => activityLayouts(history.rows.map((item) => item.startedAt), true), [history.rows]);
   const renderSleep = useCallback(
     ({ item, index }: { item: Sleep; index: number }) => (
       <ActivityRow
@@ -36,14 +37,9 @@ export default function SleepPickScreen() {
         locale={app.locale}
         today={todayDateKey(new Date(now))}
         onOpen={openRow}
-        note={rowGapNote({
-          index,
-          at: item.startedAt,
-          newerAt: history.rows[index - 1]?.startedAt,
-          now,
-          locale: app.locale,
-          kind: "sleep",
-        })}
+        newerAt={history.rows[index - 1]?.startedAt}
+        gaps
+        gapKind="sleep"
       />
     ),
     [app.locale, history.rows, now, openRow],
@@ -81,7 +77,10 @@ export default function SleepPickScreen() {
         data={history.rows}
         keyExtractor={(item) => item.id}
         renderItem={renderSleep}
-        getItemLayout={(_data, index) => ({ length: ACTIVITY_ROW_HEIGHT, offset: ACTIVITY_ROW_HEIGHT * index, index })}
+        getItemLayout={(_data, index) => {
+          const row = layouts[index];
+          return row ? { length: row.length, offset: row.offset, index } : { length: 0, offset: 0, index };
+        }}
         onEndReached={() => {
           if (history.hasMore) history.loadMore();
         }}
