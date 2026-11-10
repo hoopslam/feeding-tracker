@@ -50,7 +50,7 @@ export function FeedEditor({
   const openBottleSession = existing?.kind === "bottle" && existing.endedAt == null;
   const now = useNow(openBottleSession);
   const [ml, setMl] = useState(existing?.bottleMl ? String(existing.bottleMl) : "90");
-  const [contents, setContents] = useState<BottleContents>(existing?.bottleContents ?? "breast_milk");
+  const [contents, setContents] = useState<BottleContents>(existing?.bottleContents ?? "formula");
   const [note, setNote] = useState(existing?.note ?? "");
   const [error, setError] = useState<string | null>(null);
 

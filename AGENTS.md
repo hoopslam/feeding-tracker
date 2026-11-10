@@ -2,7 +2,7 @@
 
 Read [docs/PRODUCT.md](docs/PRODUCT.md) before changing Baby Log.
 
-Current APK: **v1.3.13-prototype**, `versionCode` 22. Branch from `main`. Open pull requests into `main`. Sleep migration `supabase/migrations/20261107084156_sleep_sessions.sql` is still not confirmed applied on Seoul. Do not assume it was.
+Current APK: **v1.3.14-prototype**, `versionCode` 23. Branch from `main`. Open pull requests into `main`. Sleep migration `supabase/migrations/20261107084156_sleep_sessions.sql` was applied on Seoul on 2026-11-11 with David's approval. Do not apply more SQL from the agent.
 
 ## Working rules
 

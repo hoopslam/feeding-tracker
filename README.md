@@ -1,6 +1,6 @@
 # Baby Log
 
-A phone log for one baby’s feeds, diapers, sleep, weights, and care. Personal sideload, not a store release. Latest APK: v1.3.13-prototype (`versionCode` 22).
+A phone log for one baby’s feeds, diapers, sleep, weights, and care. Personal sideload, not a store release. Latest APK: v1.3.14-prototype (`versionCode` 23).
 
 The handoff is [docs/PRODUCT.md](docs/PRODUCT.md). Working rules are in [AGENTS.md](AGENTS.md). Update `docs/PRODUCT.md` in the same pull request as any feature or product decision. Branch from `main` and open pull requests into `main`.
 
@@ -66,7 +66,7 @@ npm run typecheck
 
 Feeds, diapers, weights, care items, the baby, and settings are in a SQLite file on the phone (`feeding-tracker.db`) through `src/data/repository.ts`. Screens talk to that interface.
 
-When someone signs in, an outbox of pending writes syncs to the Seoul Supabase project. A local write flushes that outbox when the phone is online, with retry and backoff. Each household has its own pull cursor. Realtime on the household, returning to the app, reconnecting, and pull-to-refresh on Home run a pull. The newer `updated_at` wins. The household, grant, and care migrations are already applied. Sleep migration `supabase/migrations/20261107084156_sleep_sessions.sql` is not confirmed applied. Do not run SQL on the live project. Public URL, publishable key, and Google web client ID are in `src/sync/config.ts`.
+When someone signs in, an outbox of pending writes syncs to the Seoul Supabase project. A local write flushes that outbox when the phone is online, with retry and backoff. Each household has its own pull cursor. Realtime on the household, returning to the app, reconnecting, and pull-to-refresh on Home run a pull. The newer `updated_at` wins. The household, grant, care, and sleep migrations are already applied. Sleep migration `supabase/migrations/20261107084156_sleep_sessions.sql` was applied on 2026-11-11. Do not run SQL on the live project. Public URL, publishable key, and Google web client ID are in `src/sync/config.ts`.
 
 ## Reference data
 

@@ -7,6 +7,7 @@ import { formatWeight } from "@/domain/measure";
 import { translate } from "@/i18n";
 import { formatDay } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
+import { dataStamp } from "@/ui/useHomeLog";
 import { DayClock } from "@/ui/DayClock";
 import { WeightChart } from "@/ui/WeightChart";
 import { WeekChart } from "@/ui/WeekCharts";
@@ -28,6 +29,7 @@ export default function GrowthScreen() {
   const focus = Array.isArray(params.focus) ? params.focus[0] : params.focus;
   const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
     translate(app.locale, key, vars);
+  const chartKey = `${dataStamp(app.feeds)}|${dataStamp(app.diapers)}|${dataStamp(app.sleeps)}`;
   useEffect(() => {
     if (focus !== "compare") return;
     const timer = setTimeout(() => {
@@ -78,43 +80,13 @@ export default function GrowthScreen() {
         </Card>
 
         <Card>
-          <WeekChart
-            kind="feed"
-            locale={app.locale}
-            birthDate={baby.birthDate}
-            birthWeightG={baby.birthWeightG}
-            weights={app.weights}
-            feeds={app.feeds}
-            diapers={app.diapers}
-            sleeps={app.sleeps}
-            now={coarse}
-          />
+          <WeekChart kind="feed" locale={app.locale} babyId={baby.id} birthDate={baby.birthDate} refreshKey={chartKey} now={coarse} />
         </Card>
         <Card>
-          <WeekChart
-            kind="change"
-            locale={app.locale}
-            birthDate={baby.birthDate}
-            birthWeightG={baby.birthWeightG}
-            weights={app.weights}
-            feeds={app.feeds}
-            diapers={app.diapers}
-            sleeps={app.sleeps}
-            now={coarse}
-          />
+          <WeekChart kind="change" locale={app.locale} babyId={baby.id} birthDate={baby.birthDate} refreshKey={chartKey} now={coarse} />
         </Card>
         <Card>
-          <WeekChart
-            kind="sleep"
-            locale={app.locale}
-            birthDate={baby.birthDate}
-            birthWeightG={baby.birthWeightG}
-            weights={app.weights}
-            feeds={app.feeds}
-            diapers={app.diapers}
-            sleeps={app.sleeps}
-            now={coarse}
-          />
+          <WeekChart kind="sleep" locale={app.locale} babyId={baby.id} birthDate={baby.birthDate} refreshKey={chartKey} now={coarse} />
         </Card>
 
         <Card>
