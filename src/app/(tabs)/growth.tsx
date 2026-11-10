@@ -30,7 +30,7 @@ export default function GrowthScreen() {
   const focus = Array.isArray(params.focus) ? params.focus[0] : params.focus;
   const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
     translate(app.locale, key, vars);
-  const chartKey = `${dataStamp(app.feeds)}|${dataStamp(app.diapers)}|${dataStamp(app.sleeps)}|${dataStamp(app.weights)}`;
+  const chartKey = `${dataStamp(app.feeds)}|${dataStamp(app.diapers)}|${dataStamp(app.sleeps)}|${dataStamp(app.weights)}|${dataStamp(app.heights)}`;
   useEffect(() => {
     if (focus !== "compare") return;
     const timer = setTimeout(() => {
@@ -43,12 +43,20 @@ export default function GrowthScreen() {
   return (
     <Screen padBottom={false}
       footer={
-        <BigButton
-          label={t("addWeight")}
-          background={colors.primary}
-          color={colors.onAccent}
-          onPress={() => router.push("/weight/new")}
-        />
+        <View style={{ gap: 8 }}>
+          <BigButton
+            label={t("addWeight")}
+            background={colors.primary}
+            color={colors.onAccent}
+            onPress={() => router.push("/weight/new")}
+          />
+          <BigButton
+            label={t("addHeight")}
+            background={colors.growth}
+            color={colors.onAccent}
+            onPress={() => router.push("/height/new")}
+          />
+        </View>
       }
     >
       <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={styles.content}>
@@ -70,6 +78,7 @@ export default function GrowthScreen() {
           birthDate={baby.birthDate}
           birthWeightG={baby.birthWeightG}
           weights={app.weights}
+          heights={app.heights}
           weightUnit={app.weightUnit}
           refreshKey={chartKey}
           now={coarse}
@@ -88,6 +97,23 @@ export default function GrowthScreen() {
             babyName={baby.name}
           />
           <InfoLine summary={t("chartAge")} detail={t("whoAttribution")} />
+        </Card>
+
+        <Card>
+          <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("heightChartTitle")}</Text>
+          <WeightChart
+            locale={app.locale}
+            sex={baby.sex}
+            birthDate={baby.birthDate}
+            birthWeightG={baby.birthWeightG}
+            weights={[]}
+            lengths={app.heights}
+            height={180}
+            compact
+            weightUnit={app.weightUnit}
+            babyName={baby.name}
+          />
+          <InfoLine summary={t("heightChartTitle")} detail={`${t("heightNote")} ${t("whoAttribution")}`} />
         </Card>
 
         <Card>
@@ -112,6 +138,19 @@ export default function GrowthScreen() {
             locale={app.locale}
           />
         </Card>
+        {app.heights.map((height) => (
+          <Pressable
+            key={height.id}
+            accessibilityRole="button"
+            onPress={() => router.push(`/height/${height.id}`)}
+            style={[styles.weightRow, { borderColor: colors.line }]}
+          >
+            <Text style={{ color: colors.ink, fontWeight: "700" }}>{formatDay(height.measuredOn, app.locale)}</Text>
+            <Text style={{ color: colors.muted }}>
+              {app.weightUnit === "lbs" ? `${(height.heightCm / 2.54).toFixed(1)} in` : `${height.heightCm.toFixed(1)} cm`}
+            </Text>
+          </Pressable>
+        ))}
         {app.weights.map((weight) => (
           <Pressable
             key={weight.id}

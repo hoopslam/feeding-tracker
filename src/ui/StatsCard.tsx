@@ -16,6 +16,7 @@ export function StatsCard({
   birthDate,
   birthWeightG,
   weights,
+  heights,
   weightUnit,
   refreshKey,
   now,
@@ -25,6 +26,7 @@ export function StatsCard({
   birthDate: string;
   birthWeightG: number;
   weights: readonly { measuredOn: string; weightG: number }[];
+  heights: readonly { measuredOn: string; heightCm: number }[];
   weightUnit: WeightUnit;
   refreshKey: string;
   now: number;
@@ -39,8 +41,8 @@ export function StatsCard({
   const latest = [...weights].sort((a, b) => a.measuredOn.localeCompare(b.measuredOn)).at(-1);
   const weightG = latest?.weightG ?? birthWeightG;
   const gainG = latest ? latest.weightG - birthWeightG : null;
+  const latestHeight = [...heights].sort((a, b) => a.measuredOn.localeCompare(b.measuredOn)).at(-1);
   const start = addDays(today, -6) < birthDate ? birthDate : addDays(today, -6);
-  const daySpan = Math.max(1, calendarDaysBetween(start, today) + 1);
 
   useEffect(() => {
     let cancelled = false;
@@ -58,26 +60,27 @@ export function StatsCard({
     { label: t("statsWeight"), value: formatStatWeight(weightG, weightUnit) },
   ];
   if (gainG != null) lines.push({ label: t("statsGain"), value: signedStatWeight(gainG, weightUnit) });
+  if (latestHeight) lines.push({ label: t("statsHeight"), value: formatStatHeight(latestHeight.heightCm, weightUnit) });
 
   const recent: { label: string; value: string }[] = [];
   if (stats) {
     if (stats.feedGapMin != null) recent.push({ label: t("statsFeedGap"), value: formatGap(stats.feedGapMin, locale) });
-    if (stats.feedCount > 0) recent.push({ label: t("statsFeedsPerDay"), value: perDay(stats.feedCount, daySpan) });
-    if (stats.bottleMl > 0) recent.push({ label: t("statsBottlePerDay"), value: `${perDay(stats.bottleMl, daySpan)} ml` });
+    if (stats.feedCount > 0 && stats.feedDays > 0) {
+      recent.push({ label: t("statsFeedsPerDay"), value: perDay(stats.feedCount, stats.feedDays) });
+    }
+    if (stats.bottleMl > 0 && stats.bottleDays > 0) {
+      recent.push({ label: t("statsBottlePerDay"), value: `${perDay(stats.bottleMl, stats.bottleDays)} ml` });
+    }
     if (stats.sleepGapMin != null) recent.push({ label: t("statsSleepGap"), value: formatGap(stats.sleepGapMin, locale) });
-    if (stats.sleepHours > 0) recent.push({ label: t("statsSleepPerDay"), value: hoursLabel(stats.sleepHours / daySpan, locale) });
+    if (stats.sleepHours > 0 && stats.sleepDays > 0) {
+      recent.push({ label: t("statsSleepPerDay"), value: hoursLabel(stats.sleepHours / stats.sleepDays, locale) });
+    }
     if (stats.longestSleepHours != null && stats.longestSleepHours > 0) {
       recent.push({ label: t("statsLongest"), value: hoursLabel(stats.longestSleepHours, locale) });
     }
-    if (stats.changeCount > 0) recent.push({ label: t("statsChangesPerDay"), value: perDay(stats.changeCount, daySpan) });
-  }
-
-  const since: string[] = [];
-  if (stats) {
-    if (stats.totalFeeds > 0) since.push(t("statsFeeds", { count: stats.totalFeeds }));
-    if (stats.totalBottleMl > 0) since.push(t("statsBottleMl", { ml: Math.round(stats.totalBottleMl) }));
-    if (stats.totalChanges > 0) since.push(t("statsChanges", { count: stats.totalChanges }));
-    if (stats.totalSleepHours > 0) since.push(t("statsSleepHours", { hours: trimNumber(stats.totalSleepHours) }));
+    if (stats.changeCount > 0 && stats.changeDays > 0) {
+      recent.push({ label: t("statsChangesPerDay"), value: perDay(stats.changeCount, stats.changeDays) });
+    }
   }
 
   return (
@@ -89,12 +92,6 @@ export function StatsCard({
       {recent.length > 0 ? <Text style={[styles.section, { color: colors.ink }]}>{t("statsLast7")}</Text> : null}
       {recent.map((line) => (
         <Fact key={line.label} label={line.label} value={line.value} />
-      ))}
-      {since.length > 0 ? <Text style={[styles.section, { color: colors.ink }]}>{t("statsSinceBirth")}</Text> : null}
-      {since.map((line) => (
-        <Text key={line} style={{ color: colors.ink }}>
-          {line}
-        </Text>
       ))}
     </Card>
   );
@@ -137,20 +134,22 @@ function hoursLabel(hours: number, locale: Locale): string {
 }
 
 function formatStatWeight(grams: number, unit: WeightUnit): string {
-  if (unit === "lbs") return poundsAndOunces(grams);
-  return `${Math.round(grams)} g`;
+  if (unit === "lbs") return `${trimFixed(grams / 453.59237, 1)} lb`;
+  return `${trimFixed(grams / 1000, 2)} kg`;
+}
+
+function formatStatHeight(cm: number, unit: WeightUnit): string {
+  if (unit === "lbs") return `${trimFixed(cm / 2.54, 1)} in`;
+  return `${trimFixed(cm, 1)} cm`;
+}
+
+function trimFixed(value: number, digits: number): string {
+  return value.toFixed(digits);
 }
 
 function signedStatWeight(grams: number, unit: WeightUnit): string {
   const sign = grams > 0 ? "+" : grams < 0 ? "−" : "";
   return `${sign}${formatStatWeight(Math.abs(grams), unit)}`;
-}
-
-function poundsAndOunces(grams: number): string {
-  const totalOz = Math.round(grams / 28.349523125);
-  const pounds = Math.floor(totalOz / 16);
-  const ounces = totalOz - pounds * 16;
-  return `${pounds} lb ${ounces} oz`;
 }
 
 const styles = StyleSheet.create({
