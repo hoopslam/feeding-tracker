@@ -44,18 +44,28 @@ export default function HomeScreen() {
   const [toast, setToast] = useState<DiaperToast | null>(null);
   const [tab, setTab] = useState<"feed" | "change" | "sleep">("feed");
   const [chooser, setChooser] = useState(false);
-  const [bottleAsk, setBottleAsk] = useState(false);
   const [mlDraft, setMlDraft] = useState("");
+  const [breastHold, setBreastHold] = useState<ReturnType<typeof startBreastFeed> | null>(null);
   const busy = useRef(false);
   const baby = app.baby;
   const active = activeFeed(app.feeds);
+  const breast = breastHold ?? active;
+  const bottle = openBottle(app.feeds);
   const openSleep = activeSleep(app.sleeps);
-  const ticking = useNow(active != null || openSleep != null);
+  const ticking = useNow(breast != null || openSleep != null || bottle != null);
   const coarse = useCoarseNow();
-  const now = active != null || openSleep != null ? ticking : coarse;
+  const now = breast != null || openSleep != null || bottle != null ? ticking : coarse;
   const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
     translate(app.locale, key, vars);
   const babyId = baby?.id ?? "";
+  useEffect(() => {
+    if (breastHold && active?.id === breastHold.id) setBreastHold(null);
+  }, [active, breastHold]);
+  const bottleId = bottle?.id ?? "";
+  useEffect(() => {
+    if (!bottleId) return;
+    setMlDraft(String(latestBottleDefaults(app.feeds).ml));
+  }, [bottleId]);
   const stamp = `${dataStamp(app.feeds)}|${dataStamp(app.diapers)}|${dataStamp(app.sleeps)}`;
   const today = todayDateKey(new Date(now));
   const activity = useRecentActivity(babyId, tab, stamp);
@@ -136,7 +146,6 @@ export default function HomeScreen() {
         contents: "formula",
       });
       await app.persistFeed(feed);
-      setBottleAsk(false);
     } finally {
       busy.current = false;
     }
@@ -185,7 +194,6 @@ export default function HomeScreen() {
       bottleContents: bottle.bottleContents ?? "formula",
       updatedAt: nowIso,
     });
-    setBottleAsk(false);
   };
 
   const switchBreast = async () => {
@@ -197,7 +205,6 @@ export default function HomeScreen() {
     try {
       const nowIso = new Date().toISOString();
       if (Date.parse(nowIso) < Date.parse(active.startedAt)) return;
-      await app.persistFeed(stopFeed(active, nowIso));
       const next = startBreastFeed({
         id: createId(),
         householdId: app.householdId,
@@ -205,6 +212,8 @@ export default function HomeScreen() {
         side: side === "left" ? "right" : "left",
         nowIso,
       });
+      setBreastHold(next);
+      await app.persistFeed(stopFeed(active, nowIso));
       await app.persistFeed(next);
     } finally {
       busy.current = false;
@@ -314,68 +323,78 @@ export default function HomeScreen() {
                 );
               })}
             </View>
-            {tab === "feed" && active ? (
-              <View style={[styles.timerBox, { backgroundColor: colors.bg, borderColor: colors.feed }]}>
-                <Pressable accessibilityRole="button" onPress={() => router.push(`/feed/${active.id}`)} style={styles.timerTap}>
-                  <Text style={[styles.timer, { color: colors.ink }]}>{formatTimer(breastElapsedMs(active, now))}</Text>
+            {tab === "feed" && breast ? (
+              <View key="breast-active" style={[styles.timerBox, { backgroundColor: colors.bg, borderColor: colors.feed }]}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    if (active) router.push(`/feed/${active.id}`);
+                  }}
+                  style={styles.timerTap}
+                >
+                  <Text style={[styles.timer, { color: colors.ink }]}>{formatTimer(breastElapsedMs(breast, now))}</Text>
                   <Text style={{ color: colors.ink, fontWeight: "800", textAlign: "center" }}>
-                    {endingSide(active) === "right" ? t("right") : t("left")}
+                    {endingSide(breast) === "right" ? t("right") : t("left")}
                   </Text>
                 </Pressable>
                 <View style={styles.choices}>
                   <ChoiceButton label={t("switchSide")} color={colors.onAccent} background={colors.primary} onPress={() => void switchBreast()} />
-                  <ChoiceButton label={t("homeStop")} color={colors.onAccent} background={colors.primary} onPress={() => void app.persistFeed(stopFeed(active, new Date().toISOString()))} />
+                  <ChoiceButton
+                    label={t("homeStop")}
+                    color={colors.onAccent}
+                    background={colors.primary}
+                    onPress={() => {
+                      if (!active || busy.current) return;
+                      void app.persistFeed(stopFeed(active, new Date().toISOString()));
+                    }}
+                  />
                 </View>
               </View>
             ) : null}
-            {tab === "feed" && openBottle(app.feeds) ? (
+            {tab === "feed" && bottle ? (
               <View style={[styles.timerBox, { backgroundColor: colors.bg, borderColor: colors.bottle }]}>
-                <Pressable accessibilityRole="button" onPress={() => router.push(`/feed/${openBottle(app.feeds)?.id}`)} style={styles.timerTap}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    const ml = Math.round(Number(mlDraft));
+                    if (ml >= 1 && ml <= 500 && ml !== bottle.bottleMl) {
+                      void app.persistFeed({ ...bottle, bottleMl: ml, updatedAt: new Date().toISOString() });
+                    }
+                    router.push(`/feed/${bottle.id}`);
+                  }}
+                  style={styles.timerTap}
+                >
                   <Text style={[styles.timer, { color: colors.ink }]}>
-                    {formatTimer(Math.max(0, now - Date.parse(openBottle(app.feeds)?.startedAt ?? new Date(now).toISOString())))}
+                    {formatTimer(Math.max(0, now - Date.parse(bottle.startedAt)))}
                   </Text>
                 </Pressable>
                 <View style={styles.choices}>
                   <ChoiceButton
                     label={t("formula")}
-                    color={(openBottle(app.feeds)?.bottleContents ?? "formula") === "formula" ? colors.onAccent : colors.ink}
-                    background={(openBottle(app.feeds)?.bottleContents ?? "formula") === "formula" ? colors.feed : colors.card}
+                    color={(bottle.bottleContents ?? "formula") === "formula" ? colors.onAccent : colors.ink}
+                    background={(bottle.bottleContents ?? "formula") === "formula" ? colors.feed : colors.card}
                     onPress={() => void setBottleContents("formula")}
                   />
                   <ChoiceButton
                     label={t("breastMilk")}
-                    color={openBottle(app.feeds)?.bottleContents === "breast_milk" ? colors.onAccent : colors.ink}
-                    background={openBottle(app.feeds)?.bottleContents === "breast_milk" ? colors.feed : colors.card}
+                    color={bottle.bottleContents === "breast_milk" ? colors.onAccent : colors.ink}
+                    background={bottle.bottleContents === "breast_milk" ? colors.feed : colors.card}
                     onPress={() => void setBottleContents("breast_milk")}
                   />
                 </View>
-                {bottleAsk ? (
-                  <View style={styles.mlRow}>
-                    <TextInput
-                      accessibilityLabel={t("bottleAmount")}
-                      value={mlDraft}
-                      onChangeText={setMlDraft}
-                      keyboardType="number-pad"
-                      style={[styles.mlInput, { color: colors.ink, borderColor: colors.line }]}
-                    />
-                    <ChoiceButton label={t("homeStop")} color={colors.onAccent} background={colors.feed} onPress={() => void saveBottle()} />
-                  </View>
-                ) : (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => {
-                      tapHaptic();
-                      setMlDraft(String(latestBottleDefaults(app.feeds).ml));
-                      setBottleAsk(true);
-                    }}
-                    style={[styles.start, { backgroundColor: colors.feed, alignSelf: "stretch" }]}
-                  >
-                    <Text style={[styles.startText, { color: colors.onAccent }]}>{t("homeStop")}</Text>
-                  </Pressable>
-                )}
+                <View style={styles.mlRow}>
+                  <TextInput
+                    accessibilityLabel={t("bottleAmount")}
+                    value={mlDraft}
+                    onChangeText={setMlDraft}
+                    keyboardType="number-pad"
+                    style={[styles.mlInput, { color: colors.ink, borderColor: colors.line, backgroundColor: colors.card }]}
+                  />
+                  <ChoiceButton label={t("homeStop")} color={colors.onAccent} background={colors.feed} onPress={() => void saveBottle()} />
+                </View>
               </View>
             ) : null}
-            {tab === "feed" && !active && !openBottle(app.feeds) ? (
+            {tab === "feed" && !breast && !bottle ? (
               <View style={styles.choices}>
                 <ChoiceButton label={t("left")} color={colors.onAccent} background={colors.feed} onPress={() => void startSide("left")} />
                 <ChoiceButton label={t("right")} color={colors.onAccent} background={colors.change} onPress={() => void startSide("right")} />
@@ -411,10 +430,10 @@ export default function HomeScreen() {
                 <Text style={[styles.startText, { color: colors.onAccent }]}>{t("homeStart")}</Text>
               </Pressable>
             ) : null}
-            {tab !== "feed" && active ? (
+            {tab !== "feed" && breast ? (
               <Pressable accessibilityRole="button" onPress={() => showTab("feed")} style={[styles.compact, { borderColor: colors.line }]}>
                 <Text style={{ color: colors.ink, fontWeight: "800" }}>
-                  {t("homeFeed")} {formatTimer(breastElapsedMs(active, now))}
+                  {t("homeFeed")} {formatTimer(breastElapsedMs(breast, now))}
                 </Text>
               </Pressable>
             ) : null}

@@ -10,7 +10,7 @@ import {
   assertPage,
 } from "@/data/homeQueries";
 import { createId } from "@/data/id";
-import type { ActivityItem, PageResult, Repository } from "@/data/repository";
+import type { ActivityItem, ActivityStats, PageResult, Repository } from "@/data/repository";
 import type {
   Baby,
   BottleContents,
@@ -570,6 +570,105 @@ class SqliteRepository implements Repository {
       nowIso,
     );
     return rows.map((row) => ({ date: row.day, hours: Number(row.hours) || 0 }));
+  }
+
+  async activityStats(babyId: string, startDate: string, endDate: string, nowIso: string): Promise<ActivityStats> {
+    const feedDay = localDaySql("started_at");
+    const changeDay = localDaySql("at");
+    const sleepStart = `datetime(replace(substr(started_at, 1, 19), 'T', ' '), 'localtime')`;
+    const sleepEnd = `datetime(replace(substr(coalesce(ended_at, ?), 1, 19), 'T', ' '), 'localtime')`;
+    const instant = `julianday(replace(substr(%COL%, 1, 19), 'T', ' '))`;
+    const feedCountRow = await this.db.getFirstAsync<{ n: number }>(
+      `select count(*) as n from feeds where baby_id = ? and deleted_at is null and ${feedDay} >= ? and ${feedDay} <= ?`,
+      babyId,
+      startDate,
+      endDate,
+    );
+    const feedGapRow = await this.db.getFirstAsync<{ gap: number | null }>(
+      `select avg((${instant.replace("%COL%", "started_at")} - ${instant.replace("%COL%", "prev")}) * 1440.0) as gap
+       from (
+         select started_at, lag(started_at) over (order by started_at) as prev
+         from feeds
+         where baby_id = ? and deleted_at is null and ${feedDay} >= ? and ${feedDay} <= ?
+       )
+       where prev is not null`,
+      babyId,
+      startDate,
+      endDate,
+    );
+    const bottleRow = await this.db.getFirstAsync<{ ml: number }>(
+      `select coalesce(sum(bottle_ml), 0) as ml from feeds
+       where baby_id = ? and deleted_at is null and kind = 'bottle' and ended_at is not null
+         and ${feedDay} >= ? and ${feedDay} <= ?`,
+      babyId,
+      startDate,
+      endDate,
+    );
+    const sleepGapRow = await this.db.getFirstAsync<{ gap: number | null }>(
+      `select avg((${instant.replace("%COL%", "started_at")} - ${instant.replace("%COL%", "prev")}) * 1440.0) as gap
+       from (
+         select started_at, lag(started_at) over (order by started_at) as prev
+         from sleeps
+         where baby_id = ? and deleted_at is null and ${localDaySql("started_at")} >= ? and ${localDaySql("started_at")} <= ?
+       )
+       where prev is not null`,
+      babyId,
+      startDate,
+      endDate,
+    );
+    const sleepRows = await this.dailySleepHours(babyId, startDate, endDate, nowIso);
+    const longestRow = await this.db.getFirstAsync<{ hours: number | null }>(
+      `select max(
+         (${instant.replace("%COL%", "coalesce(ended_at, ?)")} - ${instant.replace("%COL%", "started_at")}) * 24.0
+       ) as hours
+       from sleeps
+       where baby_id = ? and deleted_at is null
+         and ${sleepStart} < datetime(?, '+1 day')
+         and ${sleepEnd} > datetime(?)`,
+      nowIso,
+      babyId,
+      endDate,
+      nowIso,
+      startDate,
+    );
+    const changeRow = await this.db.getFirstAsync<{ n: number }>(
+      `select count(*) as n from diapers where baby_id = ? and deleted_at is null and ${changeDay} >= ? and ${changeDay} <= ?`,
+      babyId,
+      startDate,
+      endDate,
+    );
+    const totalFeedRow = await this.db.getFirstAsync<{ n: number }>(
+      "select count(*) as n from feeds where baby_id = ? and deleted_at is null",
+      babyId,
+    );
+    const totalBottleRow = await this.db.getFirstAsync<{ ml: number }>(
+      "select coalesce(sum(bottle_ml), 0) as ml from feeds where baby_id = ? and deleted_at is null and kind = 'bottle' and ended_at is not null",
+      babyId,
+    );
+    const totalChangeRow = await this.db.getFirstAsync<{ n: number }>(
+      "select count(*) as n from diapers where baby_id = ? and deleted_at is null",
+      babyId,
+    );
+    const totalSleepRow = await this.db.getFirstAsync<{ hours: number }>(
+      `select coalesce(sum((${instant.replace("%COL%", "coalesce(ended_at, ?)")} - ${instant.replace("%COL%", "started_at")}) * 24.0), 0) as hours
+       from sleeps where baby_id = ? and deleted_at is null`,
+      nowIso,
+      babyId,
+    );
+    const sleepHours = sleepRows.reduce((sum, row) => sum + row.hours, 0);
+    return {
+      feedCount: Number(feedCountRow?.n) || 0,
+      feedGapMin: feedGapRow?.gap == null ? null : Number(feedGapRow.gap),
+      bottleMl: Number(bottleRow?.ml) || 0,
+      sleepGapMin: sleepGapRow?.gap == null ? null : Number(sleepGapRow.gap),
+      sleepHours,
+      longestSleepHours: longestRow?.hours == null ? null : Number(longestRow.hours),
+      changeCount: Number(changeRow?.n) || 0,
+      totalFeeds: Number(totalFeedRow?.n) || 0,
+      totalBottleMl: Number(totalBottleRow?.ml) || 0,
+      totalChanges: Number(totalChangeRow?.n) || 0,
+      totalSleepHours: Number(totalSleepRow?.hours) || 0,
+    };
   }
 
   async getFeedById(id: string): Promise<Feed | null> {

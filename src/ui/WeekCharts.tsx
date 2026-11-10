@@ -115,12 +115,24 @@ export function WeekChart({
       </View>
       {range === "month" ? (
         <View style={styles.ranges}>
-          <Pressable accessibilityRole="button" disabled={month <= birthMonth} onPress={() => setMonth(shiftMonth(month, -1))}>
-            <Text style={{ color: month <= birthMonth ? colors.muted : colors.primary, fontWeight: "800" }}>‹</Text>
+          <Pressable
+            accessibilityRole="button"
+            disabled={month <= birthMonth}
+            onPress={() => setMonth(shiftMonth(month, -1))}
+            hitSlop={8}
+            style={styles.arrow}
+          >
+            <Text style={[styles.arrowText, { color: month <= birthMonth ? colors.muted : colors.primary }]}>‹</Text>
           </Pressable>
           <Text style={{ color: colors.ink, fontWeight: "800" }}>{monthLabel(month, locale)}</Text>
-          <Pressable accessibilityRole="button" disabled={month >= thisMonth} onPress={() => setMonth(shiftMonth(month, 1))}>
-            <Text style={{ color: month >= thisMonth ? colors.muted : colors.primary, fontWeight: "800" }}>›</Text>
+          <Pressable
+            accessibilityRole="button"
+            disabled={month >= thisMonth}
+            onPress={() => setMonth(shiftMonth(month, 1))}
+            hitSlop={8}
+            style={styles.arrow}
+          >
+            <Text style={[styles.arrowText, { color: month >= thisMonth ? colors.muted : colors.primary }]}>›</Text>
           </Pressable>
         </View>
       ) : null}
@@ -323,4 +335,6 @@ const styles = StyleSheet.create({
   legend: { flexDirection: "row", gap: 12 },
   ranges: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   range: { flex: 1, minHeight: 36, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  arrow: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  arrowText: { fontSize: 32, lineHeight: 36, fontWeight: "800" },
 });

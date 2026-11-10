@@ -11,6 +11,21 @@ export type PageResult<T> = {
   hasMore: boolean;
 };
 
+export type ActivityStats = {
+  feedCount: number;
+  /** Average minutes between feed starts. Null when fewer than two feeds. */
+  feedGapMin: number | null;
+  bottleMl: number;
+  sleepGapMin: number | null;
+  sleepHours: number;
+  longestSleepHours: number | null;
+  changeCount: number;
+  totalFeeds: number;
+  totalBottleMl: number;
+  totalChanges: number;
+  totalSleepHours: number;
+};
+
 export type OutboxEntry = {
   entity: SyncEntity;
   entityId: string;
@@ -42,6 +57,8 @@ export interface Repository {
   dailyChangeCounts(babyId: string, startDate: string, endDate: string): Promise<{ date: string; wet: number; poop: number }[]>;
   /** Sleep hours overlapping each local day. Midnight crossings are split. Grouped in SQL. */
   dailySleepHours(babyId: string, startDate: string, endDate: string, nowIso: string): Promise<{ date: string; hours: number }[]>;
+  /** Counts and averages for the Data stats card. Event totals come from SQL aggregates. */
+  activityStats(babyId: string, startDate: string, endDate: string, nowIso: string): Promise<ActivityStats>;
   getFeedById(id: string): Promise<Feed | null>;
   saveFeed(feed: Feed, options?: { enqueue?: boolean }): Promise<void>;
   softDeleteFeed(id: string, atIso: string): Promise<void>;
