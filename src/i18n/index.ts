@@ -345,12 +345,15 @@ const ko = {
   feedWeekTitle: "최근 7일 젖병",
   changeWeekTitle: "최근 7일 기저귀",
   sleepWeekTitle: "최근 7일 수면",
-  feedWeekNote:
-    "막대는 그날 기록한 젖병 ml입니다. 보통 범위는 그날 또는 그 전에 기록된 가장 최근 체중 1kg당 150–200 ml입니다. 출생 체중은 출생일의 체중으로 셉니다. 그 전 체중이 없는 날에는 선을 그리지 않습니다. 모유 수유가 있는 날에는 점을 찍으며, 직수는 ml에 넣지 않습니다. NHS 분유 안내입니다.",
-  changeWeekNote:
-    "젖음과 응가를 쌓아서 보여 줍니다. 혼합은 젖음 1과 응가 1로 셉니다. 선은 생후 5일부터의 젖음 하루 6개 이상이며, 그 전 날에는 그리지 않습니다. 응가에는 기준선이 없습니다. AAP 설명입니다.",
-  sleepWeekNote:
-    "막대는 그 날짜에 겹친 수면 시간입니다. 자정을 넘는 수면은 날짜별로 나눕니다. 보통 범위는 신생아 하루 14–17시간입니다. National Sleep Foundation.",
+  feedWeekSummary: "하루 젖병 ml",
+  changeWeekSummary: "하루 젖음과 응가",
+  sleepWeekSummary: "하루 수면",
+  feedWeekNote: "막대는 그날 기록한 젖병 ml입니다. 점은 그날 모유 수유가 있다는 뜻이며, 직수는 ml에 넣지 않습니다.",
+  changeWeekNote: "젖음과 응가를 쌓아서 보여 줍니다. 혼합은 젖음 1과 응가 1로 셉니다.",
+  sleepWeekNote: "막대는 그 날짜에 겹친 수면 시간입니다. 자정을 넘는 수면은 날짜별로 나눕니다. 진행 중인 수면은 지금까지의 시간을 더합니다.",
+  namedWeight: "{name} 체중:",
+  babyWeightLabel: "아기 체중:",
+  weeksAxis: "주",
   includesBreastfeeds: "모유 수유 포함",
   homeAddWeight: "+ 체중 추가",
 } as const;
@@ -704,12 +707,15 @@ const en: { [K in keyof typeof ko]: string } = {
   feedWeekTitle: "Bottle ml, last 7 days",
   changeWeekTitle: "Changes, last 7 days",
   sleepWeekTitle: "Sleep, last 7 days",
-  feedWeekNote:
-    "Bars are bottle ml logged that day. The typical range is 150–200 ml per kg of the latest weight logged on or before that day. Birth weight counts on the birth date. Days with no earlier weight have no lines. A dot means that day includes breastfeeds, which are not added as ml. NHS formula guidance.",
-  changeWeekNote:
-    "Wet and dirty are stacked. A mixed change counts as one wet and one dirty. The line is 6 or more wet diapers a day from day 5 of life, and it is not drawn before that. There is no dirty line. AAP description.",
-  sleepWeekNote:
-    "Bars are hours of sleep overlapping that calendar day. A session that crosses midnight is split across the days. The typical range is 14–17 hours a day for a newborn. National Sleep Foundation.",
+  feedWeekSummary: "Bottle ml each day",
+  changeWeekSummary: "Wet and dirty each day",
+  sleepWeekSummary: "Sleep each day",
+  feedWeekNote: "Bars are bottle ml logged that day. A dot means that day includes breastfeeds, which are not added as ml.",
+  changeWeekNote: "Wet and dirty are stacked. A mixed change counts as one wet and one dirty.",
+  sleepWeekNote: "Bars are hours of sleep overlapping that calendar day. A session that crosses midnight is split across the days. A running timer counts up to now.",
+  namedWeight: "{name} weight:",
+  babyWeightLabel: "Baby weight:",
+  weeksAxis: "Weeks",
   includesBreastfeeds: "Includes breastfeeds",
   homeAddWeight: "+ Add weight",
 };

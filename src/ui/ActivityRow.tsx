@@ -11,7 +11,7 @@ import { BottleIcon, DiaperIcon, EllipsisIcon, SleepIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
 
 export const ACTIVITY_BODY_HEIGHT = 48;
-export const ACTIVITY_SINCE_HEIGHT = 18;
+export const ACTIVITY_SINCE_HEIGHT = 26;
 export const ACTIVITY_GAP_HEIGHT = 32;
 export const ACTIVITY_DATE_HEIGHT = 28;
 
@@ -105,7 +105,7 @@ export const ActivityRow = memo(function ActivityRow({
         </View>
       ) : null}
       {since ? (
-        <Text style={[styles.since, { color: colors.muted }]} numberOfLines={1}>
+        <Text style={[styles.since, { color: colors.ink }]} numberOfLines={1}>
           {since}
         </Text>
       ) : null}
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   gapLine: { width: 1, flex: 1 },
   date: { height: ACTIVITY_DATE_HEIGHT, flexDirection: "row", alignItems: "center", gap: 8 },
   rule: { flex: 1, height: 1 },
-  since: { height: ACTIVITY_SINCE_HEIGHT, fontSize: 12, lineHeight: ACTIVITY_SINCE_HEIGHT },
+  since: { height: ACTIVITY_SINCE_HEIGHT, fontSize: 18, lineHeight: 24, fontWeight: "800" },
   body: { height: ACTIVITY_BODY_HEIGHT, flexDirection: "row", alignItems: "center", gap: 10 },
   detail: { flex: 1 },
 });

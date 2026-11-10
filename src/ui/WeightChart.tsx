@@ -3,7 +3,9 @@ import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Line, Path, Polyline, Rect, Text as SvgText } from "react-native-svg";
 
 import { calendarDaysBetween } from "@/domain/dates";
+import { latestWeightDelta } from "@/domain/growth";
 import { PERCENTILE_Z, valueAtZ } from "@/domain/lms";
+import { formatWeight } from "@/domain/measure";
 import type { Sex } from "@/domain/types";
 import { weightForAgeLms } from "@/domain/who";
 import { translate, type Locale } from "@/i18n";
@@ -22,6 +24,7 @@ export function WeightChart({
   compact = false,
   weightUnit = "kg",
   babyName = "",
+  currentLabel = true,
 }: {
   locale: Locale;
   sex: Sex;
@@ -32,10 +35,17 @@ export function WeightChart({
   compact?: boolean;
   weightUnit?: "kg" | "lbs";
   babyName?: string;
+  /** Home already prints the named current weight above the chart. */
+  currentLabel?: boolean;
 }) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
-  const pad = chartPad(compact);
+  const basePad = chartPad(compact);
+  const pad = { ...basePad, bottom: Math.max(basePad.bottom, 34) };
+  const current = latestWeightDelta(birthWeightG, birthDate, weights);
+  const weightLabel = babyName.trim()
+    ? translate(locale, "namedWeight", { name: babyName.trim() })
+    : translate(locale, "babyWeightLabel");
 
   const model = useMemo(() => {
     const ages = weights
@@ -103,6 +113,11 @@ export function WeightChart({
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       accessibilityLabel={translate(locale, "chartTitle")}
     >
+      {currentLabel ? (
+        <Text style={{ color: colors.ink, fontWeight: "800", marginBottom: 4 }}>
+          {weightLabel} {formatWeight(current.latestG, weightUnit)}
+        </Text>
+      ) : null}
       {width > 0 ? (
         <Svg width={width} height={height}>
           {yTicks.map((tick) => (
@@ -154,7 +169,7 @@ export function WeightChart({
             />
           ))}
           {xTicks.map((day) => (
-            <SvgText key={`x-${day}`} x={xOf(day) - 6} y={xTickY(height, compact)} fill={colors.muted} fontSize={labelSize}>
+            <SvgText key={`x-${day}`} x={xOf(day) - 6} y={height - 18} fill={colors.muted} fontSize={labelSize}>
               {Math.round(day / 7)}
             </SvgText>
           ))}
@@ -164,9 +179,7 @@ export function WeightChart({
             fill={colors.ink}
             pad={pad}
           />
-          {compact ? null : (
-            <XAxisTitle label={translate(locale, "chartAge")} height={height} fill={colors.ink} pad={pad} />
-          )}
+          <XAxisTitle label={translate(locale, "weeksAxis")} height={height} fill={colors.ink} pad={pad} />
         </Svg>
       ) : (
         <View style={{ height }} />
@@ -174,9 +187,7 @@ export function WeightChart({
       <View style={styles.legend}>
         <Legend swatch={colors.primaryButton} label={translate(locale, "legendMost")} opacity={0.22} />
         <Legend swatch={colors.primaryButton} label={translate(locale, "legendMiddle")} opacity={0.45} />
-        <Legend swatch={colors.ink} label={translate(locale, "legendDotted")} dashed />
-        <Legend swatch={colors.ink} label={translate(locale, "legendAverage")} />
-        <Legend swatch={colors.growth} label={translate(locale, "legendWeighIns")} dot />
+        <Legend swatch={colors.primaryButton} label={translate(locale, "legendDotted")} dashed />
       </View>
     </View>
   );
