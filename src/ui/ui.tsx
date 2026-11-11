@@ -51,7 +51,17 @@ export function Screen({
   );
 }
 
-export function NavBar({ title, onBack, backLabel }: { title: string; onBack: () => void; backLabel: string }) {
+export function NavBar({
+  title,
+  onBack,
+  backLabel,
+  trailing,
+}: {
+  title: string;
+  onBack: () => void;
+  backLabel: string;
+  trailing?: ReactNode;
+}) {
   const colors = useColors();
   return (
     <View style={styles.nav}>
@@ -66,7 +76,7 @@ export function NavBar({ title, onBack, backLabel }: { title: string; onBack: ()
       <Text style={[styles.navTitle, { color: colors.ink }]} numberOfLines={1}>
         {title}
       </Text>
-      <View style={styles.back} />
+      <View style={[styles.back, { alignItems: "flex-end" }]}>{trailing}</View>
     </View>
   );
 }

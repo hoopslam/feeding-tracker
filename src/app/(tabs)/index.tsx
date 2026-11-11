@@ -27,7 +27,6 @@ import { useApp } from "@/state/AppState";
 import { clearDiaperToast, showDiaperToast, subscribeDiaperToast, type DiaperToast } from "@/ui/diaperToast";
 import { ActivityRow, activityLayouts } from "@/ui/ActivityRow";
 import { BottleIcon, DiaperIcon, GearIcon, SleepIcon } from "@/ui/icons";
-import { ThemeToggle } from "@/ui/ThemeToggle";
 import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
 import { Card, Disclaimer, Muted, Screen } from "@/ui/ui";
@@ -267,7 +266,6 @@ export default function HomeScreen() {
           >
             <GearIcon color={colors.ink} />
           </Pressable>
-          <ThemeToggle />
         </View>
 
         <FlatList

@@ -240,13 +240,6 @@ function axisScale(dataMax: number, steps: number[], preferred: number): { top: 
   return { top, ticks };
 }
 
-function weekday(date: string, locale: Locale): string {
-  return new Date(parseIsoDate(date)).toLocaleDateString(locale === "ko" ? "ko-KR" : "en-US", {
-    weekday: "narrow",
-    timeZone: "UTC",
-  });
-}
-
 function Bars({
   width,
   locale,
@@ -318,8 +311,14 @@ function Bars({
               );
             })}
             {showLabel ? (
-              <SvgText x={PAD.left + slot * index + 1} y={HEIGHT - 4} fill={colors.muted} fontSize={10}>
-                {labelEvery <= 1 ? weekday(day.date, locale) : String(Number(day.date.slice(8)))}
+              <SvgText
+                x={PAD.left + slot * index + slot / 2}
+                y={HEIGHT - 4}
+                fill={colors.muted}
+                fontSize={10}
+                textAnchor="middle"
+              >
+                {String(Number(day.date.slice(8)))}
               </SvgText>
             ) : null}
           </G>

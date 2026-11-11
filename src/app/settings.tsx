@@ -33,7 +33,7 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
-      <NavBar title={t("settings")} backLabel={t("back")} onBack={() => router.back()} />
+      <NavBar title={t("settings")} backLabel={t("back")} onBack={() => router.back()} trailing={<ThemeToggle />} />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
         <Title>{app.baby?.name ?? t("appName")}</Title>
         <AccountPanel />
@@ -115,15 +115,6 @@ export default function SettingsScreen() {
             />
           </View>
           {app.remindersDenied ? <Muted>{t("careRemindersDenied")}</Muted> : null}
-        </View>
-        <View style={styles.block}>
-          <View style={styles.reminder}>
-            <View style={styles.grow}>
-              <FieldLabel>{t("theme")}</FieldLabel>
-              <Muted>{t(app.theme === "day" ? "themeDay" : "themeNight")}</Muted>
-            </View>
-            <ThemeToggle />
-          </View>
         </View>
         <View style={styles.block}>
           <FieldLabel>{t("weightUnit")}</FieldLabel>
