@@ -2,7 +2,7 @@
 
 Personal log for two parents. Feeds, wet and dirty diapers, and weight, compared with published ranges. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
 
-Latest APK: **v1.3.16-prototype** (`versionCode` 25), [feeding-tracker-1.3.16.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.16-prototype/feeding-tracker-1.3.16.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
+Latest APK: **v1.3.17-prototype** (`versionCode` 26), [feeding-tracker-1.3.17.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.17-prototype/feeding-tracker-1.3.17.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
 
 ## Architecture
 
@@ -12,11 +12,11 @@ Phone SQLite `feeding-tracker.db` is what screens read (`src/data/sqliteReposito
 
 Seoul project only: `https://mzcywfgoueflqorpaoil.supabase.co`. Public config is in `src/sync/config.ts` (URL, publishable key, Google web client ID). No service-role key. Authenticated RPCs: `is_member`, `create_household`, `create_invite`, `accept_invite`. Invites last 7 days. `create_invite` uses the account’s earliest household. Joining adds the user as a caregiver and does not reassign or upload the phone’s existing rows. Other memberships switch with “Restore previous data”.
 
-Migrations already on Seoul: `20261025180000_household_sync.sql`, `20261025190000_harden_function_grants.sql`, `20261025200000_care_and_realtime.sql`, and `20261107084156_sleep_sessions.sql`. The sleep migration was applied on 2026-11-11 with David's approval. Height is **not** applied yet: `supabase/migrations/20261110233000_heights.sql`. David applies that file on Seoul. The phone still logs height in SQLite and still syncs the other tables if the remote `heights` table is missing. Do not apply SQL from the agent.
+Migrations already on Seoul: `20261025180000_household_sync.sql`, `20261025190000_harden_function_grants.sql`, `20261025200000_care_and_realtime.sql`, `20261107084156_sleep_sessions.sql`, and `20261110233000_heights.sql`. Sleep and height were applied on 2026-11-11 with David's approval. Do not apply more SQL from the agent.
 
 ## Themes
 
-`src/ui/theme.ts`. Exactly two persisted themes, Day and Night. A sun/moon button on Home and in Settings switches them. There is no System option. Sleep uses accent `#8E9BF0` on both themes.
+`src/ui/theme.ts`. Exactly two persisted themes, Day and Night. The sun/moon button is only at the top right of the Settings header. There is no System option. Sleep uses accent `#8E9BF0` on both themes.
 
 Saved `day`, `light`, and `system` stay Day. Saved `night`, `dark`, and `amber` stay Night. A phone with no saved theme starts on Night. Opening the app does not rewrite a theme the user already chose.
 
@@ -36,7 +36,7 @@ Activity rows are one shared component (`src/ui/ActivityRow.tsx`) on Home, Feed,
 
 `src/ui/WeekCharts.tsx` is the day chart on Home for the active tab, and all three on Data, before the 24-hour clock. The range is 7 days, 30 days, or a month. Month steps from the birth month through the current month and does not open a future month. The choice is not saved; it starts at 7 days. Totals come from SQLite `GROUP BY` on the local day: bottle ml, wet and dirty counts, and sleep hours. A sleep that crosses midnight is split across the days, and a running timer counts to now. There is no breastfeed marker on the feed chart. Dotted horizontal gridlines label the vertical axis, about every 200 ml, 2 or 5 changes, or 4 hours, adjusted to about 3–6 lines. On 30-day and month views the horizontal labels are about every 5 days. Tapping a bar shows that day's total. The info button only says what the bars are. The not-medical-advice line stays at the bottom of Home and Data. Month arrows have a 44dp tap target. Data opens with a Stats card above the charts: age, latest weight, gain since birth when a weigh-in exists, and latest height when one is logged. Last-7-day lines are time between feeds, feeds per day, bottle volume per day, time between sleeps, sleep per day, longest sleep, and changes per day. A per-day average divides only by days that have that kind of entry. Intervals use every pair in the week. A line is left out when there is nothing to count. There is no since-birth section. Those event totals come from SQLite aggregates. Weight is kilograms or pounds, matching the unit setting. Height is centimeters or inches. The wording stays factual.
 
-Height is logged like weight: add, edit, and delete. Centimeters are stored. The kg setting shows centimeters and the lb setting shows inches. `Height by Week` sits under Weight by Week and uses the same chart: WHO length-for-age bands for the baby's sex, the same legend, a Weeks axis, and "{Name}'s height:" (`{이름}의 키:`). The info line cites WHO. The phone keeps height if `public.heights` is not on Seoul yet.
+Height is logged like weight: add, edit, and delete. Centimeters are stored. The kg setting shows centimeters and the lb setting shows inches. `Height by Week` sits under Weight by Week and uses the same chart: WHO length-for-age bands for the baby's sex, the same legend, a Weeks axis, and "{Name}'s height:" (`{이름}의 키:`). The info line cites WHO. Add weight and Add height sit at the top of the Data scroll and move away with the page. Chart day labels are the day of the month, centered under each bar.
 
 Home and Data use one Weight by Week component, `src/ui/WeightChart.tsx`, with the Home drawing: light 3rd–97th band, darker 15th–85th band, and dotted 3rd and 97th lines in the same orange as the legend swatch. The legend does not list the 50th line or the logged-weight dots. The horizontal axis is labeled in weeks, with the title Weeks. The current weight is labeled "{Name}'s weight:", or "Baby's weight:" when the name is blank. Korean uses "{이름}의 몸무게:" and "아기 몸무게:". Gain per week, gained since birth, age reference ranges, and the older long-range bottle, diaper, and sleep summary charts stay off Data.
 

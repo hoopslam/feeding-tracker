@@ -41,25 +41,20 @@ export default function GrowthScreen() {
   if (!baby) return null;
 
   return (
-    <Screen padBottom={false}
-      footer={
-        <View style={{ gap: 8 }}>
-          <BigButton
-            label={t("addWeight")}
-            background={colors.primary}
-            color={colors.onAccent}
-            onPress={() => router.push("/weight/new")}
-          />
-          <BigButton
-            label={t("addHeight")}
-            background={colors.growth}
-            color={colors.onAccent}
-            onPress={() => router.push("/height/new")}
-          />
-        </View>
-      }
-    >
+    <Screen padBottom={false}>
       <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={styles.content}>
+        <BigButton
+          label={t("addWeight")}
+          background={colors.primary}
+          color={colors.onAccent}
+          onPress={() => router.push("/weight/new")}
+        />
+        <BigButton
+          label={t("addHeight")}
+          background={colors.growth}
+          color={colors.onAccent}
+          onPress={() => router.push("/height/new")}
+        />
         <Title>{baby.name}</Title>
         <Muted>
           {formatDay(baby.birthDate, app.locale)} · {formatWeight(baby.birthWeightG, app.weightUnit)}
