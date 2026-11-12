@@ -1,6 +1,6 @@
 # Baby Log
 
-A phone log for one baby’s feeds, diapers, sleep, weights, and care. Personal sideload, not a store release. Latest APK: v1.3.18-prototype (`versionCode` 27).
+A phone log for one baby’s feeds, diapers, sleep, weights, and care. Personal sideload, not a store release. Latest APK: v1.3.19-prototype (`versionCode` 28).
 
 The handoff is [docs/PRODUCT.md](docs/PRODUCT.md). Working rules are in [AGENTS.md](AGENTS.md). Update `docs/PRODUCT.md` in the same pull request as any feature or product decision. Branch from `main` and open pull requests into `main`.
 
@@ -49,7 +49,7 @@ cd android && ./gradlew assembleRelease
 
 ## What you can do
 
-Home has folder tabs for Feed, Change, and Sleep. Feed shows Left, Right, and Bottle. Change has Log. Sleep has Start. A running timer sits in that tab's action area. The five newest rows of that type, that tab's 7-day chart, and a weight card follow. Data opens with a Stats card, then the same weight chart, the three day charts, and a 24-hour clock. Care lists the KDCA 2025 schedule and custom to-dos. Two parents share one household from Settings. The product details, themes, and chart rules are in [docs/PRODUCT.md](docs/PRODUCT.md).
+Home has folder tabs for Feed, Change, and Sleep. Feed shows Left, Right, and Bottle. Change has Log. Sleep has Start. A running timer sits in that tab's action area. The five newest rows of that type, that tab's 7-day chart, and a weight card follow. Data opens with a Stats card, then the same weight chart, the three day charts, and a 24-hour clock. Care lists the KDCA 2025 schedule by age. Two parents share one household from Settings. The product details, themes, and chart rules are in [docs/PRODUCT.md](docs/PRODUCT.md).
 
 The ranges are descriptions from the cited pages. The app does not say a number is too much or not enough.
 
