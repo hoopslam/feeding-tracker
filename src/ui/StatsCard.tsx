@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import type { ActivityStats } from "@/data/repository";
 import { getRepository } from "@/data/sqliteRepository";
@@ -22,6 +22,8 @@ export function StatsCard({
   weightUnit,
   refreshKey,
   now,
+  onAddWeight,
+  onAddHeight,
 }: {
   locale: Locale;
   babyName: string;
@@ -33,6 +35,8 @@ export function StatsCard({
   weightUnit: WeightUnit;
   refreshKey: string;
   now: number;
+  onAddWeight: () => void;
+  onAddHeight: () => void;
 }) {
   const colors = useColors();
   const [stats, setStats] = useState<ActivityStats | null>(null);
@@ -58,12 +62,11 @@ export function StatsCard({
     };
   }, [babyId, minute, refreshKey, start, today]);
 
-  const lines: { label: string; value: string }[] = [
+  const lines: { label: string; value: string; action?: { label: string; onPress: () => void } }[] = [
     { label: t("statsAge"), value: formatAge(ageDays, locale) },
-    { label: t("statsWeight"), value: formatStatWeight(weightG, weightUnit) },
+    { label: t("statsWeight"), value: formatStatWeight(weightG, weightUnit), action: { label: t("addWeight"), onPress: onAddWeight } },
   ];
   if (gainG != null) lines.push({ label: t("statsGain"), value: signedStatWeight(gainG, weightUnit) });
-  if (latestHeight) lines.push({ label: t("statsHeight"), value: formatStatHeight(latestHeight.heightCm, weightUnit) });
 
   const recent: { label: string; value: string }[] = [];
   if (stats) {
@@ -93,8 +96,16 @@ export function StatsCard({
         {formatDay(birthDate, locale)} · {formatWeight(birthWeightG, weightUnit)}
       </Text>
       {lines.map((line) => (
-        <Fact key={line.label} label={line.label} value={line.value} />
+        <Fact key={line.label} label={line.label} value={line.value} action={line.action} />
       ))}
+      <View style={styles.heightRow}>
+        <Text style={{ color: colors.ink, flex: 1 }}>
+          {t("statsHeight")}: {latestHeight ? formatStatHeight(latestHeight.heightCm, weightUnit) : "—"}
+        </Text>
+        <Pressable accessibilityRole="button" onPress={onAddHeight} style={[styles.smallAdd, { backgroundColor: colors.growth }]}>
+          <Text style={{ color: colors.onAccent, fontWeight: "800" }}>{t("addHeight")}</Text>
+        </Pressable>
+      </View>
       {recent.length > 0 ? <Text style={[styles.section, { color: colors.ink }]}>{t("statsLast7")}</Text> : null}
       {recent.map((line) => (
         <Fact key={line.label} label={line.label} value={line.value} />
@@ -103,12 +114,27 @@ export function StatsCard({
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({
+  label,
+  value,
+  action,
+}: {
+  label: string;
+  value: string;
+  action?: { label: string; onPress: () => void };
+}) {
   const colors = useColors();
   return (
-    <Text style={{ color: colors.ink }}>
-      {label}: {value}
-    </Text>
+    <View style={styles.fact}>
+      <Text style={{ color: colors.ink, flex: 1 }}>
+        {label}: {value}
+      </Text>
+      {action ? (
+        <Pressable accessibilityRole="button" onPress={action.onPress} style={[styles.smallAdd, { backgroundColor: colors.growth }]}>
+          <Text style={{ color: colors.onAccent, fontWeight: "800" }}>{action.label}</Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -161,4 +187,7 @@ function signedStatWeight(grams: number, unit: WeightUnit): string {
 const styles = StyleSheet.create({
   title: { fontSize: 18, fontWeight: "800" },
   section: { fontSize: 16, fontWeight: "800", marginTop: 8 },
+  fact: { flexDirection: "row", alignItems: "center", gap: 8 },
+  heightRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  smallAdd: { minHeight: 36, borderRadius: 12, paddingHorizontal: 12, alignItems: "center", justifyContent: "center" },
 });

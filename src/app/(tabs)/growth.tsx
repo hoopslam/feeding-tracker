@@ -13,7 +13,8 @@ import { WeightChart } from "@/ui/WeightChart";
 import { StatsCard } from "@/ui/StatsCard";
 import { WeekChart } from "@/ui/WeekCharts";
 import { useColors } from "@/ui/theme";
-import { BigButton, Card, Disclaimer, InfoLine, Screen } from "@/ui/ui";
+import { Card, Disclaimer, InfoLine, Screen } from "@/ui/ui";
+import { tapHaptic } from "@/ui/haptics";
 import { useCoarseNow, useNow } from "@/ui/useNow";
 
 export default function GrowthScreen() {
@@ -43,18 +44,6 @@ export default function GrowthScreen() {
   return (
     <Screen padBottom={false}>
       <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={styles.content}>
-        <BigButton
-          label={t("addWeight")}
-          background={colors.primary}
-          color={colors.onAccent}
-          onPress={() => router.push("/weight/new")}
-        />
-        <BigButton
-          label={t("addHeight")}
-          background={colors.growth}
-          color={colors.onAccent}
-          onPress={() => router.push("/height/new")}
-        />
         <View
           onLayout={(event) => {
             compareY.current = event.nativeEvent.layout.y;
@@ -67,6 +56,8 @@ export default function GrowthScreen() {
           locale={app.locale}
           babyName={baby.name}
           babyId={baby.id}
+          onAddWeight={() => router.push("/weight/new")}
+          onAddHeight={() => router.push("/height/new")}
           birthDate={baby.birthDate}
           birthWeightG={baby.birthWeightG}
           weights={app.weights}
@@ -87,7 +78,18 @@ export default function GrowthScreen() {
             compact
             weightUnit={app.weightUnit}
             babyName={baby.name}
+            currentLabel={false}
           />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              tapHaptic();
+              router.push("/weight/new");
+            }}
+            style={[styles.add, { backgroundColor: colors.growth }]}
+          >
+            <Text style={{ color: colors.onAccent, fontWeight: "800", fontSize: 16 }}>{t("homeAddWeight")}</Text>
+          </Pressable>
           <InfoLine summary={t("chartAge")} detail={t("whoAttribution")} />
         </Card>
 
@@ -104,7 +106,18 @@ export default function GrowthScreen() {
             compact
             weightUnit={app.weightUnit}
             babyName={baby.name}
+            currentLabel={false}
           />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              tapHaptic();
+              router.push("/height/new");
+            }}
+            style={[styles.add, { backgroundColor: colors.growth }]}
+          >
+            <Text style={{ color: colors.onAccent, fontWeight: "800", fontSize: 16 }}>{t("addHeight")}</Text>
+          </Pressable>
           <InfoLine summary={t("heightChartTitle")} detail={`${t("heightNote")} ${t("whoAttribution")}`} />
         </Card>
 
@@ -163,6 +176,7 @@ export default function GrowthScreen() {
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 14, paddingBottom: 8 },
   chartTitle: { fontSize: 18, fontWeight: "800" },
+  add: { minHeight: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", marginTop: 4 },
   figure: { fontSize: 26, lineHeight: 32, fontWeight: "800" },
   gain: { gap: 4, paddingTop: 8 },
   weightRow: {
