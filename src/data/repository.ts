@@ -31,7 +31,14 @@ export type OutboxEntry = {
   entityId: string;
   attempts: number;
   nextAttemptAt: string | null;
+  /** Insert order. End-then-start commits enqueue the ended row first. */
+  seq: number;
 };
+
+export type SessionWrite =
+  | { kind: "feed"; row: Feed }
+  | { kind: "sleep"; row: Sleep }
+  | { kind: "diaper"; row: Diaper };
 
 /**
  * Phone-local store. Screens depend on this interface, not on SQLite.
@@ -61,6 +68,10 @@ export interface Repository {
   activityStats(babyId: string, startDate: string, endDate: string, nowIso: string): Promise<ActivityStats>;
   getFeedById(id: string): Promise<Feed | null>;
   saveFeed(feed: Feed, options?: { enqueue?: boolean }): Promise<void>;
+  /** One transaction: write these rows, then enqueue them in the same order. */
+  commitBatch(items: readonly SessionWrite[]): Promise<void>;
+  /** Ends older open breast, bottle, and sleep rows so one of each type stays open. */
+  keepNewestOpen(babyId: string, nowIso: string): Promise<void>;
   softDeleteFeed(id: string, atIso: string): Promise<void>;
   listWeights(babyId: string): Promise<WeightEntry[]>;
   getWeightById(id: string): Promise<WeightEntry | null>;

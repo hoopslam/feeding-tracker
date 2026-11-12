@@ -108,6 +108,11 @@ export default function HomeScreen() {
   const lms = weightAge >= 0 && weightAge <= 730 ? weightForAgeLms(baby.sex, weightAge) : null;
   const percentile = lms ? describePercentile(zScore(lms, weight.latestG / 1000)) : null;
   const signed = signedWeight(weight.deltaG, app.weightUnit);
+  const endedSleep = (nowIso: string) => {
+    if (!openSleep || Date.parse(nowIso) < Date.parse(openSleep.startedAt)) return [];
+    return [{ kind: "sleep" as const, row: { ...openSleep, endedAt: nowIso, updatedAt: nowIso } }];
+  };
+
   const startSide = async (side: Side) => {
     if (busy.current || active) return;
     busy.current = true;
@@ -122,7 +127,7 @@ export default function HomeScreen() {
         side,
         nowIso,
       });
-      await app.persistFeed(feed);
+      await app.persistBatch([...endedSleep(nowIso), { kind: "feed", row: feed }]);
     } finally {
       busy.current = false;
     }
@@ -144,7 +149,7 @@ export default function HomeScreen() {
         ml: latestBottleDefaults(app.feeds).ml,
         contents: "formula",
       });
-      await app.persistFeed(feed);
+      await app.persistBatch([...endedSleep(nowIso), { kind: "feed", row: feed }]);
     } finally {
       busy.current = false;
     }
@@ -165,7 +170,7 @@ export default function HomeScreen() {
         atIso: nowIso,
         nowIso,
       });
-      await app.persistDiaper(row);
+      await app.persistBatch([...endedSleep(nowIso), { kind: "diaper", row }]);
       showDiaperToast(row.id);
     } finally {
       busy.current = false;
@@ -234,7 +239,20 @@ export default function HomeScreen() {
     try {
       const nowIso = new Date().toISOString();
       const row = startSleep({ id: createId(), householdId: app.householdId, babyId: baby.id, nowIso });
-      await app.persistSleep(row);
+      const ended: import("@/data/repository").SessionWrite[] = [];
+      if (active) {
+        const stopped = stopFeed(active, nowIso);
+        if (stopped.endedAt) ended.push({ kind: "feed", row: stopped });
+      }
+      if (bottle && Date.parse(nowIso) >= Date.parse(bottle.startedAt)) {
+        const typed = Math.round(Number(mlDraft));
+        const ml = typed >= 1 && typed <= 500 ? typed : bottle.bottleMl ?? 90;
+        ended.push({
+          kind: "feed",
+          row: { ...bottle, endedAt: nowIso, bottleMl: ml, bottleContents: bottle.bottleContents ?? "formula", updatedAt: nowIso },
+        });
+      }
+      await app.persistBatch([...ended, { kind: "sleep", row }]);
     } finally {
       busy.current = false;
     }

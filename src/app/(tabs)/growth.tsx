@@ -13,7 +13,7 @@ import { WeightChart } from "@/ui/WeightChart";
 import { StatsCard } from "@/ui/StatsCard";
 import { WeekChart } from "@/ui/WeekCharts";
 import { useColors } from "@/ui/theme";
-import { BigButton, Card, Disclaimer, InfoLine, Muted, Screen, Title } from "@/ui/ui";
+import { BigButton, Card, Disclaimer, InfoLine, Screen } from "@/ui/ui";
 import { useCoarseNow, useNow } from "@/ui/useNow";
 
 export default function GrowthScreen() {
@@ -55,10 +55,6 @@ export default function GrowthScreen() {
           color={colors.onAccent}
           onPress={() => router.push("/height/new")}
         />
-        <Title>{baby.name}</Title>
-        <Muted>
-          {formatDay(baby.birthDate, app.locale)} · {formatWeight(baby.birthWeightG, app.weightUnit)}
-        </Muted>
         <View
           onLayout={(event) => {
             compareY.current = event.nativeEvent.layout.y;
@@ -69,6 +65,7 @@ export default function GrowthScreen() {
         />
         <StatsCard
           locale={app.locale}
+          babyName={baby.name}
           babyId={baby.id}
           birthDate={baby.birthDate}
           birthWeightG={baby.birthWeightG}

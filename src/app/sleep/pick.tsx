@@ -4,6 +4,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { todayDateKey } from "@/domain/dates";
+import { activeFeed, openBottle, stopFeed } from "@/domain/feeds";
 import { activeSleep, startSleep } from "@/domain/sleep";
 import type { Sleep } from "@/domain/types";
 import { translate } from "@/i18n";
@@ -63,7 +64,26 @@ export default function SleepPickScreen() {
         babyId: baby.id,
         nowIso,
       });
-      await app.persistSleep(row);
+      const ended: { kind: "feed"; row: ReturnType<typeof stopFeed> }[] = [];
+      const breast = activeFeed(app.feeds);
+      if (breast) {
+        const stopped = stopFeed(breast, nowIso);
+        if (stopped.endedAt) ended.push({ kind: "feed", row: stopped });
+      }
+      const bottle = openBottle(app.feeds);
+      if (bottle && Date.parse(nowIso) >= Date.parse(bottle.startedAt)) {
+        ended.push({
+          kind: "feed",
+          row: {
+            ...bottle,
+            endedAt: nowIso,
+            bottleMl: bottle.bottleMl ?? 90,
+            bottleContents: bottle.bottleContents ?? "formula",
+            updatedAt: nowIso,
+          },
+        });
+      }
+      await app.persistBatch([...ended, { kind: "sleep", row }]);
       router.replace(`/sleep/${row.id}`);
     } finally {
       busy.current = false;

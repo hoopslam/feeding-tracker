@@ -10,7 +10,8 @@ import {
   assertPage,
 } from "@/data/homeQueries";
 import { createId } from "@/data/id";
-import type { ActivityItem, ActivityStats, PageResult, Repository } from "@/data/repository";
+import { stopFeed } from "@/domain/feeds";
+import type { ActivityItem, ActivityStats, PageResult, Repository, SessionWrite } from "@/data/repository";
 import type {
   Baby,
   BottleContents,
@@ -759,6 +760,47 @@ class SqliteRepository implements Repository {
     if (options?.enqueue !== false) await this.enqueue("feed", feed.id);
   }
 
+  async keepNewestOpen(babyId: string, nowIso: string): Promise<void> {
+    const feeds = await this.listFeeds(babyId);
+    const sleeps = await this.listSleeps(babyId);
+    const items: SessionWrite[] = [];
+    const breast = feeds
+      .filter((row) => row.kind === "breast" && row.deletedAt == null && row.endedAt == null)
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt) || b.id.localeCompare(a.id));
+    const bottles = feeds
+      .filter((row) => row.kind === "bottle" && row.deletedAt == null && row.endedAt == null)
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt) || b.id.localeCompare(a.id));
+    const openSleeps = sleeps
+      .filter((row) => row.deletedAt == null && row.endedAt == null)
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt) || b.id.localeCompare(a.id));
+    for (const row of breast.slice(1)) items.push({ kind: "feed", row: endedFeed(row, nowIso) });
+    for (const row of bottles.slice(1)) items.push({ kind: "feed", row: { ...row, endedAt: endAt(row.startedAt, nowIso), updatedAt: nowIso } });
+    for (const row of openSleeps.slice(1)) {
+      items.push({ kind: "sleep", row: { ...row, endedAt: endAt(row.startedAt, nowIso), updatedAt: nowIso } });
+    }
+    if (items.length > 0) await this.commitBatch(items);
+  }
+
+  async commitBatch(items: readonly SessionWrite[]): Promise<void> {
+    if (items.length === 0) return;
+    await this.db.withTransactionAsync(async () => {
+      for (const item of items) {
+        if (item.kind === "feed") await this.saveFeed(item.row, { enqueue: false });
+        if (item.kind === "sleep") await this.saveSleep(item.row, { enqueue: false });
+        if (item.kind === "diaper") await this.saveDiaper(item.row, { enqueue: false });
+        const id = item.kind === "feed" ? item.row.id : item.kind === "sleep" ? item.row.id : item.row.id;
+        await this.db.runAsync(
+          `insert into outbox (entity, entity_id, attempts, next_attempt_at)
+           values (?, ?, 0, null)
+           on conflict (entity, entity_id) do update set attempts = 0, next_attempt_at = null`,
+          item.kind,
+          id,
+        );
+      }
+    });
+    onLocalWrite?.();
+  }
+
   async softDeleteFeed(id: string, atIso: string): Promise<void> {
     await this.db.runAsync(
       "update feeds set deleted_at = ?, updated_at = ? where id = ?",
@@ -1173,13 +1215,14 @@ class SqliteRepository implements Repository {
     await this.enqueue("weight", id);
   }
 
-  async listOutbox(): Promise<{ entity: SyncEntity; entityId: string; attempts: number; nextAttemptAt: string | null }[]> {
+  async listOutbox(): Promise<{ entity: SyncEntity; entityId: string; attempts: number; nextAttemptAt: string | null; seq: number }[]> {
     const rows = await this.db.getAllAsync<{
       entity: string;
       entity_id: string;
       attempts: number | null;
       next_attempt_at: string | null;
-    }>("select entity, entity_id, attempts, next_attempt_at from outbox");
+      seq: number;
+    }>("select entity, entity_id, attempts, next_attempt_at, rowid as seq from outbox order by rowid");
     return rows.flatMap((row) =>
       isEntity(row.entity)
         ? [
@@ -1188,6 +1231,7 @@ class SqliteRepository implements Repository {
               entityId: row.entity_id,
               attempts: Number(row.attempts) || 0,
               nextAttemptAt: row.next_attempt_at,
+              seq: Number(row.seq) || 0,
             },
           ]
         : [],
@@ -1268,6 +1312,15 @@ export function setLocalWriteListener(listener: (() => void) | null): void {
 let opening: Promise<Repository> | null = null;
 
 /** Local calendar day for an ISO instant stored with a `T` and a `Z`. */
+function endAt(startedAt: string, nowIso: string): string {
+  return Date.parse(nowIso) >= Date.parse(startedAt) ? nowIso : startedAt;
+}
+
+function endedFeed(row: Feed, nowIso: string): Feed {
+  const ended = stopFeed(row, endAt(row.startedAt, nowIso));
+  return ended.endedAt ? ended : { ...row, endedAt: endAt(row.startedAt, nowIso), updatedAt: nowIso };
+}
+
 function localDaySql(column: string): string {
   return `date(replace(substr(${column}, 1, 19), 'T', ' '), 'localtime')`;
 }

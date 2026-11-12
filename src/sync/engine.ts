@@ -668,10 +668,14 @@ async function applyPull<T extends Stamp & { householdId: string }>(
 }
 
 async function pushOutbox(repository: Repository, householdId: string, userId: string): Promise<void> {
-  const rank: Record<SyncEntity, number> = { baby: 0, feed: 1, weight: 2, diaper: 3, vaccine: 4, todo: 5, sleep: 6, height: 7 };
   const nowIso = new Date().toISOString();
   const { due } = partitionOutbox(await repository.listOutbox(), nowIso);
-  const items = due.sort((left, right) => rank[left.entity] - rank[right.entity]);
+  const items = due.sort((left, right) => {
+    const baby = (entity: string) => (entity === "baby" ? 0 : 1);
+    const byBaby = baby(left.entity) - baby(right.entity);
+    if (byBaby !== 0) return byBaby;
+    return left.seq - right.seq;
+  });
   for (const item of items) {
     const row = await loadRow(repository, item.entity, item.entityId);
     if (!row || row.householdId !== householdId) {
