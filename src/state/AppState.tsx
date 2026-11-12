@@ -49,6 +49,7 @@ type AppData = {
   remindersDenied: boolean;
   persistBaby: (baby: Baby) => Promise<void>;
   persistFeed: (feed: Feed) => Promise<void>;
+  persistBatch: (items: import("@/data/repository").SessionWrite[]) => Promise<void>;
   removeFeed: (id: string) => Promise<void>;
   persistWeight: (weight: WeightEntry) => Promise<void>;
   removeWeight: (id: string) => Promise<void>;
@@ -121,6 +122,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       repository.getSetting("theme"),
       repository.getSetting("remindersEnabled"),
     ]);
+    if (nextBaby) await repository.keepNewestOpen(nextBaby.id, new Date().toISOString());
     const nextFeeds = nextBaby ? await repository.listFeeds(nextBaby.id) : [];
     const nextWeights = nextBaby ? await repository.listWeights(nextBaby.id) : [];
     const nextHeights = nextBaby ? await repository.listHeights(nextBaby.id) : [];
@@ -194,6 +196,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     async (feed: Feed) => {
       const repository = await getRepository();
       await repository.saveFeed(feed);
+      await reload();
+    },
+    [reload],
+  );
+
+  const persistBatch = useCallback(
+    async (items: import("@/data/repository").SessionWrite[]) => {
+      const repository = await getRepository();
+      await repository.commitBatch(items);
       await reload();
     },
     [reload],
@@ -438,6 +449,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       remindersDenied,
       persistBaby,
       persistFeed,
+      persistBatch,
       removeFeed,
       persistWeight,
       removeWeight,
@@ -490,6 +502,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       remindersDenied,
       persistBaby,
       persistFeed,
+      persistBatch,
       removeFeed,
       persistWeight,
       removeWeight,

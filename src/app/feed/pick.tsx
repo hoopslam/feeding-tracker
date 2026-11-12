@@ -12,6 +12,7 @@ import {
   startBreastFeed,
   suggestedNextSide,
 } from "@/domain/feeds";
+import { activeSleep } from "@/domain/sleep";
 import type { Feed, Side } from "@/domain/types";
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
@@ -84,7 +85,12 @@ export default function FeedPickScreen() {
         ml: defaults.ml,
         contents: defaults.contents,
       });
-      await app.persistFeed(feed);
+      const sleeping = activeSleep(app.sleeps);
+      const ended =
+        sleeping && Date.parse(nowIso) >= Date.parse(sleeping.startedAt)
+          ? [{ kind: "sleep" as const, row: { ...sleeping, endedAt: nowIso, updatedAt: nowIso } }]
+          : [];
+      await app.persistBatch([...ended, { kind: "feed", row: feed }]);
       router.replace(`/feed/${feed.id}`);
     } finally {
       busy.current = false;
@@ -109,7 +115,12 @@ export default function FeedPickScreen() {
         side,
         nowIso,
       });
-      await app.persistFeed(feed);
+      const sleeping = activeSleep(app.sleeps);
+      const ended =
+        sleeping && Date.parse(nowIso) >= Date.parse(sleeping.startedAt)
+          ? [{ kind: "sleep" as const, row: { ...sleeping, endedAt: nowIso, updatedAt: nowIso } }]
+          : [];
+      await app.persistBatch([...ended, { kind: "feed", row: feed }]);
       router.back();
     } finally {
       busy.current = false;

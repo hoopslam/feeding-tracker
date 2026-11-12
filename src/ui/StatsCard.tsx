@@ -6,12 +6,14 @@ import { getRepository } from "@/data/sqliteRepository";
 import { addDays, calendarDaysBetween, todayDateKey } from "@/domain/dates";
 import type { WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
-import { formatAge } from "@/i18n/format";
+import { formatAge, formatDay } from "@/i18n/format";
+import { formatWeight } from "@/domain/measure";
 import { useColors } from "@/ui/theme";
 import { Card } from "@/ui/ui";
 
 export function StatsCard({
   locale,
+  babyName,
   babyId,
   birthDate,
   birthWeightG,
@@ -22,6 +24,7 @@ export function StatsCard({
   now,
 }: {
   locale: Locale;
+  babyName: string;
   babyId: string;
   birthDate: string;
   birthWeightG: number;
@@ -85,7 +88,10 @@ export function StatsCard({
 
   return (
     <Card>
-      <Text style={[styles.title, { color: colors.ink }]}>{t("statsTitle")}</Text>
+      <Text style={[styles.title, { color: colors.ink }]}>{babyName.trim() || t("babyProfile")}</Text>
+      <Text style={{ color: colors.muted }}>
+        {formatDay(birthDate, locale)} · {formatWeight(birthWeightG, weightUnit)}
+      </Text>
       {lines.map((line) => (
         <Fact key={line.label} label={line.label} value={line.value} />
       ))}
