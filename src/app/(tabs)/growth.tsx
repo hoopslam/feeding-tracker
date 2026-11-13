@@ -3,9 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 
 import { todayDateKey } from "@/domain/dates";
-import { formatWeight } from "@/domain/measure";
 import { translate } from "@/i18n";
-import { formatDay } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { dataStamp } from "@/ui/useHomeLog";
 import { DayClock } from "@/ui/DayClock";
@@ -67,7 +65,12 @@ export default function GrowthScreen() {
           now={coarse}
         />
         <Card>
-          <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("chartTitle")}</Text>
+          <View style={styles.chartHead}>
+            <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("chartTitle")}</Text>
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push("/weight/entries")}>
+              <Text style={{ color: colors.primary, fontWeight: "700" }}>{t("entries")}</Text>
+            </Pressable>
+          </View>
           <WeightChart
             locale={app.locale}
             sex={baby.sex}
@@ -94,7 +97,12 @@ export default function GrowthScreen() {
         </Card>
 
         <Card>
-          <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("heightChartTitle")}</Text>
+          <View style={styles.chartHead}>
+            <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("heightChartTitle")}</Text>
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push("/height/entries")}>
+              <Text style={{ color: colors.primary, fontWeight: "700" }}>{t("entries")}</Text>
+            </Pressable>
+          </View>
           <WeightChart
             locale={app.locale}
             sex={baby.sex}
@@ -143,30 +151,6 @@ export default function GrowthScreen() {
             locale={app.locale}
           />
         </Card>
-        {app.heights.map((height) => (
-          <Pressable
-            key={height.id}
-            accessibilityRole="button"
-            onPress={() => router.push(`/height/${height.id}`)}
-            style={[styles.weightRow, { borderColor: colors.line }]}
-          >
-            <Text style={{ color: colors.ink, fontWeight: "700" }}>{formatDay(height.measuredOn, app.locale)}</Text>
-            <Text style={{ color: colors.muted }}>
-              {app.weightUnit === "lbs" ? `${(height.heightCm / 2.54).toFixed(1)} in` : `${height.heightCm.toFixed(1)} cm`}
-            </Text>
-          </Pressable>
-        ))}
-        {app.weights.map((weight) => (
-          <Pressable
-            key={weight.id}
-            accessibilityRole="button"
-            onPress={() => router.push(`/weight/${weight.id}`)}
-            style={[styles.weightRow, { borderColor: colors.line }]}
-          >
-            <Text style={{ color: colors.ink, fontWeight: "700" }}>{formatDay(weight.measuredOn, app.locale)}</Text>
-            <Text style={{ color: colors.muted }}>{formatWeight(weight.weightG, app.weightUnit)}</Text>
-          </Pressable>
-        ))}
         <Disclaimer text={t("disclaimerFull")} />
       </ScrollView>
     </Screen>
@@ -175,16 +159,7 @@ export default function GrowthScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 14, paddingBottom: 8 },
-  chartTitle: { fontSize: 18, fontWeight: "800" },
+  chartHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  chartTitle: { fontSize: 18, fontWeight: "800", flex: 1 },
   add: { minHeight: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", marginTop: 4 },
-  figure: { fontSize: 26, lineHeight: 32, fontWeight: "800" },
-  gain: { gap: 4, paddingTop: 8 },
-  weightRow: {
-    minHeight: 48,
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 8,
-  },
 });
