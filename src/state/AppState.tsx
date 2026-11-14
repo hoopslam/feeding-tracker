@@ -11,9 +11,9 @@ import {
 import { enableReminders, syncLocalReminders } from "@/care/notify";
 import { reminderPlans } from "@/care/reminders";
 import { getRepository } from "@/data/sqliteRepository";
-import type { Baby, Diaper, Feed, Todo, VaccineRecord, WeightEntry, WeightUnit } from "@/domain/types";
+import type { Baby, Diaper, Feed, HeightEntry, Sleep, Todo, VaccineRecord, WeightEntry, WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
-import { setThemeChoice, type ThemeChoice } from "@/ui/theme";
+import { migrateTheme, setThemeChoice, type ThemeChoice } from "@/ui/theme";
 import { formatDay } from "@/i18n/format";
 import { completeAuthFromUrl, sendEmailCode, signOutAccount, verifyEmailCode } from "@/sync/auth";
 import { signInWithGoogle, signOutGoogle } from "@/sync/google";
@@ -36,7 +36,9 @@ type AppData = {
   baby: Baby | null;
   feeds: Feed[];
   weights: WeightEntry[];
+  heights: HeightEntry[];
   diapers: Diaper[];
+  sleeps: Sleep[];
   vaccines: VaccineRecord[];
   todos: Todo[];
   locale: Locale;
@@ -47,11 +49,16 @@ type AppData = {
   remindersDenied: boolean;
   persistBaby: (baby: Baby) => Promise<void>;
   persistFeed: (feed: Feed) => Promise<void>;
+  persistBatch: (items: import("@/data/repository").SessionWrite[]) => Promise<void>;
   removeFeed: (id: string) => Promise<void>;
   persistWeight: (weight: WeightEntry) => Promise<void>;
   removeWeight: (id: string) => Promise<void>;
+  persistHeight: (height: HeightEntry) => Promise<void>;
+  removeHeight: (id: string) => Promise<void>;
   persistDiaper: (row: Diaper) => Promise<void>;
   removeDiaper: (id: string) => Promise<void>;
+  persistSleep: (row: Sleep) => Promise<void>;
+  removeSleep: (id: string) => Promise<void>;
   persistVaccine: (row: VaccineRecord) => Promise<void>;
   removeVaccine: (id: string) => Promise<void>;
   persistTodo: (row: Todo) => Promise<void>;
@@ -85,12 +92,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [baby, setBaby] = useState<Baby | null>(null);
   const [feeds, setFeeds] = useState<Feed[]>([]);
   const [weights, setWeights] = useState<WeightEntry[]>([]);
+  const [heights, setHeights] = useState<HeightEntry[]>([]);
   const [diapers, setDiapers] = useState<Diaper[]>([]);
+  const [sleeps, setSleeps] = useState<Sleep[]>([]);
   const [vaccines, setVaccines] = useState<VaccineRecord[]>([]);
   const [todos, setTodos] = useState<Todo[]>([]);
   const [locale, setLocaleState] = useState<Locale>("en");
   const [weightUnit, setWeightUnitState] = useState<WeightUnit>("kg");
-  const [theme, setThemeState] = useState<ThemeChoice>("system");
+  const [theme, setThemeState] = useState<ThemeChoice>("night");
   const [remindersEnabled, setRemindersEnabledState] = useState(false);
   const [remindersDenied, setRemindersDenied] = useState(false);
   const [authProblem, setAuthProblem] = useState<string | null>(null);
@@ -113,24 +122,29 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       repository.getSetting("theme"),
       repository.getSetting("remindersEnabled"),
     ]);
+    if (nextBaby) await repository.keepNewestOpen(nextBaby.id, new Date().toISOString());
     const nextFeeds = nextBaby ? await repository.listFeeds(nextBaby.id) : [];
     const nextWeights = nextBaby ? await repository.listWeights(nextBaby.id) : [];
+    const nextHeights = nextBaby ? await repository.listHeights(nextBaby.id) : [];
     const nextDiapers = nextBaby ? await repository.listDiapers(nextBaby.id) : [];
+    const nextSleeps = nextBaby ? await repository.listSleeps(nextBaby.id) : [];
     const nextVaccines = nextBaby ? await repository.listVaccines(nextBaby.id) : [];
     const nextTodos = nextBaby ? await repository.listTodos(nextBaby.id) : [];
     setHouseholdId(nextHousehold);
     setBaby(nextBaby);
     setFeeds(nextFeeds);
     setWeights(nextWeights);
+    setHeights(nextHeights);
     setDiapers(nextDiapers);
+    setSleeps(nextSleeps);
     setVaccines(nextVaccines);
     setTodos(nextTodos);
     setLocaleState(language === "ko" || language === "en" ? language : "en");
     setWeightUnitState(unit === "lbs" ? "lbs" : "kg");
-    const nextTheme: ThemeChoice =
-      savedTheme === "light" || savedTheme === "dark" || savedTheme === "amber" ? savedTheme : "system";
+    const nextTheme = migrateTheme(savedTheme);
     setThemeState(nextTheme);
     setThemeChoice(nextTheme);
+    if (savedTheme !== nextTheme) void repository.setSetting("theme", nextTheme);
     setRemindersEnabledState(reminders === "1");
   }, []);
 
@@ -187,6 +201,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [reload],
   );
 
+  const persistBatch = useCallback(
+    async (items: import("@/data/repository").SessionWrite[]) => {
+      const repository = await getRepository();
+      await repository.commitBatch(items);
+      await reload();
+    },
+    [reload],
+  );
+
   const removeFeed = useCallback(
     async (id: string) => {
       const repository = await getRepository();
@@ -214,6 +237,24 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [reload],
   );
 
+  const persistHeight = useCallback(
+    async (height: HeightEntry) => {
+      const repository = await getRepository();
+      await repository.saveHeight(height);
+      await reload();
+    },
+    [reload],
+  );
+
+  const removeHeight = useCallback(
+    async (id: string) => {
+      const repository = await getRepository();
+      await repository.softDeleteHeight(id, new Date().toISOString());
+      await reload();
+    },
+    [reload],
+  );
+
   const persistDiaper = useCallback(
     async (row: Diaper) => {
       const repository = await getRepository();
@@ -227,6 +268,24 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     async (id: string) => {
       const repository = await getRepository();
       await repository.softDeleteDiaper(id, new Date().toISOString());
+      await reload();
+    },
+    [reload],
+  );
+
+  const persistSleep = useCallback(
+    async (row: Sleep) => {
+      const repository = await getRepository();
+      await repository.saveSleep(row);
+      await reload();
+    },
+    [reload],
+  );
+
+  const removeSleep = useCallback(
+    async (id: string) => {
+      const repository = await getRepository();
+      await repository.softDeleteSleep(id, new Date().toISOString());
       await reload();
     },
     [reload],
@@ -379,7 +438,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       baby,
       feeds,
       weights,
+      heights,
       diapers,
+      sleeps,
       vaccines,
       todos,
       locale,
@@ -388,11 +449,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       remindersDenied,
       persistBaby,
       persistFeed,
+      persistBatch,
       removeFeed,
       persistWeight,
       removeWeight,
+      persistHeight,
+      removeHeight,
       persistDiaper,
       removeDiaper,
+      persistSleep,
+      removeSleep,
       persistVaccine,
       removeVaccine,
       persistTodo,
@@ -425,7 +491,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       baby,
       feeds,
       weights,
+      heights,
       diapers,
+      sleeps,
       vaccines,
       todos,
       locale,
@@ -434,11 +502,16 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       remindersDenied,
       persistBaby,
       persistFeed,
+      persistBatch,
       removeFeed,
       persistWeight,
       removeWeight,
+      persistHeight,
+      removeHeight,
       persistDiaper,
       removeDiaper,
+      persistSleep,
+      removeSleep,
       persistVaccine,
       removeVaccine,
       persistTodo,

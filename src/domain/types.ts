@@ -94,6 +94,35 @@ export type Todo = {
   createdBy?: string | null;
 };
 
+export type Sleep = {
+  id: string;
+  householdId: string;
+  babyId: string;
+  startedAt: string;
+  /** Null while the timer is still running. */
+  endedAt: string | null;
+  note: string | null;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+  createdBy?: string | null;
+};
+
+export type HeightEntry = {
+  id: string;
+  householdId: string;
+  babyId: string;
+  /** Calendar date `YYYY-MM-DD`. */
+  measuredOn: string;
+  /** Centimeters. */
+  heightCm: number;
+  note: string | null;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+  createdBy?: string | null;
+};
+
 export type WeightEntry = {
   id: string;
   householdId: string;

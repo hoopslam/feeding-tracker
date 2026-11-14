@@ -3,9 +3,11 @@ import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Line, Path, Polyline, Rect, Text as SvgText } from "react-native-svg";
 
 import { calendarDaysBetween } from "@/domain/dates";
+import { latestWeightDelta } from "@/domain/growth";
 import { PERCENTILE_Z, valueAtZ } from "@/domain/lms";
+import { formatWeight } from "@/domain/measure";
 import type { Sex } from "@/domain/types";
-import { weightForAgeLms } from "@/domain/who";
+import { lengthForAgeLms, weightForAgeLms } from "@/domain/who";
 import { translate, type Locale } from "@/i18n";
 import { chartPad, XAxisTitle, xTickY, YAxisTitle, yTickX } from "@/ui/chartAxis";
 import { useColors } from "@/ui/theme";
@@ -22,6 +24,8 @@ export function WeightChart({
   compact = false,
   weightUnit = "kg",
   babyName = "",
+  currentLabel = true,
+  lengths,
 }: {
   locale: Locale;
   sex: Sex;
@@ -32,24 +36,49 @@ export function WeightChart({
   compact?: boolean;
   weightUnit?: "kg" | "lbs";
   babyName?: string;
+  /** Home already prints the named current weight above the chart. */
+  currentLabel?: boolean;
+  /** When set, the chart is length-for-age in centimeters instead of weight. */
+  lengths?: { measuredOn: string; heightCm: number }[];
 }) {
   const colors = useColors();
   const [width, setWidth] = useState(0);
-  const pad = chartPad(compact);
+  const basePad = chartPad(compact);
+  const pad = { ...basePad, bottom: Math.max(basePad.bottom, 34) };
+  const lengthMode = lengths != null;
+  const current = latestWeightDelta(birthWeightG, birthDate, weights);
+  const latestLength = [...(lengths ?? [])].sort((a, b) => a.measuredOn.localeCompare(b.measuredOn)).at(-1);
+  const weightLabel = babyName.trim()
+    ? translate(locale, lengthMode ? "namedHeight" : "namedWeight", { name: babyName.trim() })
+    : translate(locale, lengthMode ? "babyHeightLabel" : "babyWeightLabel");
+  const currentText = lengthMode
+    ? latestLength
+      ? weightUnit === "lbs"
+        ? `${(latestLength.heightCm / 2.54).toFixed(1)} in`
+        : `${latestLength.heightCm.toFixed(1)} cm`
+      : ""
+    : formatWeight(current.latestG, weightUnit);
 
   const model = useMemo(() => {
-    const ages = weights
-      .map((weight) => ({
-        day: calendarDaysBetween(birthDate, weight.measuredOn),
-        kg: weight.weightG / 1000,
-      }))
-      .filter((point) => point.day >= 0 && point.day <= 730);
+    const ages = lengthMode
+      ? (lengths ?? [])
+          .map((row) => ({
+            day: calendarDaysBetween(birthDate, row.measuredOn),
+            kg: row.heightCm,
+          }))
+          .filter((point) => point.day >= 0 && point.day <= 730)
+      : weights
+          .map((weight) => ({
+            day: calendarDaysBetween(birthDate, weight.measuredOn),
+            kg: weight.weightG / 1000,
+          }))
+          .filter((point) => point.day >= 0 && point.day <= 730);
     const latest = Math.max(0, ...ages.map((point) => point.day));
     const xMax = Math.min(730, Math.max(90, latest + 14));
     const step = xMax > 400 ? 2 : 1;
     const bands: { day: number; p3: number; p15: number; p50: number; p85: number; p97: number }[] = [];
     for (let day = 0; day <= xMax; day += step) {
-      const lms = weightForAgeLms(sex, day);
+      const lms = lengthMode ? lengthForAgeLms(sex, day) : weightForAgeLms(sex, day);
       if (!lms) continue;
       bands.push({
         day,
@@ -62,14 +91,14 @@ export function WeightChart({
     }
     const ys = [
       ...bands.flatMap((band) => [band.p3, band.p97]),
-      birthWeightG / 1000,
+      ...(lengthMode ? [] : [birthWeightG / 1000]),
       ...ages.map((point) => point.kg),
     ].filter((value) => Number.isFinite(value));
     const min = Math.min(...ys);
     const max = Math.max(...ys);
-    const span = Math.max(0.4, max - min);
+    const span = Math.max(lengthMode ? 2 : 0.4, max - min);
     return { ages, xMax, bands, yMin: min - span * 0.08, yMax: max + span * 0.08 };
-  }, [birthDate, birthWeightG, sex, weights]);
+  }, [birthDate, birthWeightG, lengthMode, lengths, sex, weights]);
 
   const innerW = Math.max(1, width - pad.left - pad.right);
   const innerH = height - pad.top - pad.bottom;
@@ -103,6 +132,11 @@ export function WeightChart({
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       accessibilityLabel={translate(locale, "chartTitle")}
     >
+      {currentLabel && currentText ? (
+        <Text style={{ color: colors.ink, fontWeight: "800", marginBottom: 4 }}>
+          {weightLabel} {currentText}
+        </Text>
+      ) : null}
       {width > 0 ? (
         <Svg width={width} height={height}>
           {yTicks.map((tick) => (
@@ -125,7 +159,7 @@ export function WeightChart({
               fontSize={labelSize}
               textAnchor="end"
             >
-              {tick.toFixed(1)}
+              {lengthMode ? (weightUnit === "lbs" ? tick / 2.54 : tick).toFixed(1) : tick.toFixed(1)}
             </SvgText>
           ))}
           <Path d={area("p3", "p97")} fill={colors.primaryButton} fillOpacity={0.22} />
@@ -134,14 +168,16 @@ export function WeightChart({
           <Polyline points={line("p97")} fill="none" stroke={colors.primaryButton} strokeWidth={1.25} strokeDasharray="2 3" />
           <Polyline points={line("p50")} fill="none" stroke={colors.ink} strokeWidth={4} />
           <Polyline points={line("p50")} fill="none" stroke={colors.onAccent} strokeWidth={1.75} />
-          <Circle
-            cx={xOf(0)}
-            cy={yOf(birthWeightG / 1000)}
-            r={dot}
-            fill={colors.onAccent}
-            stroke={colors.growth}
-            strokeWidth={2}
-          />
+          {lengthMode ? null : (
+            <Circle
+              cx={xOf(0)}
+              cy={yOf(birthWeightG / 1000)}
+              r={dot}
+              fill={colors.onAccent}
+              stroke={colors.growth}
+              strokeWidth={2}
+            />
+          )}
           {model.ages.map((point) => (
             <Circle
               key={`${point.day}-${point.kg}`}
@@ -154,31 +190,32 @@ export function WeightChart({
             />
           ))}
           {xTicks.map((day) => (
-            <SvgText key={`x-${day}`} x={xOf(day) - 6} y={xTickY(height, compact)} fill={colors.muted} fontSize={labelSize}>
+            <SvgText key={`x-${day}`} x={xOf(day) - 6} y={height - 18} fill={colors.muted} fontSize={labelSize}>
               {Math.round(day / 7)}
             </SvgText>
           ))}
           <YAxisTitle
-            label={weightUnit === "lbs" ? "lbs" : translate(locale, "axisKg")}
+            label={
+              lengthMode
+                ? translate(locale, weightUnit === "lbs" ? "axisIn" : "axisCm")
+                : weightUnit === "lbs"
+                  ? "lbs"
+                  : translate(locale, "axisKg")
+            }
             height={height}
             fill={colors.ink}
             pad={pad}
           />
-          {compact ? null : (
-            <XAxisTitle label={translate(locale, "chartAge")} height={height} fill={colors.ink} pad={pad} />
-          )}
+          <XAxisTitle label={translate(locale, "weeksAxis")} height={height} fill={colors.ink} pad={pad} />
         </Svg>
       ) : (
         <View style={{ height }} />
       )}
-      {compact ? null : (
-        <View style={styles.legend}>
-          <Legend swatch={colors.primaryButton} label={translate(locale, "legendMost")} opacity={0.22} />
-          <Legend swatch={colors.primaryButton} label={translate(locale, "legendMiddle")} opacity={0.45} />
-          <Legend swatch={colors.ink} label={translate(locale, "legendAverage")} />
-          <Legend swatch={colors.ink} label={translate(locale, "legendWeighIns", { name: babyName })} dot />
-        </View>
-      )}
+      <View style={styles.legend}>
+        <Legend swatch={colors.primaryButton} label={translate(locale, "legendMost")} opacity={0.22} />
+        <Legend swatch={colors.primaryButton} label={translate(locale, "legendMiddle")} opacity={0.45} />
+        <Legend swatch={colors.primaryButton} label={translate(locale, "legendDotted")} dashed />
+      </View>
     </View>
   );
 }
@@ -187,22 +224,28 @@ function Legend({
   swatch,
   label,
   dot = false,
+  dashed = false,
   opacity = 1,
 }: {
   swatch: string;
   label: string;
   dot?: boolean;
+  dashed?: boolean;
   opacity?: number;
 }) {
   const colors = useColors();
   return (
     <View style={styles.legendItem}>
-      <View
-        style={[
-          dot ? styles.dot : styles.swatch,
-          { backgroundColor: swatch, borderColor: colors.ink, borderWidth: 1, opacity },
-        ]}
-      />
+      {dashed ? (
+        <View style={[styles.dashed, { borderColor: swatch }]} />
+      ) : (
+        <View
+          style={[
+            dot ? styles.dot : styles.swatch,
+            { backgroundColor: swatch, borderColor: colors.ink, borderWidth: 1, opacity },
+          ]}
+        />
+      )}
       <Text style={{ color: colors.muted, fontSize: 12 }}>{label}</Text>
     </View>
   );
@@ -273,6 +316,7 @@ const styles = StyleSheet.create({
   legend: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 4 },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 4 },
   swatch: { width: 14, height: 10, borderRadius: 2 },
+  dashed: { width: 16, height: 0, borderTopWidth: 2, borderStyle: "dashed" },
   dot: { width: 10, height: 10, borderRadius: 5 },
 });
 

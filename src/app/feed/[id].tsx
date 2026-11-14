@@ -29,12 +29,17 @@ export default function FeedScreen() {
   return (
     <Screen>
       <NavBar
-        title={isBreastOpen(feed) ? t("inProgress") : t("edit")}
+        title={feed.endedAt == null ? t("inProgress") : t("edit")}
         backLabel={t("back")}
         onBack={() => router.back()}
       />
       {isBreastOpen(feed) ? (
-        <LiveFeed feed={feed} locale={app.locale} onSave={app.persistFeed} />
+        <LiveFeed
+          feed={feed}
+          locale={app.locale}
+          onSave={app.persistFeed}
+          onStarted={(next) => router.replace(`/feed/${next.id}`)}
+        />
       ) : (
         <FeedEditor
           locale={app.locale}

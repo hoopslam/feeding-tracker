@@ -5,6 +5,59 @@ import Svg, { Path } from "react-native-svg";
  * get the same shapes. expo-symbols is iOS-only and is not used here.
  */
 
+export function SunIcon({ color, size = 24 }: { color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Z" stroke={color} strokeWidth={2} />
+      <Path
+        d="M12 3.5v1.8M12 18.7v1.8M4.8 4.8l1.3 1.3M17.9 17.9l1.3 1.3M3.5 12h1.8M18.7 12h1.8M4.8 19.2l1.3-1.3M17.9 6.1l1.3-1.3"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
+export function MoonIcon({ color, size = 24 }: { color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M16.2 14.8A6.4 6.4 0 0 1 9.2 4.6 6.6 6.6 0 1 0 19.4 14.8 6.4 6.4 0 0 1 16.2 14.8Z"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function SleepIcon({ color, size = 24 }: { color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M4 16.5h16M6.5 16.5v-2.2h11v2.2M7 14.3c.4-2.4 2.2-4.3 5-4.3s4.6 1.9 5 4.3"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path d="M15.2 5.2h4.2l-4.2 3.6h4.2" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function EllipsisIcon({ color, size = 22 }: { color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M12 6.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4ZM12 13.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4ZM12 20.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Z"
+        fill={color}
+      />
+    </Svg>
+  );
+}
+
 export function GearIcon({ color, size = 24 }: { color: string; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -127,19 +180,30 @@ export function DiaperKindMarks({
   return <DirtyIcon color={color} size={size} />;
 }
 
-/** Custom diaper in the Tabler outline style: 24 grid, 2px round stroke. */
+/** Original diaper outline in the Tabler 24-grid, 2px round-stroke style. Side tabs stick out from the waist. */
 export function DiaperIcon({ color, size = 24 }: { color: string; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
-        d="M7 5h10a1 1 0 0 1 1 1v2c1.5.3 2.5 1.5 2.5 3v.5c0 4-2.8 7-6.5 7h-5c-3.7 0-6.5-3-6.5-7V11c0-1.5 1-2.7 2.5-3V6a1 1 0 0 1 1-1Z"
+        d="M8 7.5h8M7 9.5h10"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
+      <Path
+        d="M7.2 9.5v2.2c0 4.6 2.1 7.8 4.8 7.8s4.8-3.2 4.8-7.8V9.5"
         stroke={color}
         strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Path d="M4 9h2.2v3H4zM17.8 9H20v3h-2.2z" stroke={color} strokeWidth={2} strokeLinejoin="round" />
-      <Path d="M8 6.5h8M9 15h6" stroke={color} strokeWidth={2} strokeLinecap="round" />
+      <Path
+        d="M3.8 9.2h3.4v3.6H3.8zM16.8 9.2H20.2v3.6h-3.4z"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinejoin="round"
+      />
+      <Path d="M9.2 15.2c.8.9 1.7 1.3 2.8 1.3s2-.4 2.8-1.3" stroke={color} strokeWidth={2} strokeLinecap="round" />
     </Svg>
   );
 }

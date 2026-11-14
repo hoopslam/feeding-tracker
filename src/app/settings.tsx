@@ -6,7 +6,8 @@ import type { WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { useApp } from "@/state/AppState";
 import { AccountPanel } from "@/ui/AccountPanel";
-import { useColors, type ThemeChoice } from "@/ui/theme";
+import { ThemeToggle } from "@/ui/ThemeToggle";
+import { useColors } from "@/ui/theme";
 import { BigButton, Choice, Disclaimer, FieldLabel, InfoLine, Muted, NavBar, Screen, TextField, Title } from "@/ui/ui";
 import type { HouseholdChoice } from "@/sync/engine";
 
@@ -32,7 +33,7 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
-      <NavBar title={t("settings")} backLabel={t("back")} onBack={() => router.back()} />
+      <NavBar title={t("settings")} backLabel={t("back")} onBack={() => router.back()} trailing={<ThemeToggle />} />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
         <Title>{app.baby?.name ?? t("appName")}</Title>
         <AccountPanel />
@@ -114,19 +115,6 @@ export default function SettingsScreen() {
             />
           </View>
           {app.remindersDenied ? <Muted>{t("careRemindersDenied")}</Muted> : null}
-        </View>
-        <View style={styles.block}>
-          <FieldLabel>{t("theme")}</FieldLabel>
-          <Choice
-            value={app.theme}
-            onChange={(value) => void app.setTheme(value as ThemeChoice)}
-            options={[
-              { value: "system", label: t("themeSystem") },
-              { value: "light", label: t("themeLight") },
-              { value: "dark", label: t("themeDark") },
-              { value: "amber", label: t("themeAmber") },
-            ]}
-          />
         </View>
         <View style={styles.block}>
           <FieldLabel>{t("weightUnit")}</FieldLabel>

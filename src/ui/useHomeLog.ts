@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import type { ActivityItem } from "@/data/repository";
 import { getRepository } from "@/data/sqliteRepository";
 import { localDayIsoRange } from "@/domain/dates";
 import { PAGE_SIZE } from "@/domain/paging";
-import type { Diaper, Feed } from "@/domain/types";
+import type { Diaper, Feed, Sleep } from "@/domain/types";
 
 export function dataStamp(rows: readonly { updatedAt: string }[]): string {
   let max = "";
@@ -13,12 +14,42 @@ export function dataStamp(rows: readonly { updatedAt: string }[]): string {
   return `${rows.length}:${max}`;
 }
 
-export type ActivityItem =
-  | { kind: "feed"; at: string; feed: Feed }
-  | { kind: "diaper"; at: string; diaper: Diaper };
+export type { ActivityItem };
 
 export function usePagedActivity(babyId: string, refreshKey: string) {
   return useOffsetPage<ActivityItem>(babyId, refreshKey, "activity");
+}
+
+const HOME_ACTIVITY_CAP = 5;
+
+/** Five newest rows of one type. Home must not page further. */
+export function useRecentActivity(babyId: string, kind: "feed" | "change" | "sleep", refreshKey: string) {
+  const [rows, setRows] = useState<ActivityItem[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getRepository().then(async (repository) => {
+      if (!babyId) {
+        if (!cancelled) setRows([]);
+        return;
+      }
+      if (kind === "feed") {
+        const page = await repository.listFeedsPage(babyId, HOME_ACTIVITY_CAP, 0);
+        if (!cancelled) setRows(page.rows.slice(0, HOME_ACTIVITY_CAP).map((feed) => ({ kind: "feed", at: feed.startedAt, feed })));
+      } else if (kind === "change") {
+        const page = await repository.listDiapersPage(babyId, HOME_ACTIVITY_CAP, 0);
+        if (!cancelled) setRows(page.rows.slice(0, HOME_ACTIVITY_CAP).map((diaper) => ({ kind: "diaper", at: diaper.at, diaper })));
+      } else {
+        const page = await repository.listSleepsPage(babyId, HOME_ACTIVITY_CAP, 0);
+        if (!cancelled) setRows(page.rows.slice(0, HOME_ACTIVITY_CAP).map((sleep) => ({ kind: "sleep", at: sleep.startedAt, sleep })));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [babyId, kind, refreshKey]);
+
+  return rows;
 }
 
 export function usePagedFeeds(babyId: string, refreshKey: string) {
@@ -29,7 +60,11 @@ export function usePagedDiapers(babyId: string, refreshKey: string) {
   return useOffsetPage<Diaper>(babyId, refreshKey, "diaper");
 }
 
-function useOffsetPage<T>(babyId: string, refreshKey: string, which: "feed" | "diaper" | "activity") {
+export function usePagedSleeps(babyId: string, refreshKey: string) {
+  return useOffsetPage<Sleep>(babyId, refreshKey, "sleep");
+}
+
+function useOffsetPage<T>(babyId: string, refreshKey: string, which: "feed" | "diaper" | "activity" | "sleep") {
   const [rows, setRows] = useState<T[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const offset = useRef(0);
@@ -49,7 +84,9 @@ function useOffsetPage<T>(babyId: string, refreshKey: string, which: "feed" | "d
             ? await repository.listFeedsPage(babyId, PAGE_SIZE, start)
             : which === "diaper"
               ? await repository.listDiapersPage(babyId, PAGE_SIZE, start)
-              : await repository.listActivityPage(babyId, PAGE_SIZE, start);
+              : which === "sleep"
+                ? await repository.listSleepsPage(babyId, PAGE_SIZE, start)
+                : await repository.listActivityPage(babyId, PAGE_SIZE, start);
         return page as { rows: T[]; hasMore: boolean };
       })
       .then((page) => {

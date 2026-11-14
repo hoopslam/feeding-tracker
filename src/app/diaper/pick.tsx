@@ -1,16 +1,20 @@
 import { useRouter } from "expo-router";
-import { memo, useCallback, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { createId } from "@/data/id";
+import { todayDateKey } from "@/domain/dates";
 import { createDiaper } from "@/domain/diapers";
+import { activeSleep } from "@/domain/sleep";
 import type { Diaper, DiaperKind } from "@/domain/types";
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
 import { showDiaperToast } from "@/ui/diaperToast";
 import { tapHaptic } from "@/ui/haptics";
-import { DiaperIcon, DiaperKindMarks } from "@/ui/icons";
+import { ActivityRow, activityLayouts } from "@/ui/ActivityRow";
+import { DiaperKindMarks } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
+import { useCoarseNow } from "@/ui/useNow";
 import { Muted, NavBar, Screen } from "@/ui/ui";
 import { dataStamp, usePagedDiapers } from "@/ui/useHomeLog";
 
@@ -22,12 +26,25 @@ export default function DiaperPickScreen() {
   const busy = useRef(false);
   const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
   const history = usePagedDiapers(baby?.id ?? "", dataStamp(app.diapers));
+  const now = useCoarseNow();
   const openRow = useCallback((path: string) => {
     router.push(path);
   }, [router]);
+  const layouts = useMemo(() => activityLayouts(history.rows.map((item) => item.at), true), [history.rows]);
   const renderChange = useCallback(
-    ({ item }: { item: Diaper }) => <ChangeHistoryRow row={item} locale={app.locale} onOpen={openRow} />,
-    [app.locale, openRow],
+    ({ item, index }: { item: Diaper; index: number }) => (
+      <ActivityRow
+        item={{ kind: "diaper", at: item.at, diaper: item }}
+        now={now}
+        locale={app.locale}
+        today={todayDateKey(new Date(now))}
+        onOpen={openRow}
+        newerAt={history.rows[index - 1]?.at}
+        gaps
+        gapKind="change"
+      />
+    ),
+    [app.locale, history.rows, now, openRow],
   );
 
   if (!baby) return null;
@@ -46,7 +63,12 @@ export default function DiaperPickScreen() {
         atIso: nowIso,
         nowIso,
       });
-      await app.persistDiaper(row);
+      const sleeping = activeSleep(app.sleeps);
+      const ended =
+        sleeping && Date.parse(nowIso) >= Date.parse(sleeping.startedAt)
+          ? [{ kind: "sleep" as const, row: { ...sleeping, endedAt: nowIso, updatedAt: nowIso } }]
+          : [];
+      await app.persistBatch([...ended, { kind: "diaper", row }]);
       showDiaperToast(row.id);
       router.back();
     } finally {
@@ -59,8 +81,11 @@ export default function DiaperPickScreen() {
       <NavBar title={t("homeChange")} backLabel={t("close")} onBack={() => router.back()} />
       <FlatList
         data={history.rows}
-        keyExtractor={(row) => row.id}
-        getItemLayout={(_data, index) => ({ length: 56, offset: 56 * index, index })}
+        keyExtractor={(item) => item.id}
+        getItemLayout={(_data, index) => {
+          const row = layouts[index];
+          return row ? { length: row.length, offset: row.offset, index } : { length: 0, offset: 0, index };
+        }}
         onEndReached={() => {
           if (history.hasMore) history.loadMore();
         }}
@@ -107,37 +132,9 @@ function KindButton({
   );
 }
 
-const ROW_HEIGHT = 56;
-
-const ChangeHistoryRow = memo(function ChangeHistoryRow({
-  row,
-  locale,
-  onOpen,
-}: {
-  row: Diaper;
-  locale: "en" | "ko";
-  onOpen: (path: string) => void;
-}) {
-  const colors = useColors();
-  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => onOpen(`/diaper/${row.id}`)}
-      style={[styles.history, { height: ROW_HEIGHT }]}
-    >
-      <DiaperIcon color={colors.diaper} size={22} />
-      <Text style={{ color: colors.muted, flex: 1 }} numberOfLines={1}>
-        {row.kind === "both" ? t("mixed") : t(row.kind)}
-      </Text>
-    </Pressable>
-  );
-});
-
 const styles = StyleSheet.create({
   body: { padding: 20, paddingBottom: 8 },
   header: { gap: 12, marginBottom: 8 },
-  history: { flexDirection: "row", alignItems: "center", gap: 10 },
   kind: { minHeight: 76, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   kindRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   kindText: { fontSize: 22, fontWeight: "800" },

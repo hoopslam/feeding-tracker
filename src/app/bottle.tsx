@@ -1,10 +1,10 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text } from "react-native";
 
 import { createId } from "@/data/id";
 import { isoToLocalParts, localDateTimeToIso, todayDateKey } from "@/domain/dates";
-import { buildBottleFeed } from "@/domain/feeds";
+import { buildBottleFeed, latestBottleDefaults } from "@/domain/feeds";
 import type { BottleContents } from "@/domain/types";
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
@@ -12,8 +12,6 @@ import { DateField } from "@/ui/datePicker";
 import { TimeField } from "@/ui/timePicker";
 import { useColors } from "@/ui/theme";
 import { BigButton, Choice, Disclaimer, FieldLabel, NavBar, Screen, TextField } from "@/ui/ui";
-
-const PRESETS = [60, 90, 120, 150, 180];
 
 export default function BottleScreen() {
   const app = useApp();
@@ -29,20 +27,10 @@ export default function BottleScreen() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const [savedMl, savedContents] = await Promise.all([
-        app.getSetting("lastBottleMl"),
-        app.getSetting("lastBottleContents"),
-      ]);
-      if (cancelled) return;
-      if (savedMl && Number(savedMl) > 0) setMl(savedMl);
-      if (savedContents === "formula" || savedContents === "breast_milk") setContents(savedContents);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [app]);
+    const defaults = latestBottleDefaults(app.feeds);
+    setMl(String(defaults.ml));
+    setContents(defaults.contents);
+  }, [app.feeds]);
 
   if (!baby) return null;
   const amount = Number(ml);
@@ -82,44 +70,8 @@ export default function BottleScreen() {
 
   return (
     <Screen>
-      <NavBar title={t("bottle")} backLabel={t("close")} onBack={() => router.back()} />
+      <NavBar title={t("bottle")} backLabel={t("back")} onBack={() => router.back()} />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={[styles.amount, { color: colors.ink }]}>{Number.isFinite(amount) ? Math.round(amount) : "—"} ml</Text>
-        <View style={styles.row}>
-          <View style={styles.grow}>
-            <BigButton
-              label="−10"
-              background={colors.card}
-              color={colors.ink}
-              onPress={() => setMl(String(Math.max(10, Math.round(amount || 0) - 10)))}
-            />
-          </View>
-          <View style={styles.grow}>
-            <BigButton
-              label="+10"
-              background={colors.card}
-              color={colors.ink}
-              onPress={() => setMl(String(Math.min(500, Math.round(amount || 0) + 10)))}
-            />
-          </View>
-        </View>
-        <View style={styles.presets}>
-          {PRESETS.map((preset) => (
-            <Pressable
-              key={preset}
-              accessibilityRole="button"
-              onPress={() => setMl(String(preset))}
-              style={[
-                styles.preset,
-                { borderColor: colors.line, backgroundColor: Number(ml) === preset ? colors.primary : colors.card },
-              ]}
-            >
-              <Text style={{ color: Number(ml) === preset ? colors.onAccent : colors.ink, fontWeight: "800" }}>
-                {preset}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
         <FieldLabel>{t("bottleAmount")}</FieldLabel>
         <TextField label={t("bottleAmount")} value={ml} onChangeText={setMl} keyboard="number-pad" />
         <Choice
@@ -149,17 +101,4 @@ export default function BottleScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 12, paddingBottom: 32 },
-  amount: { fontSize: 56, lineHeight: 64, fontWeight: "800", textAlign: "center" },
-  row: { flexDirection: "row", gap: 8 },
-  grow: { flex: 1 },
-  presets: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  preset: {
-    minWidth: 64,
-    minHeight: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 8,
-  },
 });

@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useColors, type Colors } from "@/ui/theme";
+import { useColors, useThemeMode, type Colors } from "@/ui/theme";
 
 export function Screen({
   children,
@@ -51,7 +51,17 @@ export function Screen({
   );
 }
 
-export function NavBar({ title, onBack, backLabel }: { title: string; onBack: () => void; backLabel: string }) {
+export function NavBar({
+  title,
+  onBack,
+  backLabel,
+  trailing,
+}: {
+  title: string;
+  onBack: () => void;
+  backLabel: string;
+  trailing?: ReactNode;
+}) {
   const colors = useColors();
   return (
     <View style={styles.nav}>
@@ -66,15 +76,30 @@ export function NavBar({ title, onBack, backLabel }: { title: string; onBack: ()
       <Text style={[styles.navTitle, { color: colors.ink }]} numberOfLines={1}>
         {title}
       </Text>
-      <View style={styles.back} />
+      <View style={[styles.back, { alignItems: "flex-end" }]}>{trailing}</View>
     </View>
   );
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const colors = useColors();
+  const day = useThemeMode() === "day";
   return (
-    <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.line }, style]}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.line,
+          shadowColor: colors.ink,
+          shadowOpacity: day ? 0.08 : 0,
+          shadowRadius: day ? 12 : 0,
+          shadowOffset: { width: 0, height: 4 },
+          elevation: day ? 2 : 0,
+        },
+        style,
+      ]}
+    >
       {children}
     </View>
   );
@@ -282,7 +307,7 @@ const styles = StyleSheet.create({
   back: { minWidth: 72, minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
   backText: { fontSize: 16, fontWeight: "700" },
   navTitle: { flex: 1, textAlign: "center", fontSize: 17, fontWeight: "700" },
-  card: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 6 },
+  card: { borderWidth: 1, borderRadius: 20, padding: 16, gap: 6 },
   title: { fontSize: 28, lineHeight: 34, fontWeight: "700" },
   muted: { fontSize: 15, lineHeight: 22 },
   label: { fontSize: 13, fontWeight: "700", letterSpacing: 0.2 },
