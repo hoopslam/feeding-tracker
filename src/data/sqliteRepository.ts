@@ -703,10 +703,46 @@ class SqliteRepository implements Repository {
       startDate,
       endDate,
     );
+    const feedAvgRow = await this.db.getFirstAsync<{ gap: number | null }>(
+      filteredGapSql("feeds", "started_at", feedDay),
+      babyId,
+      startDate,
+      endDate,
+    );
+    const changeAvgRow = await this.db.getFirstAsync<{ gap: number | null }>(
+      filteredGapSql("diapers", "at", changeDay),
+      babyId,
+      startDate,
+      endDate,
+    );
+    const awakeRow = await this.db.getFirstAsync<{ gap: number | null }>(
+      `select avg((julianday(curr_start) - julianday(prev_end)) * 1440.0) as gap
+       from (
+         select
+           replace(substr(started_at, 1, 19), 'T', ' ') as curr_start,
+           lag(case when ended_at is null then null else replace(substr(ended_at, 1, 19), 'T', ' ') end)
+             over (order by started_at) as prev_end,
+           ${localDaySql("started_at")} as curr_day,
+           lag(case when ended_at is null then null else ${localDaySql("ended_at")} end)
+             over (order by started_at) as prev_end_day
+         from sleeps
+         where baby_id = ? and deleted_at is null and ${localDaySql("started_at")} >= ? and ${localDaySql("started_at")} <= ?
+       )
+       where prev_end is not null
+         and prev_end_day is not null
+         and julianday(curr_start) > julianday(prev_end)
+         and julianday(curr_day) - julianday(prev_end_day) between 0 and 1`,
+      babyId,
+      startDate,
+      endDate,
+    );
     return {
       feedCount: Number(feedCountRow?.n) || 0,
       feedDays: Number(feedDayRow?.n) || 0,
       feedGapMin: feedGapRow?.gap == null ? null : Number(feedGapRow.gap),
+      avgFeedGapMin: feedAvgRow?.gap == null ? null : Number(feedAvgRow.gap),
+      avgChangeGapMin: changeAvgRow?.gap == null ? null : Number(changeAvgRow.gap),
+      avgAwakeMin: awakeRow?.gap == null ? null : Number(awakeRow.gap),
       bottleMl: Number(bottleRow?.ml) || 0,
       bottleDays: Number(bottleDayRow?.n) || 0,
       sleepGapMin: sleepGapRow?.gap == null ? null : Number(sleepGapRow.gap),
@@ -1323,6 +1359,26 @@ function endedFeed(row: Feed, nowIso: string): Feed {
 
 function localDaySql(column: string): string {
   return `date(replace(substr(${column}, 1, 19), 'T', ' '), 'localtime')`;
+}
+
+/** Start-to-next-start minutes. Drops a gap that skips a calendar day or runs past 12 hours. */
+function filteredGapSql(table: "feeds" | "diapers", column: "started_at" | "at", daySql: string): string {
+  const stamp = `replace(substr(${column}, 1, 19), 'T', ' ')`;
+  return `select avg((julianday(curr) - julianday(prev)) * 1440.0) as gap
+    from (
+      select
+        ${stamp} as curr,
+        lag(${stamp}) over (order by ${column}) as prev,
+        ${daySql} as curr_day,
+        lag(${daySql}) over (order by ${column}) as prev_day
+      from ${table}
+      where baby_id = ? and deleted_at is null and ${daySql} >= ? and ${daySql} <= ?
+    )
+    where prev is not null
+      and prev_day is not null
+      and julianday(curr) >= julianday(prev)
+      and julianday(curr_day) - julianday(prev_day) between 0 and 1
+      and (julianday(curr) - julianday(prev)) * 1440.0 <= 720`;
 }
 
 export function getRepository(): Promise<Repository> {

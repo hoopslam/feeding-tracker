@@ -1,7 +1,7 @@
 """Draw the launcher from the Tabler baby-bottle outline.
 
 The in-app icon is the same path in src/ui/icons.tsx (MIT, Tabler Icons).
-Background is Night #121624. The bottle outline is unchanged.
+Background is Day sky #EEF7FF. The bottle outline is Storybook indigo so it reads on that sky.
 """
 
 from pathlib import Path
@@ -9,8 +9,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1] / "assets" / "images"
-BG = (18, 22, 36, 255)  # Night background #121624
-INK = (255, 255, 255, 255)
+BG = (238, 247, 255, 255)  # Day sky #EEF7FF
+INK = (30, 27, 75, 255)  # Storybook indigo #1E1B4B
 SCALE = 28
 ORIGIN = (1024 - 24 * SCALE) / 2
 STROKE = int(2 * SCALE)
@@ -49,7 +49,7 @@ def main() -> None:
     save(Image.new("RGBA", (1024, 1024), BG), "android-icon-background.png")
 
     mono = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-    bottle(ImageDraw.Draw(mono), INK)
+    bottle(ImageDraw.Draw(mono), (255, 255, 255, 255))
     save(mono, "android-icon-monochrome.png")
 
 

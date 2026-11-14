@@ -4,7 +4,7 @@ Start here. Product detail is in [PRODUCT.md](PRODUCT.md). Working rules are in 
 
 ## Current state
 
-v1.3.20, `versionCode` 29. Signed arm64 APK: [feeding-tracker-1.3.20.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.20-prototype/feeding-tracker-1.3.20.apk), prerelease `v1.3.20-prototype`. Package `com.hoopslam.feedingtracker`, scheme `feedinglog`. English default, Korean key-aligned in `src/i18n/index.ts`. Personal sideload, not a store app. This is on `main`. PR #5 was the prototype history through this version.
+v1.3.21, `versionCode` 30. Signed arm64 APK: [feeding-tracker-1.3.21.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.21-prototype/feeding-tracker-1.3.21.apk), prerelease `v1.3.21-prototype`. Package `com.hoopslam.feedingtracker`, scheme `feedinglog`. English default, Korean key-aligned in `src/i18n/index.ts`. Personal sideload, not a store app. PR #5 is merged to `main`. This version is the Sky & Sunshine and Storybook Night refresh.
 
 ## Architecture
 
@@ -26,11 +26,11 @@ Auto-end: starting a feed or logging a change ends a running sleep, then saves t
 
 Day charts (feed ml, changes, sleep hours) have no typical-range bands or reference lines. The info text describes the bars. Weight by Week and Height by Week keep the WHO percentile bands. Word ranges descriptively. Do not say "too much" or "not enough". The not-medical-advice line stays.
 
-Data opens with a card titled with the baby's name: birth date, birth weight, age, latest weight, gain since birth when a weigh-in exists, and a height row (latest height, or a dash). Add weight sits beside the weight. Add height sits at the right of the height row. The weight chart card matches Home, including Add weight. The height chart card has Add height inside it. Each chart has an Entries link. A row opens the existing edit screen, which changes the value and date or deletes after confirm. Saves update SQLite and the outbox, then the charts and stats reload. The three day charts and the 24-hour clock follow.
+Data opens with a card titled with the baby's name: birth date, birth weight, age, latest weight, gain since birth when a weigh-in exists, and a height row (latest height, or a dash). The last 7 days also show average time between feeds, average time between changes, and average awake time between sleeps, or a dash when there is no pair. Feed and change averages skip a gap that crosses a day with no log of that kind, and they drop a gap longer than 12 hours. Awake time is the previous sleep's end to the next sleep's start, with the same empty-day skip. Add weight sits beside the weight. Add height sits at the right of the height row. The weight chart card matches Home, including Add weight. The height chart card has Add height inside it. Each chart has an Entries link. A row opens the existing edit screen, which changes the value and date or deletes after confirm. Saves update SQLite and the outbox, then the charts and stats reload. The three day charts and the 24-hour clock follow.
 
 Care is two cards. Each list scrolls inside the card, about 360dp tall. One is the KDCA 2025 immunization schedule (age headers and dose rows, no checkboxes). The other is CDC Learn the Signs. Act Early. (2022) milestones, with a note that these are typical ages and not medical advice. Upcoming, the calendar, and to-dos are not on the screen. Stored vaccine and to-do rows are left as they are. Settings can still schedule a local reminder the day before a stored date.
 
-Themes are Day and Night only. The sun/moon control is only in the Settings header. Night is the default when nothing is saved. The launcher background is Night `#121624`.
+Themes are Day and Night only. The sun/moon control is only in the Settings header. Night is the default when nothing is saved. Day is Sky & Sunshine: background `#EEF7FF`, cards `#FFFFFF`, primary `#6FB7F2`, sun `#FFD966`, text `#263445`, feed `#FF9EAD`, change `#8FD9A8`, sleep `#A99BFF`. Night is Storybook Night: background `#1E1B4B`, cards `#2E2A6B`, moon `#FFD966`, accent `#9C8CFF`, text `#F5F1FF`, feed `#FFB86B`, change `#7EE0B5`, sleep `#A99BFF`. Labels on those fills are dark `#1E1B4B`. The launcher and splash background are the day sky `#EEF7FF`, with the bottle drawn in `#1E1B4B`.
 
 ## Migrations applied
 

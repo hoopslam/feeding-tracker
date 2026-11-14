@@ -16,6 +16,12 @@ export type ActivityStats = {
   feedDays: number;
   /** Average minutes between feed starts. Null when fewer than two feeds. */
   feedGapMin: number | null;
+  /** Start-to-start feeds in the window, skipping empty days and gaps over 12 hours. */
+  avgFeedGapMin: number | null;
+  /** Start-to-start changes, with the same empty-day and 12-hour rules. */
+  avgChangeGapMin: number | null;
+  /** Previous sleep end to the next sleep start. Empty days are skipped. Null when there is no pair. */
+  avgAwakeMin: number | null;
   bottleMl: number;
   bottleDays: number;
   sleepGapMin: number | null;
