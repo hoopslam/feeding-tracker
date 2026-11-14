@@ -1,8 +1,8 @@
 # Baby Log
 
-Personal log for David Cho and his wife in Seoul. Feeds, wet and dirty diapers, and weight, compared with published ranges. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
+Personal log for David Cho and his wife in Seoul. Feeds, wet and dirty diapers, sleep, weight, and height. Weight and height charts use WHO percentile bands. Day charts do not draw typical-range bands. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
 
-Latest APK: **v1.3.20-prototype** (`versionCode` 29), [feeding-tracker-1.3.20.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.20-prototype/feeding-tracker-1.3.20.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
+The handoff is [HANDOFF.md](HANDOFF.md). Latest APK: **v1.3.20-prototype** (`versionCode` 29), [feeding-tracker-1.3.20.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.20-prototype/feeding-tracker-1.3.20.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
 
 ## Architecture
 
@@ -38,7 +38,7 @@ Activity rows are one shared component (`src/ui/ActivityRow.tsx`) on Home, Feed,
 
 Height is logged like weight: add, edit, and delete. Centimeters are stored. The kg setting shows centimeters and the lb setting shows inches. `Height by Week` sits under Weight by Week and uses the same chart: WHO length-for-age bands for the baby's sex, the same legend, a Weeks axis, and "{Name}'s height:" (`{이름}의 키:`). The info line cites WHO. Add weight sits inside the weight chart card, the same control as Home. Add height sits inside the height chart card. The named Data card has a small Add weight button beside the weight, and a height row with the latest height or a dash and Add height at the right. Chart day labels are the day of the month, centered under each bar. Care shows two cards. Each list scrolls inside the card, about 360dp tall. One is the KDCA schedule, age-group headers and dose rows, with no checkboxes. The other is CDC Learn the Signs. Act Early. (2022) milestones, the same list style, with a note that these are typical ages and not medical advice. Weight and height charts have an Entries link. That list opens the existing edit screen, which can change the value and date or delete with a confirm. Saves still update the local row and the outbox. No new migration.
 
-Home and Data use one Weight by Week component, `src/ui/WeightChart.tsx`, with the Home drawing: light 3rd–97th band, darker 15th–85th band, and dotted 3rd and 97th lines in the same orange as the legend swatch. The legend does not list the 50th line or the logged-weight dots. The horizontal axis is labeled in weeks, with the title Weeks. The current weight is labeled "{Name}'s weight:", or "Baby's weight:" when the name is blank. Korean uses "{이름}의 몸무게:" and "아기 몸무게:". Gain per week, gained since birth, age reference ranges, and the older long-range bottle, diaper, and sleep summary charts stay off Data.
+Home and Data use one Weight by Week component, `src/ui/WeightChart.tsx`, with the Home drawing: light 3rd–97th band, darker 15th–85th band, and dotted 3rd and 97th lines in the same orange as the legend swatch. The legend does not list the 50th line or the logged-weight dots. The horizontal axis is labeled in weeks, with the title Weeks. The current weight is labeled "{Name}'s weight:", or "Baby's weight:" when the name is blank. Korean uses "{이름}의 몸무게:" and "아기 몸무게:". The old long-range bottle, diaper, and sleep summary charts, and the age reference-range card, are removed.
 
 The clock defaults to today. Tapping the date opens a month calendar. Future days are not selectable. A dot marks a day that has a feed, a change, or sleep, including days a recorded feed or sleep interval overlaps. Days are marked from the logs already on the phone, not one query per day. A recorded feed or sleep with a real start and end is an arc on its ring, clipped to the selected day, including across midnight. A running feed or sleep extends to now. A point with no recorded length stays a dot. Diaper marks stay instants. Midnight is at the top, 06 on the right, noon at the bottom, 18 on the left.
 
@@ -81,7 +81,7 @@ Do not start these unless David asks.
 - Breastfeeding extras: timer notification, pumping log, cluster grouping.
 - Store listing, iOS, Sign in with Apple, account deletion.
 - Home-screen widgets and a Live Activity for the timer.
-- Length and head circumference.
+- Head circumference. Height logging is already shipped.
 - Google OAuth consent is still in Testing. Custom SMTP so the magic-link email can show a code.
 - `src/ui/theme.test.ts` still expects the old light-palette contrast numbers. Day and Night were set to the approved colors. Do not recolor them to satisfy that test unless asked.
 

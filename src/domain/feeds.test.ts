@@ -16,8 +16,6 @@ import {
   summarizeFeeds,
   switchSide,
 } from "@/domain/feeds";
-import { feedContext, formulaMlPerDay } from "@/domain/ranges";
-
 const ids = {
   id: "feed-1",
   householdId: "house-1",
@@ -156,33 +154,5 @@ describe("suggested next side", () => {
     expect(suggestedNextSide([open, deleted, kept])).toBe("right");
     expect(suggestedNextSide([open])).toBeNull();
     expect(suggestedNextSide([])).toBeNull();
-  });
-});
-
-describe("published feeding ranges", () => {
-  it("uses 75 ml per 453 g", () => {
-    expect(formulaMlPerDay(453)).toBe(75);
-    expect(formulaMlPerDay(5500)).toBeCloseTo((5500 / 453) * 75, 8);
-  });
-
-  it("describes 8–12 feeds and the end-of-month bottle amount at 60 days", () => {
-    const context = feedContext(60, 5500);
-    expect(context.feedsPerDay).toEqual({ min: 8, max: 12 });
-    expect(context.feedsNote).toBe("early");
-    expect(context.formulaPerFeed).toEqual({ min: 90, max: 120, era: "endOfFirstMonth" });
-    expect(context.formulaEveryHours).toEqual({ min: 3, max: 4 });
-    expect(context.formulaDailyBandMl).toBeNull();
-    expect(context.formulaCapMl).toBe(960);
-  });
-
-  it("uses the first-week per-feed amount and the 6-month figures at those ages", () => {
-    expect(feedContext(3, 3200).formulaPerFeed).toEqual({ min: 30, max: 60, era: "firstWeek" });
-    const six = feedContext(200, 7000);
-    expect(six.feedsPerDay).toBeNull();
-    expect(six.feedsNote).toBe("sixToTwelve");
-    expect(six.formulaPerFeed).toEqual({ min: 180, max: 240, era: "sixMonths" });
-    const four = feedContext(130, 6400);
-    expect(four.feedsNote).toBe("onDemand");
-    expect(four.formulaDailyBandMl).toEqual({ min: 900, max: 960 });
   });
 });

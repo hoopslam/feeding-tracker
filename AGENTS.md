@@ -1,13 +1,13 @@
 # Agent notes
 
-Read [docs/PRODUCT.md](docs/PRODUCT.md) before changing Baby Log.
+Read [docs/HANDOFF.md](docs/HANDOFF.md) first, then [docs/PRODUCT.md](docs/PRODUCT.md), before changing Baby Log.
 
 Current APK: **v1.3.20-prototype**, `versionCode` 29. Branch from `main`. Open pull requests into `main`. Sleep migration `supabase/migrations/20261107084156_sleep_sessions.sql` and height migration `supabase/migrations/20261110233000_heights.sql` were applied on Seoul on 2026-11-11 with David's approval. Do not apply more SQL from the agent.
 
 ## Working rules
 
 - Token budget is limited. Do only what David asked. No unrequested tests, verification passes, screenshots, refactors, or extras; ask first if something extra seems needed.
-- Update `docs/PRODUCT.md` in the same pull request as any feature or product decision.
+- Update `docs/HANDOFF.md` and `docs/PRODUCT.md` in the same pull request as any feature or product decision.
 - Keep the Android package `com.hoopslam.feedingtracker` and the URL scheme `feedinglog`.
 - Keep `signing/debug.keystore`. Do not commit `android/` or `ios/`. After `expo prebuild`, restore the `package.json` scripts and the version.
 - SQLite on the phone is the screen source of truth. History lists page 30 rows (`src/domain/paging.ts`) through FlatList `onEndReached`. Home shows the active tab's five newest rows and does not page. The last tab is the `homeTab` setting.

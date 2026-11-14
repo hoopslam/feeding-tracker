@@ -1,7 +1,6 @@
 import { parseIsoDate } from "@/domain/dates";
 import type { PercentileDescription } from "@/domain/lms";
-import type { VelocityReference } from "@/domain/who";
-import type { Sex, WeightUnit } from "@/domain/types";
+import type { WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n/index";
 
 export function formatAge(days: number, locale: Locale): string {
@@ -88,65 +87,6 @@ export function percentileCopy(locale: Locale, description: PercentileDescriptio
   const rounded = Math.round(description.percentile);
   const label = locale === "ko" ? String(rounded) : ordinal(rounded);
   return translate(locale, "percentileValue", { p: label });
-}
-
-const WINDOW_LABEL: Record<string, { ko: string; en: string }> = {
-  "0-7": { ko: "0–7일", en: "days 0–7" },
-  "7-14": { ko: "7–14일", en: "days 7–14" },
-  "14-28": { ko: "14–28일", en: "days 14–28" },
-  "28-42": { ko: "28–42일", en: "days 28–42" },
-  "42-60": { ko: "42–60일", en: "days 42–60" },
-  "0-4w": { ko: "0–4주", en: "0–4 weeks" },
-  "4w-2m": { ko: "4주–2개월", en: "4 weeks–2 months" },
-  "2-3m": { ko: "2–3개월", en: "2–3 months" },
-  "3-4m": { ko: "3–4개월", en: "3–4 months" },
-  "4-5m": { ko: "4–5개월", en: "4–5 months" },
-  "5-6m": { ko: "5–6개월", en: "5–6 months" },
-  "6-7m": { ko: "6–7개월", en: "6–7 months" },
-  "7-8m": { ko: "7–8개월", en: "7–8 months" },
-  "8-9m": { ko: "8–9개월", en: "8–9 months" },
-  "9-10m": { ko: "9–10개월", en: "9–10 months" },
-  "10-11m": { ko: "10–11개월", en: "10–11 months" },
-  "11-12m": { ko: "11–12개월", en: "11–12 months" },
-};
-
-function oneDecimal(value: number): string {
-  return (Math.round(value * 10) / 10).toString();
-}
-
-export function monthWindowLabel(locale: Locale, id: string): string {
-  return WINDOW_LABEL[id]?.[locale] ?? id;
-}
-
-export function velocityCopy(locale: Locale, sex: Sex, reference: VelocityReference): string {
-  const sexLabel = translate(locale, sex === "male" ? "boy" : "girl");
-  const windowLabel = WINDOW_LABEL[reference.windowId]?.[locale] ?? reference.windowId;
-  const median = oneDecimal(reference.median);
-  const perDay = translate(locale, "perDay");
-  if (reference.source === "who-0-60") {
-    const group =
-      reference.group === "all"
-        ? translate(locale, "allBirthWeights")
-        : `${reference.group} g`;
-    const low =
-      reference.low == null
-        ? ""
-        : locale === "ko"
-          ? ` ${translate(locale, "p25")} ${oneDecimal(reference.low)} ${perDay}.`
-          : ` ${translate(locale, "p25")} ${oneDecimal(reference.low)} ${perDay}.`;
-    const sentence =
-      locale === "ko"
-        ? `WHO ${sexLabel}, 출생체중 ${group}, ${windowLabel}: ${translate(locale, "median")} ${median} ${perDay}.${low} ${translate(locale, "noUpper")}`
-        : `WHO ${sexLabel}, birth weight ${group}, ${windowLabel}: ${translate(locale, "median")} ${median} ${perDay}.${low} ${translate(locale, "noUpper")}`;
-    return reference.usedAllBirthWeights
-      ? `${sentence} ${translate(locale, "velocityAllNote")}`
-      : sentence;
-  }
-  const low = reference.low == null ? "—" : oneDecimal(reference.low);
-  const high = reference.high == null ? "—" : oneDecimal(reference.high);
-  return locale === "ko"
-    ? `WHO ${sexLabel}, ${windowLabel}: ${translate(locale, "median")} ${median} ${perDay}. ${translate(locale, "sdLow")} ${low} ${perDay}, ${translate(locale, "sdHigh")} ${high} ${perDay}.`
-    : `WHO ${sexLabel}, ${windowLabel}: ${translate(locale, "median")} ${median} ${perDay}. ${translate(locale, "sdLow")} ${low} ${perDay}, ${translate(locale, "sdHigh")} ${high} ${perDay}.`;
 }
 
 export function weightUnitLabel(unit: WeightUnit, locale: Locale): string {

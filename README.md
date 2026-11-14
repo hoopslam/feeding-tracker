@@ -2,7 +2,7 @@
 
 A phone log for one baby’s feeds, diapers, sleep, weights, and care. Personal sideload, not a store release. Latest APK: v1.3.20-prototype (`versionCode` 29).
 
-The handoff is [docs/PRODUCT.md](docs/PRODUCT.md). Working rules are in [AGENTS.md](AGENTS.md). Update `docs/PRODUCT.md` in the same pull request as any feature or product decision. Branch from `main` and open pull requests into `main`.
+Start with [docs/HANDOFF.md](docs/HANDOFF.md). Product detail is in [docs/PRODUCT.md](docs/PRODUCT.md). Working rules are in [AGENTS.md](AGENTS.md). Update `docs/HANDOFF.md` and `docs/PRODUCT.md` in the same pull request as any feature or product decision. Branch from `main` and open pull requests into `main`.
 
 The in-app baby bottle is Tabler Icons' `baby-bottle` outline (MIT, https://github.com/tabler/tabler-icons). The diaper icon is original, drawn in that same 24-grid 2px stroke style.
 
@@ -37,7 +37,7 @@ npx expo start --web
 
 ## Android sideload
 
-The Android package is `com.hoopslam.feedingtracker`. A release APK does not need Metro or an Expo account. It embeds the JavaScript bundle and is signed with the debug keystore in `signing/` so an update installs over the existing app and keeps the on-phone database. That keystore is for personal sideloading only. See `signing/README.md`. The native project is generated, not committed. Full release steps, including restoring `package.json` after prebuild, are in [docs/PRODUCT.md](docs/PRODUCT.md).
+The Android package is `com.hoopslam.feedingtracker`. A release APK does not need Metro or an Expo account. It embeds the JavaScript bundle and is signed with the debug keystore in `signing/` so an update installs over the existing app and keeps the on-phone database. That keystore is for personal sideloading only. See `signing/README.md`. The native project is generated, not committed. Full release steps, including restoring `package.json` after prebuild, are in [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ```bash
 CI=1 npx expo prebuild --platform android --no-install --clean
@@ -49,7 +49,7 @@ cd android && ./gradlew assembleRelease
 
 ## What you can do
 
-Home has folder tabs for Feed, Change, and Sleep. Feed shows Left, Right, and Bottle. Change has Log. Sleep has Start. A running timer sits in that tab's action area. The five newest rows of that type, that tab's 7-day chart, and a weight card follow. Data opens with a Stats card, then the same weight chart, the three day charts, and a 24-hour clock. Care has two scrolling cards: the KDCA 2025 schedule and CDC milestones. Data chart cards open weight and height entries for edit or delete. Two parents share one household from Settings. The product details, themes, and chart rules are in [docs/PRODUCT.md](docs/PRODUCT.md).
+Home has folder tabs for Feed, Change, and Sleep. Feed shows Left, Right, and Bottle. Change has Log. Sleep has Start. A running timer sits in that tab's action area. The five newest rows of that type, that tab's 7-day chart, and a weight card follow. Data opens with a Stats card, then the same weight chart, the three day charts, and a 24-hour clock. Care has two scrolling cards: the KDCA 2025 schedule and CDC milestones. Data chart cards open weight and height entries for edit or delete. Two parents share one household from Settings. The product details, themes, and chart rules are in [docs/HANDOFF.md](docs/HANDOFF.md) and [docs/PRODUCT.md](docs/PRODUCT.md).
 
 The ranges are descriptions from the cited pages. The app does not say a number is too much or not enough.
 
@@ -76,4 +76,4 @@ Feeding amounts are transcribed from CDC and AAP pages. The Sources screen lists
 
 ## Deferred
 
-See Remaining work in [docs/PRODUCT.md](docs/PRODUCT.md). That includes breastfeeding extras (timer notification, pumping log, cluster grouping), a store listing, Sign in with Apple, account deletion, widgets and a Live Activity, and length and head circumference.
+See [docs/HANDOFF.md](docs/HANDOFF.md) for open ideas, including sleep backdating and monetization, and Remaining work in [docs/PRODUCT.md](docs/PRODUCT.md). Height logging is already in the app. Head circumference is not.
