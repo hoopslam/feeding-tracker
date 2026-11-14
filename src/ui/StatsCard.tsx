@@ -70,6 +70,11 @@ export function StatsCard({
 
   const recent: { label: string; value: string }[] = [];
   if (stats) {
+    recent.push(
+      { label: t("statsAvgFeedGap"), value: stats.avgFeedGapMin == null ? "—" : formatGap(stats.avgFeedGapMin, locale) },
+      { label: t("statsAvgChangeGap"), value: stats.avgChangeGapMin == null ? "—" : formatGap(stats.avgChangeGapMin, locale) },
+      { label: t("statsAvgAwake"), value: stats.avgAwakeMin == null ? "—" : formatGap(stats.avgAwakeMin, locale) },
+    );
     if (stats.feedGapMin != null) recent.push({ label: t("statsFeedGap"), value: formatGap(stats.feedGapMin, locale) });
     if (stats.feedCount > 0 && stats.feedDays > 0) {
       recent.push({ label: t("statsFeedsPerDay"), value: perDay(stats.feedCount, stats.feedDays) });
