@@ -4,7 +4,7 @@ Start here. Product detail is in [PRODUCT.md](PRODUCT.md). Working rules are in 
 
 ## Current state
 
-v1.3.20, `versionCode` 29. Signed arm64 APK: [feeding-tracker-1.3.20.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.20-prototype/feeding-tracker-1.3.20.apk), prerelease `v1.3.20-prototype`. Package `com.hoopslam.feedingtracker`, scheme `feedinglog`. English default, Korean key-aligned in `src/i18n/index.ts`. Personal sideload, not a store app. PR #5 is the prototype history through this version.
+v1.3.20, `versionCode` 29. Signed arm64 APK: [feeding-tracker-1.3.20.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.20-prototype/feeding-tracker-1.3.20.apk), prerelease `v1.3.20-prototype`. Package `com.hoopslam.feedingtracker`, scheme `feedinglog`. English default, Korean key-aligned in `src/i18n/index.ts`. Personal sideload, not a store app. This is on `main`. PR #5 was the prototype history through this version.
 
 ## Architecture
 
