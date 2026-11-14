@@ -6,10 +6,12 @@ import {
   FEEDS_BETWEEN_SQL,
   ACTIVITY_PAGE_SQL,
   FEED_PAGE_SQL,
+  SLEEP_PAGE_SQL,
   assertPage,
 } from "@/data/homeQueries";
 import { createId } from "@/data/id";
-import type { PageResult, Repository } from "@/data/repository";
+import { stopFeed } from "@/domain/feeds";
+import type { ActivityItem, ActivityStats, PageResult, Repository, SessionWrite } from "@/data/repository";
 import type {
   Baby,
   BottleContents,
@@ -20,7 +22,9 @@ import type {
   Side,
   Diaper,
   DiaperKind,
+  Sleep,
   PoopColor,
+  HeightEntry,
   Todo,
   VaccineRecord,
   WeightEntry,
@@ -97,6 +101,22 @@ create table if not exists diapers (
 create index if not exists diapers_baby_at on diapers (baby_id, at);
 create index if not exists diapers_household_updated on diapers (household_id, updated_at);
 
+create table if not exists sleeps (
+  id text primary key not null,
+  household_id text not null,
+  baby_id text not null,
+  started_at text not null,
+  ended_at text,
+  note text,
+  created_by text,
+  created_at text not null,
+  updated_at text not null,
+  deleted_at text
+);
+
+create index if not exists sleeps_baby_started on sleeps (baby_id, started_at);
+create index if not exists sleeps_household_updated on sleeps (household_id, updated_at);
+
 create table if not exists vaccine_records (
   id text primary key not null,
   household_id text not null,
@@ -138,6 +158,21 @@ create table if not exists outbox (
 
 create index if not exists weights_baby_day on weights (baby_id, measured_on);
 create index if not exists weights_household_updated on weights (household_id, updated_at);
+
+create table if not exists heights (
+  id text primary key not null,
+  household_id text not null,
+  baby_id text not null,
+  measured_on text not null,
+  height_cm real not null,
+  note text,
+  created_by text,
+  created_at text not null,
+  updated_at text not null,
+  deleted_at text
+);
+create index if not exists heights_baby_day on heights (baby_id, measured_on);
+create index if not exists heights_household_updated on heights (household_id, updated_at);
 `;
 
 type BabyRow = {
@@ -164,6 +199,19 @@ type FeedRow = {
   segments_json: string;
   bottle_ml: number | null;
   bottle_contents: BottleContents | null;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+type HeightRow = {
+  id: string;
+  household_id: string;
+  baby_id: string;
+  measured_on: string;
+  height_cm: number;
   note: string | null;
   created_by: string | null;
   created_at: string;
@@ -240,6 +288,21 @@ function toFeed(row: FeedRow): Feed {
   };
 }
 
+function toHeight(row: HeightRow): HeightEntry {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    babyId: row.baby_id,
+    measuredOn: row.measured_on,
+    heightCm: row.height_cm,
+    note: row.note,
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at,
+  };
+}
+
 function toWeight(row: WeightRow): WeightEntry {
   return {
     id: row.id,
@@ -308,6 +371,34 @@ type DiaperRow = {
   deleted_at: string | null;
 };
 
+type SleepRow = {
+  id: string;
+  household_id: string;
+  baby_id: string;
+  started_at: string;
+  ended_at: string | null;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+function toSleep(row: SleepRow): Sleep {
+  return {
+    id: row.id,
+    householdId: row.household_id,
+    babyId: row.baby_id,
+    startedAt: row.started_at,
+    endedAt: row.ended_at,
+    note: row.note,
+    createdBy: row.created_by,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deletedAt: row.deleted_at,
+  };
+}
+
 function toDiaper(row: DiaperRow): Diaper {
   return {
     id: row.id,
@@ -339,7 +430,7 @@ function toTodo(row: TodoRow): Todo {
   };
 }
 
-const ENTITIES: readonly SyncEntity[] = ["baby", "feed", "weight", "diaper", "vaccine", "todo"];
+const ENTITIES: readonly SyncEntity[] = ["baby", "feed", "weight", "diaper", "vaccine", "todo", "sleep"];
 
 function isEntity(value: string): value is SyncEntity {
   return ENTITIES.some((entity) => entity === value);
@@ -450,6 +541,183 @@ class SqliteRepository implements Repository {
     return rows.map(toFeed);
   }
 
+  async dailyBottleMl(babyId: string, startDate: string, endDate: string): Promise<{ date: string; ml: number }[]> {
+    const day = localDaySql("started_at");
+    const rows = await this.db.getAllAsync<{ day: string; ml: number }>(
+      `select ${day} as day, sum(coalesce(bottle_ml, 0)) as ml
+       from feeds
+       where baby_id = ? and deleted_at is null and kind = 'bottle' and ended_at is not null
+         and ${day} >= ? and ${day} <= ?
+       group by day
+       order by day`,
+      babyId,
+      startDate,
+      endDate,
+    );
+    return rows.map((row) => ({ date: row.day, ml: Number(row.ml) || 0 }));
+  }
+
+  async dailyChangeCounts(
+    babyId: string,
+    startDate: string,
+    endDate: string,
+  ): Promise<{ date: string; wet: number; poop: number }[]> {
+    const day = localDaySql("at");
+    const rows = await this.db.getAllAsync<{ day: string; wet: number; poop: number }>(
+      `select ${day} as day,
+         sum(case when kind in ('pee', 'both') then 1 else 0 end) as wet,
+         sum(case when kind in ('poop', 'both') then 1 else 0 end) as poop
+       from diapers
+       where baby_id = ? and deleted_at is null
+         and ${day} >= ? and ${day} <= ?
+       group by day
+       order by day`,
+      babyId,
+      startDate,
+      endDate,
+    );
+    return rows.map((row) => ({ date: row.day, wet: Number(row.wet) || 0, poop: Number(row.poop) || 0 }));
+  }
+
+  async dailySleepHours(
+    babyId: string,
+    startDate: string,
+    endDate: string,
+    nowIso: string,
+  ): Promise<{ date: string; hours: number }[]> {
+    const startLocal = `datetime(replace(substr(s.started_at, 1, 19), 'T', ' '), 'localtime')`;
+    const endLocal = `datetime(replace(substr(coalesce(s.ended_at, ?), 1, 19), 'T', ' '), 'localtime')`;
+    const rows = await this.db.getAllAsync<{ day: string; hours: number }>(
+      `with recursive days(day) as (
+         select ?
+         union all
+         select date(day, '+1 day') from days where day < ?
+       )
+       select days.day as day,
+         coalesce(sum(
+           max(0.0, (
+             julianday(min(datetime(days.day, '+1 day'), ${endLocal}))
+             - julianday(max(datetime(days.day), ${startLocal}))
+           ) * 24.0)
+         ), 0) as hours
+       from days
+       left join sleeps s
+         on s.baby_id = ?
+        and s.deleted_at is null
+        and ${startLocal} < datetime(days.day, '+1 day')
+        and ${endLocal} > datetime(days.day)
+       group by days.day
+       order by days.day`,
+      startDate,
+      endDate,
+      nowIso,
+      babyId,
+      nowIso,
+    );
+    return rows.map((row) => ({ date: row.day, hours: Number(row.hours) || 0 }));
+  }
+
+  async activityStats(babyId: string, startDate: string, endDate: string, nowIso: string): Promise<ActivityStats> {
+    const feedDay = localDaySql("started_at");
+    const changeDay = localDaySql("at");
+    const sleepStart = `datetime(replace(substr(started_at, 1, 19), 'T', ' '), 'localtime')`;
+    const sleepEnd = `datetime(replace(substr(coalesce(ended_at, ?), 1, 19), 'T', ' '), 'localtime')`;
+    const instant = `julianday(replace(substr(%COL%, 1, 19), 'T', ' '))`;
+    const feedCountRow = await this.db.getFirstAsync<{ n: number }>(
+      `select count(*) as n from feeds where baby_id = ? and deleted_at is null and ${feedDay} >= ? and ${feedDay} <= ?`,
+      babyId,
+      startDate,
+      endDate,
+    );
+    const feedGapRow = await this.db.getFirstAsync<{ gap: number | null }>(
+      `select avg((${instant.replace("%COL%", "started_at")} - ${instant.replace("%COL%", "prev")}) * 1440.0) as gap
+       from (
+         select started_at, lag(started_at) over (order by started_at) as prev
+         from feeds
+         where baby_id = ? and deleted_at is null and ${feedDay} >= ? and ${feedDay} <= ?
+       )
+       where prev is not null`,
+      babyId,
+      startDate,
+      endDate,
+    );
+    const bottleRow = await this.db.getFirstAsync<{ ml: number }>(
+      `select coalesce(sum(bottle_ml), 0) as ml from feeds
+       where baby_id = ? and deleted_at is null and kind = 'bottle' and ended_at is not null
+         and ${feedDay} >= ? and ${feedDay} <= ?`,
+      babyId,
+      startDate,
+      endDate,
+    );
+    const sleepGapRow = await this.db.getFirstAsync<{ gap: number | null }>(
+      `select avg((${instant.replace("%COL%", "started_at")} - ${instant.replace("%COL%", "prev")}) * 1440.0) as gap
+       from (
+         select started_at, lag(started_at) over (order by started_at) as prev
+         from sleeps
+         where baby_id = ? and deleted_at is null and ${localDaySql("started_at")} >= ? and ${localDaySql("started_at")} <= ?
+       )
+       where prev is not null`,
+      babyId,
+      startDate,
+      endDate,
+    );
+    const sleepRows = await this.dailySleepHours(babyId, startDate, endDate, nowIso);
+    const longestRow = await this.db.getFirstAsync<{ hours: number | null }>(
+      `select max(
+         (${instant.replace("%COL%", "coalesce(ended_at, ?)")} - ${instant.replace("%COL%", "started_at")}) * 24.0
+       ) as hours
+       from sleeps
+       where baby_id = ? and deleted_at is null
+         and ${sleepStart} < datetime(?, '+1 day')
+         and ${sleepEnd} > datetime(?)`,
+      nowIso,
+      babyId,
+      endDate,
+      nowIso,
+      startDate,
+    );
+    const changeRow = await this.db.getFirstAsync<{ n: number }>(
+      `select count(*) as n from diapers where baby_id = ? and deleted_at is null and ${changeDay} >= ? and ${changeDay} <= ?`,
+      babyId,
+      startDate,
+      endDate,
+    );
+    const sleepHours = sleepRows.reduce((sum, row) => sum + row.hours, 0);
+    const feedDayRow = await this.db.getFirstAsync<{ n: number }>(
+      `select count(distinct ${feedDay}) as n from feeds where baby_id = ? and deleted_at is null and ${feedDay} >= ? and ${feedDay} <= ?`,
+      babyId,
+      startDate,
+      endDate,
+    );
+    const bottleDayRow = await this.db.getFirstAsync<{ n: number }>(
+      `select count(distinct ${feedDay}) as n from feeds
+       where baby_id = ? and deleted_at is null and kind = 'bottle' and ended_at is not null and coalesce(bottle_ml, 0) > 0
+         and ${feedDay} >= ? and ${feedDay} <= ?`,
+      babyId,
+      startDate,
+      endDate,
+    );
+    const changeDayRow = await this.db.getFirstAsync<{ n: number }>(
+      `select count(distinct ${changeDay}) as n from diapers where baby_id = ? and deleted_at is null and ${changeDay} >= ? and ${changeDay} <= ?`,
+      babyId,
+      startDate,
+      endDate,
+    );
+    return {
+      feedCount: Number(feedCountRow?.n) || 0,
+      feedDays: Number(feedDayRow?.n) || 0,
+      feedGapMin: feedGapRow?.gap == null ? null : Number(feedGapRow.gap),
+      bottleMl: Number(bottleRow?.ml) || 0,
+      bottleDays: Number(bottleDayRow?.n) || 0,
+      sleepGapMin: sleepGapRow?.gap == null ? null : Number(sleepGapRow.gap),
+      sleepHours,
+      sleepDays: sleepRows.filter((row) => row.hours > 0).length,
+      longestSleepHours: longestRow?.hours == null ? null : Number(longestRow.hours),
+      changeCount: Number(changeRow?.n) || 0,
+      changeDays: Number(changeDayRow?.n) || 0,
+    };
+  }
+
   async getFeedById(id: string): Promise<Feed | null> {
     const row = await this.db.getFirstAsync<FeedRow>("select * from feeds where id = ?", id);
     return row ? toFeed(row) : null;
@@ -490,6 +758,47 @@ class SqliteRepository implements Repository {
       feed.deletedAt,
     );
     if (options?.enqueue !== false) await this.enqueue("feed", feed.id);
+  }
+
+  async keepNewestOpen(babyId: string, nowIso: string): Promise<void> {
+    const feeds = await this.listFeeds(babyId);
+    const sleeps = await this.listSleeps(babyId);
+    const items: SessionWrite[] = [];
+    const breast = feeds
+      .filter((row) => row.kind === "breast" && row.deletedAt == null && row.endedAt == null)
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt) || b.id.localeCompare(a.id));
+    const bottles = feeds
+      .filter((row) => row.kind === "bottle" && row.deletedAt == null && row.endedAt == null)
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt) || b.id.localeCompare(a.id));
+    const openSleeps = sleeps
+      .filter((row) => row.deletedAt == null && row.endedAt == null)
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt) || b.id.localeCompare(a.id));
+    for (const row of breast.slice(1)) items.push({ kind: "feed", row: endedFeed(row, nowIso) });
+    for (const row of bottles.slice(1)) items.push({ kind: "feed", row: { ...row, endedAt: endAt(row.startedAt, nowIso), updatedAt: nowIso } });
+    for (const row of openSleeps.slice(1)) {
+      items.push({ kind: "sleep", row: { ...row, endedAt: endAt(row.startedAt, nowIso), updatedAt: nowIso } });
+    }
+    if (items.length > 0) await this.commitBatch(items);
+  }
+
+  async commitBatch(items: readonly SessionWrite[]): Promise<void> {
+    if (items.length === 0) return;
+    await this.db.withTransactionAsync(async () => {
+      for (const item of items) {
+        if (item.kind === "feed") await this.saveFeed(item.row, { enqueue: false });
+        if (item.kind === "sleep") await this.saveSleep(item.row, { enqueue: false });
+        if (item.kind === "diaper") await this.saveDiaper(item.row, { enqueue: false });
+        const id = item.kind === "feed" ? item.row.id : item.kind === "sleep" ? item.row.id : item.row.id;
+        await this.db.runAsync(
+          `insert into outbox (entity, entity_id, attempts, next_attempt_at)
+           values (?, ?, 0, null)
+           on conflict (entity, entity_id) do update set attempts = 0, next_attempt_at = null`,
+          item.kind,
+          id,
+        );
+      }
+    });
+    onLocalWrite?.();
   }
 
   async softDeleteFeed(id: string, atIso: string): Promise<void> {
@@ -543,6 +852,52 @@ class SqliteRepository implements Repository {
     if (options?.enqueue !== false) await this.enqueue("weight", weight.id);
   }
 
+  async listHeights(babyId: string): Promise<HeightEntry[]> {
+    const rows = await this.db.getAllAsync<HeightRow>(
+      "select * from heights where baby_id = ? and deleted_at is null order by measured_on asc",
+      babyId,
+    );
+    return rows.map(toHeight);
+  }
+
+  async getHeightById(id: string): Promise<HeightEntry | null> {
+    const row = await this.db.getFirstAsync<HeightRow>("select * from heights where id = ?", id);
+    return row ? toHeight(row) : null;
+  }
+
+  async saveHeight(height: HeightEntry, options?: { enqueue?: boolean }): Promise<void> {
+    const remoteIds = options?.enqueue === false ? "household_id = excluded.household_id, baby_id = excluded.baby_id," : "";
+    await this.db.runAsync(
+      `insert into heights (
+        id, household_id, baby_id, measured_on, height_cm, note, created_by, created_at, updated_at, deleted_at
+      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      on conflict(id) do update set
+        ${remoteIds}
+        measured_on = excluded.measured_on,
+        height_cm = excluded.height_cm,
+        note = excluded.note,
+        created_by = coalesce(excluded.created_by, heights.created_by),
+        updated_at = excluded.updated_at,
+        deleted_at = excluded.deleted_at`,
+      height.id,
+      height.householdId,
+      height.babyId,
+      height.measuredOn,
+      height.heightCm,
+      height.note,
+      height.createdBy ?? null,
+      height.createdAt,
+      height.updatedAt,
+      height.deletedAt,
+    );
+    if (options?.enqueue !== false) await this.enqueue("height", height.id);
+  }
+
+  async softDeleteHeight(id: string, atIso: string): Promise<void> {
+    await this.db.runAsync("update heights set deleted_at = ?, updated_at = ? where id = ?", atIso, atIso, id);
+    await this.enqueue("height", id);
+  }
+
   async listDiapers(babyId: string): Promise<Diaper[]> {
     const rows = await this.db.getAllAsync<DiaperRow>(
       "select * from diapers where baby_id = ? and deleted_at is null order by at desc",
@@ -557,14 +912,11 @@ class SqliteRepository implements Repository {
     return { rows: rows.slice(0, limit).map(toDiaper), hasMore: rows.length > limit };
   }
 
-  async listActivityPage(
-    babyId: string,
-    limit: number,
-    offset: number,
-  ): Promise<PageResult<{ kind: "feed"; at: string; feed: Feed } | { kind: "diaper"; at: string; diaper: Diaper }>> {
+  async listActivityPage(babyId: string, limit: number, offset: number): Promise<PageResult<ActivityItem>> {
     assertPage(limit, offset);
     const index = await this.db.getAllAsync<{ kind: string; id: string; at: string }>(
       ACTIVITY_PAGE_SQL,
+      babyId,
       babyId,
       babyId,
       limit + 1,
@@ -573,6 +925,7 @@ class SqliteRepository implements Repository {
     const page = index.slice(0, limit);
     const feedIds = page.filter((row) => row.kind === "feed").map((row) => row.id);
     const diaperIds = page.filter((row) => row.kind === "diaper").map((row) => row.id);
+    const sleepIds = page.filter((row) => row.kind === "sleep").map((row) => row.id);
     const feeds = feedIds.length
       ? await this.db.getAllAsync<FeedRow>(
           `select * from feeds where id in (${feedIds.map(() => "?").join(",")})`,
@@ -585,16 +938,26 @@ class SqliteRepository implements Repository {
           ...diaperIds,
         )
       : [];
+    const sleeps = sleepIds.length
+      ? await this.db.getAllAsync<SleepRow>(
+          `select * from sleeps where id in (${sleepIds.map(() => "?").join(",")})`,
+          ...sleepIds,
+        )
+      : [];
     const feedById = new Map(feeds.map((row) => [row.id, toFeed(row)]));
     const diaperById = new Map(diapers.map((row) => [row.id, toDiaper(row)]));
-    const rows: ({ kind: "feed"; at: string; feed: Feed } | { kind: "diaper"; at: string; diaper: Diaper })[] = [];
+    const sleepById = new Map(sleeps.map((row) => [row.id, toSleep(row)]));
+    const rows: ActivityItem[] = [];
     for (const row of page) {
       if (row.kind === "feed") {
         const feed = feedById.get(row.id);
         if (feed) rows.push({ kind: "feed", at: row.at, feed });
-      } else {
+      } else if (row.kind === "diaper") {
         const diaper = diaperById.get(row.id);
         if (diaper) rows.push({ kind: "diaper", at: row.at, diaper });
+      } else {
+        const sleep = sleepById.get(row.id);
+        if (sleep) rows.push({ kind: "sleep", at: row.at, sleep });
       }
     }
     return { rows, hasMore: index.length > limit };
@@ -648,6 +1011,58 @@ class SqliteRepository implements Repository {
       row.deletedAt,
     );
     if (options?.enqueue !== false) await this.enqueue("diaper", row.id);
+  }
+
+  async listSleepsPage(babyId: string, limit: number, offset: number): Promise<PageResult<Sleep>> {
+    assertPage(limit, offset);
+    const rows = await this.db.getAllAsync<SleepRow>(SLEEP_PAGE_SQL, babyId, limit + 1, offset);
+    return { rows: rows.slice(0, limit).map(toSleep), hasMore: rows.length > limit };
+  }
+
+  async listSleeps(babyId: string): Promise<Sleep[]> {
+    const rows = await this.db.getAllAsync<SleepRow>(
+      "select * from sleeps where baby_id = ? and deleted_at is null order by started_at desc",
+      babyId,
+    );
+    return rows.map(toSleep);
+  }
+
+  async getSleepById(id: string): Promise<Sleep | null> {
+    const row = await this.db.getFirstAsync<SleepRow>("select * from sleeps where id = ?", id);
+    return row ? toSleep(row) : null;
+  }
+
+  async saveSleep(row: Sleep, options?: { enqueue?: boolean }): Promise<void> {
+    const remoteIds = options?.enqueue === false ? "household_id = excluded.household_id, baby_id = excluded.baby_id," : "";
+    await this.db.runAsync(
+      `insert into sleeps (
+        id, household_id, baby_id, started_at, ended_at, note, created_by, created_at, updated_at, deleted_at
+      ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      on conflict(id) do update set
+        ${remoteIds}
+        started_at = excluded.started_at,
+        ended_at = excluded.ended_at,
+        note = excluded.note,
+        created_by = coalesce(excluded.created_by, sleeps.created_by),
+        updated_at = excluded.updated_at,
+        deleted_at = excluded.deleted_at`,
+      row.id,
+      row.householdId,
+      row.babyId,
+      row.startedAt,
+      row.endedAt,
+      row.note,
+      row.createdBy ?? null,
+      row.createdAt,
+      row.updatedAt,
+      row.deletedAt,
+    );
+    if (options?.enqueue !== false) await this.enqueue("sleep", row.id);
+  }
+
+  async softDeleteSleep(id: string, atIso: string): Promise<void> {
+    await this.db.runAsync("update sleeps set deleted_at = ?, updated_at = ? where id = ?", atIso, atIso, id);
+    await this.enqueue("sleep", id);
   }
 
   async softDeleteDiaper(id: string, atIso: string): Promise<void> {
@@ -764,23 +1179,29 @@ class SqliteRepository implements Repository {
     babies: Baby[];
     feeds: Feed[];
     weights: WeightEntry[];
+    heights: HeightEntry[];
     vaccines: VaccineRecord[];
     todos: Todo[];
     diapers: Diaper[];
+    sleeps: Sleep[];
   }> {
     const babies = await this.db.getAllAsync<BabyRow>("select * from babies order by created_at asc");
     const feeds = await this.db.getAllAsync<FeedRow>("select * from feeds order by started_at asc");
     const weights = await this.db.getAllAsync<WeightRow>("select * from weights order by measured_on asc");
+    const heights = await this.db.getAllAsync<HeightRow>("select * from heights order by measured_on asc");
     const vaccines = await this.db.getAllAsync<VaccineRow>("select * from vaccine_records order by created_at asc");
     const todos = await this.db.getAllAsync<TodoRow>("select * from todos order by created_at asc");
     const diapers = await this.db.getAllAsync<DiaperRow>("select * from diapers order by at asc");
+    const sleeps = await this.db.getAllAsync<SleepRow>("select * from sleeps order by started_at asc");
     return {
       babies: babies.map(toBaby),
       feeds: feeds.map(toFeed),
       weights: weights.map(toWeight),
+      heights: heights.map(toHeight),
       vaccines: vaccines.map(toVaccine),
       todos: todos.map(toTodo),
       diapers: diapers.map(toDiaper),
+      sleeps: sleeps.map(toSleep),
     };
   }
 
@@ -794,13 +1215,14 @@ class SqliteRepository implements Repository {
     await this.enqueue("weight", id);
   }
 
-  async listOutbox(): Promise<{ entity: SyncEntity; entityId: string; attempts: number; nextAttemptAt: string | null }[]> {
+  async listOutbox(): Promise<{ entity: SyncEntity; entityId: string; attempts: number; nextAttemptAt: string | null; seq: number }[]> {
     const rows = await this.db.getAllAsync<{
       entity: string;
       entity_id: string;
       attempts: number | null;
       next_attempt_at: string | null;
-    }>("select entity, entity_id, attempts, next_attempt_at from outbox");
+      seq: number;
+    }>("select entity, entity_id, attempts, next_attempt_at, rowid as seq from outbox order by rowid");
     return rows.flatMap((row) =>
       isEntity(row.entity)
         ? [
@@ -809,6 +1231,7 @@ class SqliteRepository implements Repository {
               entityId: row.entity_id,
               attempts: Number(row.attempts) || 0,
               nextAttemptAt: row.next_attempt_at,
+              seq: Number(row.seq) || 0,
             },
           ]
         : [],
@@ -843,7 +1266,9 @@ class SqliteRepository implements Repository {
       await this.db.runAsync("update babies set household_id = ? where household_id = ?", toId, fromId);
       await this.db.runAsync("update feeds set household_id = ? where household_id = ?", toId, fromId);
       await this.db.runAsync("update weights set household_id = ? where household_id = ?", toId, fromId);
+      await this.db.runAsync("update heights set household_id = ? where household_id = ?", toId, fromId);
       await this.db.runAsync("update diapers set household_id = ? where household_id = ?", toId, fromId);
+      await this.db.runAsync("update sleeps set household_id = ? where household_id = ?", toId, fromId);
       await this.db.runAsync("update vaccine_records set household_id = ? where household_id = ?", toId, fromId);
       await this.db.runAsync("update todos set household_id = ? where household_id = ?", toId, fromId);
     });
@@ -886,6 +1311,20 @@ export function setLocalWriteListener(listener: (() => void) | null): void {
 
 let opening: Promise<Repository> | null = null;
 
+/** Local calendar day for an ISO instant stored with a `T` and a `Z`. */
+function endAt(startedAt: string, nowIso: string): string {
+  return Date.parse(nowIso) >= Date.parse(startedAt) ? nowIso : startedAt;
+}
+
+function endedFeed(row: Feed, nowIso: string): Feed {
+  const ended = stopFeed(row, endAt(row.startedAt, nowIso));
+  return ended.endedAt ? ended : { ...row, endedAt: endAt(row.startedAt, nowIso), updatedAt: nowIso };
+}
+
+function localDaySql(column: string): string {
+  return `date(replace(substr(${column}, 1, 19), 'T', ' '), 'localtime')`;
+}
+
 export function getRepository(): Promise<Repository> {
   opening ??= openRepository().catch((error: unknown) => {
     opening = null;
@@ -907,6 +1346,7 @@ async function openRepository(): Promise<Repository> {
   await ensureTextColumn(db, "babies", "created_by");
   await ensureTextColumn(db, "feeds", "created_by");
   await ensureTextColumn(db, "weights", "created_by");
+  await ensureTextColumn(db, "heights", "created_by");
   return new SqliteRepository(db);
 }
 

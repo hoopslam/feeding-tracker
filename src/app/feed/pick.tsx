@@ -1,19 +1,28 @@
 import { useRouter } from "expo-router";
-import { memo, useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { createId } from "@/data/id";
-import { activeFeed, breastElapsedMs, sideTotalsMs, startBreastFeed, suggestedNextSide } from "@/domain/feeds";
+import { todayDateKey } from "@/domain/dates";
+import {
+  activeFeed,
+  latestBottleDefaults,
+  openBottle,
+  startBottleFeed,
+  startBreastFeed,
+  suggestedNextSide,
+} from "@/domain/feeds";
+import { activeSleep } from "@/domain/sleep";
 import type { Feed, Side } from "@/domain/types";
 import { translate } from "@/i18n";
-import { formatMinutes } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { BottleIcon } from "@/ui/icons";
 import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
 import { Muted, NavBar, Screen } from "@/ui/ui";
 import { dataStamp, usePagedFeeds } from "@/ui/useHomeLog";
-import { useNow } from "@/ui/useNow";
+import { ActivityRow, activityLayouts } from "@/ui/ActivityRow";
+import { useCoarseNow } from "@/ui/useNow";
 
 export default function FeedPickScreen() {
   const app = useApp();
@@ -23,16 +32,28 @@ export default function FeedPickScreen() {
   const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
     translate(app.locale, key, vars);
   const nextSide = suggestedNextSide(app.feeds);
-  const now = useNow(false);
+  const now = useCoarseNow();
   const history = usePagedFeeds(baby?.id ?? "", dataStamp(app.feeds));
   const busy = useRef(false);
   const checkedRunning = useRef(false);
   const openRow = useCallback((path: string) => {
     router.push(path);
   }, [router]);
+  const layouts = useMemo(() => activityLayouts(history.rows.map((item) => item.startedAt), true), [history.rows]);
   const renderFeed = useCallback(
-    ({ item }: { item: Feed }) => <FeedHistoryRow feed={item} now={now} locale={app.locale} onOpen={openRow} />,
-    [app.locale, now, openRow],
+    ({ item, index }: { item: Feed; index: number }) => (
+      <ActivityRow
+        item={{ kind: "feed", at: item.startedAt, feed: item }}
+        now={now}
+        locale={app.locale}
+        today={todayDateKey(new Date(now))}
+        onOpen={openRow}
+        newerAt={history.rows[index - 1]?.startedAt}
+        gaps
+        gapKind="feed"
+      />
+    ),
+    [app.locale, history.rows, now, openRow],
   );
 
   useEffect(() => {
@@ -43,6 +64,38 @@ export default function FeedPickScreen() {
   }, [app.feeds, router]);
 
   if (!baby) return null;
+
+  const startBottle = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    tapHaptic();
+    try {
+      const existing = openBottle(app.feeds);
+      if (existing) {
+        router.replace(`/feed/${existing.id}`);
+        return;
+      }
+      const defaults = latestBottleDefaults(app.feeds);
+      const nowIso = new Date().toISOString();
+      const feed = startBottleFeed({
+        id: createId(),
+        householdId: app.householdId,
+        babyId: baby.id,
+        nowIso,
+        ml: defaults.ml,
+        contents: defaults.contents,
+      });
+      const sleeping = activeSleep(app.sleeps);
+      const ended =
+        sleeping && Date.parse(nowIso) >= Date.parse(sleeping.startedAt)
+          ? [{ kind: "sleep" as const, row: { ...sleeping, endedAt: nowIso, updatedAt: nowIso } }]
+          : [];
+      await app.persistBatch([...ended, { kind: "feed", row: feed }]);
+      router.replace(`/feed/${feed.id}`);
+    } finally {
+      busy.current = false;
+    }
+  };
 
   const start = async (side: Side) => {
     if (busy.current) return;
@@ -62,7 +115,12 @@ export default function FeedPickScreen() {
         side,
         nowIso,
       });
-      await app.persistFeed(feed);
+      const sleeping = activeSleep(app.sleeps);
+      const ended =
+        sleeping && Date.parse(nowIso) >= Date.parse(sleeping.startedAt)
+          ? [{ kind: "sleep" as const, row: { ...sleeping, endedAt: nowIso, updatedAt: nowIso } }]
+          : [];
+      await app.persistBatch([...ended, { kind: "feed", row: feed }]);
       router.back();
     } finally {
       busy.current = false;
@@ -71,11 +129,14 @@ export default function FeedPickScreen() {
 
   return (
     <Screen>
-      <NavBar title={t("homeFeed")} backLabel={t("close")} onBack={() => router.back()} />
+      <NavBar title={t("homeFeed")} backLabel={t("back")} onBack={() => router.back()} />
       <FlatList
         data={history.rows}
-        keyExtractor={(feed) => feed.id}
-        getItemLayout={(_data, index) => ({ length: 56, offset: 56 * index, index })}
+        keyExtractor={(item) => item.id}
+        getItemLayout={(_data, index) => {
+          const row = layouts[index];
+          return row ? { length: row.length, offset: row.offset, index } : { length: 0, offset: 0, index };
+        }}
         onEndReached={() => {
           if (history.hasMore) history.loadMore();
         }}
@@ -106,15 +167,14 @@ export default function FeedPickScreen() {
         </View>
         <Pressable
           accessibilityRole="button"
-          onPress={() => {
-            tapHaptic();
-            router.replace("/bottle");
-          }}
+          accessibilityLabel={t("bottle")}
+          onPress={() => void startBottle()}
           style={({ pressed }) => [
             styles.bottle,
-            { backgroundColor: colors.bottle, opacity: pressed ? 0.88 : 1 },
+            { backgroundColor: colors.bottle, borderColor: colors.line, opacity: pressed ? 0.88 : 1 },
           ]}
         >
+          <BottleIcon color={colors.onAccent} size={40} />
           <Text style={[styles.bottleText, { color: colors.onAccent }]}>{t("bottle")}</Text>
         </Pressable>
         <Pressable
@@ -165,44 +225,6 @@ function SideButton({
   );
 }
 
-const ROW_HEIGHT = 56;
-
-const FeedHistoryRow = memo(function FeedHistoryRow({
-  feed,
-  now,
-  locale,
-  onOpen,
-}: {
-  feed: Feed;
-  now: number;
-  locale: "en" | "ko";
-  onOpen: (path: string) => void;
-}) {
-  const colors = useColors();
-  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
-  const detail =
-    feed.endedAt == null
-      ? t("inProgress")
-      : feed.kind === "bottle"
-        ? `${feed.bottleContents === "breast_milk" ? t("breastMilk") : t("formula")} ${feed.bottleMl ?? 0} ml`
-        : `${sideTotalsMs(feed, now).right > sideTotalsMs(feed, now).left ? t("right") : t("left")} ${formatMinutes(
-            breastElapsedMs(feed, now) / 60_000,
-            locale,
-          )}`;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => onOpen(`/feed/${feed.id}`)}
-      style={[styles.history, { height: ROW_HEIGHT }]}
-    >
-      <BottleIcon color={colors.feeding} size={22} />
-      <Text style={{ color: colors.muted, flex: 1 }} numberOfLines={1}>
-        {detail}
-      </Text>
-    </Pressable>
-  );
-});
-
 const styles = StyleSheet.create({
   body: { padding: 20, paddingBottom: 8 },
   header: { gap: 14, marginBottom: 8 },
@@ -220,8 +242,14 @@ const styles = StyleSheet.create({
   },
   sideText: { fontSize: 22, fontWeight: "800" },
   hint: { fontSize: 13, fontWeight: "700" },
-  bottle: { minHeight: 64, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  bottle: {
+    minHeight: 108,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+  },
   bottleText: { fontSize: 20, fontWeight: "800" },
   link: { minHeight: 48, alignItems: "center", justifyContent: "center" },
-  history: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10 },
 });

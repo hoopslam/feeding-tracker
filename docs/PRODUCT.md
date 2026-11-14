@@ -1,8 +1,8 @@
 # Baby Log
 
-Personal log for David Cho and his wife in Seoul. Feeds, wet and dirty diapers, and weight, compared with published ranges. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
+Personal log for David Cho and his wife in Seoul. Feeds, wet and dirty diapers, sleep, weight, and height. Weight and height charts use WHO percentile bands. Day charts do not draw typical-range bands. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
 
-Latest APK: **v1.3.5-prototype** (`versionCode` 14), [feeding-tracker-1.3.5.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.5-prototype/feeding-tracker-1.3.5.apk). That work is on `main`. Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
+The handoff is [HANDOFF.md](HANDOFF.md). Latest APK: **v1.3.20-prototype** (`versionCode` 29), [feeding-tracker-1.3.20.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.20-prototype/feeding-tracker-1.3.20.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
 
 ## Architecture
 
@@ -12,35 +12,47 @@ Phone SQLite `feeding-tracker.db` is what screens read (`src/data/sqliteReposito
 
 Seoul project only: `https://mzcywfgoueflqorpaoil.supabase.co`. Public config is in `src/sync/config.ts` (URL, publishable key, Google web client ID). No service-role key. Authenticated RPCs: `is_member`, `create_household`, `create_invite`, `accept_invite`. Invites last 7 days. `create_invite` uses the account’s earliest household. Joining adds the user as a caregiver and does not reassign or upload the phone’s existing rows. Other memberships switch with “Restore previous data”.
 
-Migrations already on Seoul: `20261025180000_household_sync.sql`, `20261025190000_harden_function_grants.sql`, `20261025200000_care_and_realtime.sql`. New schema is a file under `supabase/migrations/` only. Do not apply SQL on the live project.
+Migrations already on Seoul: `20261025180000_household_sync.sql`, `20261025190000_harden_function_grants.sql`, `20261025200000_care_and_realtime.sql`, `20261107084156_sleep_sessions.sql`, and `20261110233000_heights.sql`. Sleep and height were applied on 2026-11-11 with David's approval. Do not apply more SQL from the agent.
 
 ## Themes
 
-`src/ui/theme.ts`. Settings: System, Soft Light, Slate Dark, Amber Nightlight. System follows the phone: light is Soft Light, dark is Slate Dark. Screens use aliases (`bg`, `card`, `ink`, `feed`, `change`, `primary`).
+`src/ui/theme.ts`. Exactly two persisted themes, Day and Night. The sun/moon button is only at the top right of the Settings header. There is no System option. Sleep uses accent `#8E9BF0` on both themes.
 
-| Token | Soft Light | Slate Dark | Amber Nightlight |
-| --- | --- | --- | --- |
-| bg | #F2EFE9 | #333945 | #1F1A17 |
-| surface | #FAFAFC | #3E4554 | #2D2520 |
-| surfaceElevated | #E8E4DC | #4A5263 | #3B312B |
-| text | #3A3F50 | #F2E8D5 | #F2E3D5 |
-| secondary | #7E8394 | #B0B7C6 | #A8988B |
-| inverse | #F2EFE9 | #333945 | #1F1A17 |
-| border | #DDD8CF | #454D5D | #3D332C |
-| subtle | #EBE7E0 | #3B4250 | #2B231D |
-| primaryButton | #D98C7E | #E4AEB1 | #E69A5E |
-| feeding | #7D9BC4 | #B6CCE1 | #DBB370 |
-| diaper | #7A9E78 | #BFD8B8 | #9AA072 |
+Saved `day`, `light`, and `system` stay Day. Saved `night`, `dark`, and `amber` stay Night. A phone with no saved theme starts on Night. Opening the app does not rewrite a theme the user already chose.
+
+Day (Warm Amber Nursery): primary `#E89838`, secondary `#F3BE58`, background `#FAF6EF`, cards `#FFFFFF`, text `#2C2623`, muted `#7D7571`, success `#7CA982`. Night (Moonlight & Amber Dim): primary `#F4A24B`, secondary `#FFE082`, background `#121624`, cards `#1C2235`, text `#E2E8F0`, muted `#78829C`, alert `#E06C75`. Both use feed `#F4A24B`, diaper `#68D391`, growth `#F6AD55`. Button labels on those fills are dark `#2C2623`. Cards are 20px radius. Day cards have a soft shadow. Night cards use a dim gold border. Screens keep the aliases (`bg`, `card`, `ink`, `feed`, `change`, `primary`).
 
 ## Icons
 
-Bottle: Tabler Icons `baby-bottle` (MIT, https://github.com/tabler/tabler-icons), copied into `src/ui/icons.tsx`. Diaper: original 24-grid, 2px round-stroke briefs. Launcher, adaptive icon, and splash: `scripts/render-bottle-icon.py` on `#D98C7E`. WHO tables in `src/data/who/` are CC BY-NC-SA 3.0 IGO. The rest of the repo is MIT, Copyright 2026 David Cho.
+Bottle: Tabler Icons `baby-bottle` (MIT, https://github.com/tabler/tabler-icons), copied into `src/ui/icons.tsx`. Diaper: original 24-grid, 2px round-stroke briefs with side tabs, same stroke weight as the bottle. Launcher and adaptive icon background are Night `#121624` behind the same white bottle outline (`scripts/render-bottle-icon.py`). Splash stays the day page color. WHO tables in `src/data/who/` are CC BY-NC-SA 3.0 IGO. The rest of the repo is MIT, Copyright 2026 David Cho.
 
 ## Charts and paging
 
-Axis titles use `src/ui/chartAxis.tsx` so they sit clear of tick labels. Bars and bands are semi-transparent. Weight by Week: 3rd–97th is a light translucent pink from `primaryButton`, 15th–85th is a darker translucent pink, and the 3rd and 97th edges are dotted. Growth order: Weight by Week, Gain per week, one line “Gained since birth”, feed charts, diaper charts. Empty feed and diaper charts stay hidden. Daily bottle ml draws a dotted typical range from the latest known weight that day: 150–200 ml/kg/day, upper cap 1000 ml/day, legend “Typical range”, NHS/AAP note in the info control.
+Axis titles use `src/ui/chartAxis.tsx` so they sit clear of tick labels. Bars and bands are semi-transparent. Weight by Week: 3rd–97th is a light translucent pink from `primaryButton`, 15th–85th is a darker translucent pink, and the 3rd and 97th edges are dotted.
 
-Home Latest activity, Feed history, Change history, and the History tab load 30 SQLite rows (`LIMIT`/`OFFSET` in `src/data/homeQueries.ts`) and the next 30 from `FlatList` `onEndReached`. Rows are memoized, keyed, and 56px (`getItemLayout`).
+Home has folder tabs for Feed, Change, and Sleep. A tap only selects the tab. The last tab is saved as `homeTab` and restored; a new phone starts on Feed. Feed shows Left, Right, and Bottle directly. Left and Right start a breastfeed. Bottle starts an inline timer on Home, with Formula selected unless the parent switches it to breast milk. Stop asks for the ml, defaulting to the last saved volume, then stores the start, end, type, and volume. Tapping the running time still opens the full editor. Formula is also the default for a new bottle in that editor. Change has a Log button that opens Wet, Dirty, or Mixed and logs now. Sleep keeps Start. A running breastfeed, bottle, or sleep timer sits in that tab's action area and the area grows to fit it. The area uses the same background as the tabs, with a border in the activity color. The time is centered. Sleep's Stop button uses the sleep color. Breastfeed also shows Switch side there. Tapping the time opens that session's screen. If the other timer is running on a different tab, a compact line shows its elapsed time and opens that tab. There is no separate timer card at the top of Home. The list is the five newest rows of the selected type only. See more opens that type's screen. It does not load more on Home. Below See more, Home shows only that tab's 7-day chart (today and the six days before). The weight card stays.
+
+Activity rows are one shared component (`src/ui/ActivityRow.tsx`) on Home, Feed, Change, Sleep, and Logs. The category icon is at the far left. A bottle row uses the bottle icon. A breastfeed row uses a bold L or R in that same slot. There is no divider between rows on the same day. The start-to-start gap is the separator: a short vertical line and the gap, such as `2h 10m`, including across a loaded page boundary. The newest row's live "since last" line sits above that row's time in larger bold type and updates about once a minute. A horizontal rule appears only when the date changes, labeled Today, Yesterday, or a short date such as Mon, Nov 9. Rows under it show the time only. Logs uses the same date headers and has no gaps and no since-last line. Exact time, details, duration, and edit dots stay.
+
+`src/ui/WeekCharts.tsx` is the day chart on Home for the active tab, and all three on Data, before the 24-hour clock. The range is 7 days, 30 days, or a month. Month steps from the birth month through the current month and does not open a future month. The choice is not saved; it starts at 7 days. Totals come from SQLite `GROUP BY` on the local day: bottle ml, wet and dirty counts, and sleep hours. A sleep that crosses midnight is split across the days, and a running timer counts to now. There is no breastfeed marker on the feed chart. Dotted horizontal gridlines label the vertical axis, about every 200 ml, 2 or 5 changes, or 4 hours, adjusted to about 3–6 lines. On 30-day and month views the horizontal labels are about every 5 days. Tapping a bar shows that day's total. The info button only says what the bars are. The not-medical-advice line stays at the bottom of Home and Data. Month arrows have a 44dp tap target. Data opens with a card titled with the baby's name. Birth date, birth weight, age, latest weight, gain since birth when a weigh-in exists, and latest height when one is logged are inside that card. Last-7-day lines are time between feeds, feeds per day, bottle volume per day, time between sleeps, sleep per day, longest sleep, and changes per day. A per-day average divides only by days that have that kind of entry. Intervals use every pair in the week. A line is left out when there is nothing to count. There is no since-birth section. Those event totals come from SQLite aggregates. Weight is kilograms or pounds, matching the unit setting. Height is centimeters or inches. The wording stays factual.
+
+Height is logged like weight: add, edit, and delete. Centimeters are stored. The kg setting shows centimeters and the lb setting shows inches. `Height by Week` sits under Weight by Week and uses the same chart: WHO length-for-age bands for the baby's sex, the same legend, a Weeks axis, and "{Name}'s height:" (`{이름}의 키:`). The info line cites WHO. Add weight sits inside the weight chart card, the same control as Home. Add height sits inside the height chart card. The named Data card has a small Add weight button beside the weight, and a height row with the latest height or a dash and Add height at the right. Chart day labels are the day of the month, centered under each bar. Care shows two cards. Each list scrolls inside the card, about 360dp tall. One is the KDCA schedule, age-group headers and dose rows, with no checkboxes. The other is CDC Learn the Signs. Act Early. (2022) milestones, the same list style, with a note that these are typical ages and not medical advice. Weight and height charts have an Entries link. That list opens the existing edit screen, which can change the value and date or delete with a confirm. Saves still update the local row and the outbox. No new migration.
+
+Home and Data use one Weight by Week component, `src/ui/WeightChart.tsx`, with the Home drawing: light 3rd–97th band, darker 15th–85th band, and dotted 3rd and 97th lines in the same orange as the legend swatch. The legend does not list the 50th line or the logged-weight dots. The horizontal axis is labeled in weeks, with the title Weeks. The current weight is labeled "{Name}'s weight:", or "Baby's weight:" when the name is blank. Korean uses "{이름}의 몸무게:" and "아기 몸무게:". The old long-range bottle, diaper, and sleep summary charts, and the age reference-range card, are removed.
+
+The clock defaults to today. Tapping the date opens a month calendar. Future days are not selectable. A dot marks a day that has a feed, a change, or sleep, including days a recorded feed or sleep interval overlaps. Days are marked from the logs already on the phone, not one query per day. A recorded feed or sleep with a real start and end is an arc on its ring, clipped to the selected day, including across midnight. A running feed or sleep extends to now. A point with no recorded length stays a dot. Diaper marks stay instants. Midnight is at the top, 06 on the right, noon at the bottom, 18 on the left.
+
+Starting a feed or logging a change ends a running sleep at that moment, then saves the new row. Starting sleep ends a running breast or bottle timer first. A bottle keeps the ml shown on the timer. A diaper change does not end a feed. Those pairs are one SQLite transaction, and the outbox keeps that order after the baby row. Switch side is unchanged. On launch, an extra open breast, bottle, or sleep is closed so only the newest of each stays open. Live timers share one one-second clock, which pauses when nothing is running and when the app is in the background. Elapsed time is the clock minus the saved start.
+
+Sleep still starts a timer that survives restart. Start time can be changed. Stop or a past entry sets the end. Back does not discard a running timer. Edit and delete use the shared rows.
+
+Switch side ends the open breastfeed at now, as its own saved record, and starts a new record on the other side at that same time. It does not keep both sides on the original timer. The Home timer stays open while that swap happens. The feed screen follows the new record. Pause and the rest of that screen stay there.
+
+The inline bottle timer shows the ml field from the start. It begins at the last saved bottle amount, or 90 ml. Stop saves that amount with the start, end, and type. Tapping the time still opens the editor.
+
+The Bottle control matches the side buttons and uses the Tabler bottle icon. One tap stores a bottle session at the current time and opens its editor. Volume starts at the baby's latest saved bottle amount, or 90 ml. The editor is a numeric field with a start and an optional end. Stop records the end as now. Formula and breast-milk bottles both keep start and end. A stored end that equals the start is a legacy point-in-time row: the row omits duration instead of showing zero. Preset chips and the ±10 stepper are gone. Back leaves an open session in place.
+
+The Sleep screen lists paged sleep history with the shared row, plus Start and Add a past sleep.
 
 Ranges stay descriptive. No “too much” or “not enough”. One-line disclaimer: not medical advice.
 
@@ -69,6 +81,13 @@ Do not start these unless David asks.
 - Breastfeeding extras: timer notification, pumping log, cluster grouping.
 - Store listing, iOS, Sign in with Apple, account deletion.
 - Home-screen widgets and a Live Activity for the timer.
-- Length and head circumference.
+- Head circumference. Height logging is already shipped.
 - Google OAuth consent is still in Testing. Custom SMTP so the magic-link email can show a code.
-- `src/ui/theme.test.ts` still expects WCAG AA contrast on the light palette. The 1.3.5 tokens were set on purpose. Do not recolor them to satisfy that test unless asked.
+- `src/ui/theme.test.ts` still expects the old light-palette contrast numbers. Day and Night were set to the approved colors. Do not recolor them to satisfy that test unless asked.
+
+## Future work / monetization (not now)
+
+Only if the app gains traction. Do not build these yet.
+
+- A small ad banner near the bottom footer navigation.
+- A paywall for partner sync and invite, and for data export.

@@ -9,6 +9,9 @@ export const FEED_PAGE_SQL =
 export const FEEDS_BETWEEN_SQL =
   "select * from feeds where baby_id = ? and deleted_at is null and started_at >= ? and started_at < ? order by started_at desc, id desc";
 
+export const SLEEP_PAGE_SQL =
+  "select * from sleeps where baby_id = ? and deleted_at is null order by started_at desc, id desc limit ? offset ?";
+
 export const DIAPER_PAGE_SQL =
   "select * from diapers where baby_id = ? and deleted_at is null order by at desc, id desc limit ? offset ?";
 
@@ -16,6 +19,8 @@ export const ACTIVITY_PAGE_SQL = `select kind, id, at from (
   select 'feed' as kind, id, started_at as at from feeds where baby_id = ? and deleted_at is null
   union all
   select 'diaper' as kind, id, at from diapers where baby_id = ? and deleted_at is null
+  union all
+  select 'sleep' as kind, id, started_at as at from sleeps where baby_id = ? and deleted_at is null
 ) as activity
 order by at desc, id desc
 limit ? offset ?`;

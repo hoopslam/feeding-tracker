@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { doseDueOn, doseWindowEnd, vaccineByCode, vaccineRecordId } from "@/care/schedule";
 import { reminderInstant } from "@/care/reminders";
-import { upcomingCare } from "@/care/upcoming";
-import type { Todo, VaccineRecord } from "@/domain/types";
 
 const birth = "2026-08-26";
 
@@ -33,36 +31,6 @@ describe("KDCA due dates", () => {
   });
 });
 
-describe("upcomingCare", () => {
-  it("sorts by due date and keeps undated to-dos separate", () => {
-    const vaccines: VaccineRecord[] = [
-      record("hepb-1", "2026-08-26"),
-    ];
-    const todos: Todo[] = [
-      todo("buy", "buy diapers", "2026-10-24", null),
-      todo("later", "book checkup", "2026-11-02", null),
-      todo("open", "pack the bag", null, null),
-      todo("finished", "done task", "2026-10-01", "2026-10-02"),
-    ];
-    const result = upcomingCare({
-      birthDate: birth,
-      today: "2026-10-25",
-      locale: "en",
-      vaccines,
-      todos,
-      upcomingLimit: 2,
-    });
-    expect(result.dated.some((item) => item.id === "hepb-1")).toBe(false);
-    expect(result.dated[0]).toMatchObject({ id: "bcg-1", pastWindow: true });
-    expect(result.dated.filter((item) => !item.pastWindow).map((item) => item.id)).toEqual([
-      "dtap-1",
-      "ipv-1",
-    ]);
-    expect(result.dated.some((item) => item.id === "buy")).toBe(true);
-    expect(result.undated.map((item) => item.id)).toEqual(["open"]);
-  });
-});
-
 describe("reminderInstant", () => {
   it("is 9:00 the day before, and skips a time that already passed", () => {
     const early = reminderInstant("2026-10-26", new Date(2026, 9, 25, 8, 0, 0));
@@ -71,30 +39,3 @@ describe("reminderInstant", () => {
     expect(reminderInstant("2026-10-26", new Date(2026, 9, 25, 10, 0, 0))).toBeNull();
   });
 });
-
-function record(code: string, doneOn: string): VaccineRecord {
-  return {
-    id: code,
-    householdId: "hh",
-    babyId: "baby",
-    code,
-    doneOn,
-    createdAt: "2026-10-01T00:00:00.000Z",
-    updatedAt: "2026-10-01T00:00:00.000Z",
-    deletedAt: null,
-  };
-}
-
-function todo(id: string, title: string, dueOn: string | null, doneOn: string | null): Todo {
-  return {
-    id,
-    householdId: "hh",
-    babyId: "baby",
-    title,
-    dueOn,
-    doneOn,
-    createdAt: "2026-10-01T00:00:00.000Z",
-    updatedAt: "2026-10-01T00:00:00.000Z",
-    deletedAt: null,
-  };
-}

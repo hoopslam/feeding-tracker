@@ -1,6 +1,8 @@
 import { useRouter } from "expo-router";
+import { useRef } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { createId } from "@/data/id";
 import { isoToLocalParts, localDateTimeToIso } from "@/domain/dates";
 import {
   breastElapsedMs,
@@ -10,8 +12,8 @@ import {
   resumeFeed,
   setOpenSegmentStart,
   sideTotalsMs,
+  startBreastFeed,
   stopFeed,
-  switchSide,
 } from "@/domain/feeds";
 import type { Feed } from "@/domain/types";
 import { formatMinutes, formatTimer } from "@/i18n/format";
@@ -25,10 +27,13 @@ export function LiveFeed({
   feed,
   locale,
   onSave,
+  onStarted,
 }: {
   feed: Feed;
   locale: Locale;
   onSave: (feed: Feed) => Promise<void>;
+  /** Called with the new side's feed after Switch side saves both records. */
+  onStarted?: (feed: Feed) => void;
 }) {
   const colors = useColors();
   const router = useRouter();
@@ -38,6 +43,7 @@ export function LiveFeed({
   const side = endingSide(feed);
   const totals = sideTotalsMs(feed, now);
   const open = feed.segments.find((segment) => segment.endedAt == null);
+  const switching = useRef(false);
   const nowIso = () => new Date().toISOString();
 
   const save = async (next: Feed) => {
@@ -73,7 +79,25 @@ export function LiveFeed({
               label={t("switchSide")}
               background={side === "left" ? colors.change : colors.feed}
               color={colors.onAccent}
-              onPress={() => void save(switchSide(feed, nowIso()))}
+              onPress={() => {
+                if (switching.current || side == null) return;
+                switching.current = true;
+                const at = nowIso();
+                if (Date.parse(at) < Date.parse(feed.startedAt)) return;
+                const next = startBreastFeed({
+                  id: createId(),
+                  householdId: feed.householdId,
+                  babyId: feed.babyId,
+                  side: side === "left" ? "right" : "left",
+                  nowIso: at,
+                });
+                void onSave(stopFeed(feed, at))
+                  .then(() => onSave(next))
+                  .then(() => onStarted?.(next))
+                  .finally(() => {
+                    switching.current = false;
+                  });
+              }}
             />
             <BigButton
               label={t("pause")}

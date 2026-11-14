@@ -15,6 +15,13 @@ export const SOURCES: readonly Source[] = [
       "질병관리청 국가예방접종 표준예방접종일정표(2025). The Care tab dates 0–24 month doses from the baby's birth date.",
   },
   {
+    id: "who-lhfa",
+    title: "WHO Child Growth Standards: length-for-age",
+    url: "https://www.who.int/tools/child-growth-standards/standards/length-height-for-age",
+    detail:
+      "Length-for-age z-score LMS, boys and girls, months 0–24. This app joins those months into days 0–730. Height is stored in centimeters.",
+  },
+  {
     id: "who-wfa",
     title: "WHO Child Growth Standards: weight-for-age",
     url: "https://www.who.int/tools/child-growth-standards/standards/weight-for-age",

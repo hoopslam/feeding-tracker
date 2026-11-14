@@ -1,7 +1,7 @@
 """Draw the launcher from the Tabler baby-bottle outline.
 
 The in-app icon is the same path in src/ui/icons.tsx (MIT, Tabler Icons).
-Background is Soft Light primaryButton #D98C7E.
+Background is Night #121624. The bottle outline is unchanged.
 """
 
 from pathlib import Path
@@ -9,7 +9,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1] / "assets" / "images"
-BG = (217, 140, 126, 255)  # #D98C7E
+BG = (18, 22, 36, 255)  # Night background #121624
 INK = (255, 255, 255, 255)
 SCALE = 28
 ORIGIN = (1024 - 24 * SCALE) / 2
