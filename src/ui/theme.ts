@@ -1,34 +1,34 @@
 import { createContext, createElement, useContext, useSyncExternalStore, type ReactNode } from "react";
 
 /**
- * Day is Sunny Meadow. Night is Midnight Cream.
+ * Day is Sky & Sunshine. Night is Midnight Cream.
  * Older names (bg, card, ink, feed, change, primary) point at these
  * so every screen follows the active theme.
  * Saved "light" and "system" migrate to day. Saved "dark" and "amber" migrate to night.
  * Button labels on yellow and the pastel category fills stay dark.
- * Text on cream and mint cards stays dark in both themes.
+ * Night cream cards keep dark text. Day cards are white.
  */
 const daySpec = {
-  bgPrimary: "#D9EEFB",
-  surface: "#FFF6DF",
-  surfaceAlt: "#E3F4DA",
-  surfaceElevated: "#E3F4DA",
+  bgPrimary: "#EEF7FF",
+  surface: "#FFFFFF",
+  surfaceAlt: "#FFFFFF",
+  surfaceElevated: "#E4F2FC",
   textPrimary: "#263445",
-  textSecondary: "#5A6A7A",
+  textSecondary: "#4A6278",
   textOnAlt: "#263445",
-  mutedOnAlt: "#5A6A7A",
-  textInverse: "#D9EEFB",
-  borderDefault: "#E6D7B0",
-  borderAlt: "#C3D9B4",
-  borderSubtle: "#E3F4DA",
-  primaryButton: "#5FA8E8",
-  link: "#1A5F99",
+  mutedOnAlt: "#4A6278",
+  textInverse: "#FFFFFF",
+  borderDefault: "#C5D9EC",
+  borderAlt: "#C5D9EC",
+  borderSubtle: "#E4F2FC",
+  primaryButton: "#6FB7F2",
+  link: "#6FB7F2",
   secondary: "#FFD966",
   success: "#8FD9A8",
   alert: "#8E3030",
-  feeding: "#FFA9B6",
+  feeding: "#FF9EAD",
   diaper: "#8FD9A8",
-  sleep: "#B5A6F5",
+  sleep: "#A99BFF",
   growth: "#FFD966",
 } as const;
 

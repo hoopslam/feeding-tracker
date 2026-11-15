@@ -368,7 +368,7 @@ export default function HomeScreen() {
               </View>
             ) : null}
             {tab === "feed" && bottle ? (
-              <View style={[styles.timerBox, { backgroundColor: colors.bg, borderColor: colors.bottle }]}>
+              <View style={[styles.timerBox, { backgroundColor: colors.bg, borderColor: colors.feed }]}>
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => {
@@ -413,8 +413,8 @@ export default function HomeScreen() {
             {tab === "feed" && !breast && !bottle ? (
               <View style={styles.choices}>
                 <ChoiceButton label={t("left")} color={colors.onAccent} background={colors.feed} onPress={() => void startSide("left")} />
-                <ChoiceButton label={t("right")} color={colors.onAccent} background={colors.change} onPress={() => void startSide("right")} />
-                <ChoiceButton label={t("bottle")} color={colors.onAccent} background={colors.bottle} onPress={() => void startBottle()} />
+                <ChoiceButton label={t("right")} color={colors.onAccent} background={colors.feed} onPress={() => void startSide("right")} />
+                <ChoiceButton label={t("bottle")} color={colors.onAccent} background={colors.feed} onPress={() => void startBottle()} />
               </View>
             ) : null}
             {tab === "change" && chooser ? (
