@@ -2,7 +2,7 @@
 
 Personal log for two parents. Feeds, wet and dirty diapers, sleep, weight, and height. Weight and height charts use WHO percentile bands. Day charts do not draw typical-range bands. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
 
-The handoff is [HANDOFF.md](HANDOFF.md). Latest APK: **v1.3.22-prototype** (`versionCode` 31), [feeding-tracker-1.3.22.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.22-prototype/feeding-tracker-1.3.22.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
+The handoff is [HANDOFF.md](HANDOFF.md). Latest APK: **v1.3.23-prototype** (`versionCode` 32), [feeding-tracker-1.3.23.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.23-prototype/feeding-tracker-1.3.23.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
 
 ## Architecture
 
@@ -20,11 +20,11 @@ Migrations already on Seoul: `20261025180000_household_sync.sql`, `2026102519000
 
 Saved `day`, `light`, and `system` stay Day. Saved `night`, `dark`, and `amber` stay Night. A phone with no saved theme starts on Night. Opening the app does not rewrite a theme the user already chose.
 
-Day (Sunny Meadow): background `#D9EEFB`, primary cards cream `#FFF6DF`, secondary cards mint `#E3F4DA`, primary `#5FA8E8`, sun `#FFD966`, text `#263445`, subtext `#5A6A7A` (a step darker than `#5F6E7E` so it stays readable on the sky), feed `#FFA9B6`, change `#8FD9A8`, sleep `#B5A6F5`. Night (Midnight Cream): background `#141C38`, primary cards `#212B52`, secondary cards cream `#F6E9C8` with text `#2A2A3A` and subtext `#5C5648`, moon `#FFD966`, text `#FFF4DC`, subtext `#C9C3A8`, feed `#FFB86B`, change `#7EE0B5`, sleep `#9FB0FF`. Home cards stay the primary navy surface. Stats, Care, and the Data summary cards use the secondary surface. Weight buttons use `#FFD966`. Button labels on those fills are dark `#2A2A3A`. Text links on the day page use `#1A5F99` because `#5FA8E8` does not read on the sky. Cards are 20px radius. Day cards have a soft shadow. Night primary cards use a navy border. Screens keep the aliases (`bg`, `card`, `ink`, `feed`, `change`, `primary`). Chart bars, timer outlines, Stop buttons, tab borders, and the WHO bands read these tokens.
+Day (Sky & Sunshine): background `#EEF7FF`, cards `#FFFFFF`, primary `#6FB7F2`, sun `#FFD966`, text `#263445`, muted `#4A6278`, feed `#FF9EAD`, change `#8FD9A8`, sleep `#A99BFF`. Day cards stay white, including Stats, Care, and Data. Night (Midnight Cream): background `#141C38`, primary cards `#212B52`, secondary cards cream `#F6E9C8` with text `#2A2A3A` and subtext `#5C5648`, moon `#FFD966`, text `#FFF4DC`, subtext `#C9C3A8`, feed `#FFB86B`, change `#7EE0B5`, sleep `#9FB0FF`. Home cards stay the primary navy surface. Stats, Care, and the Data summary cards use the cream surface at night. Weight buttons use `#FFD966`. Button labels on those fills are dark `#2A2A3A`. Left, Right, and Bottle share the feed color in each theme. Cards are 20px radius. Day cards have a soft shadow. Night primary cards use a navy border. Screens keep the aliases (`bg`, `card`, `ink`, `feed`, `change`, `primary`). Chart bars, timer outlines, Stop buttons, tab borders, and the WHO bands read these tokens.
 
 ## Icons
 
-Bottle: Tabler Icons `baby-bottle` (MIT, https://github.com/tabler/tabler-icons), copied into `src/ui/icons.tsx`. Diaper: original 24-grid, 2px round-stroke briefs with side tabs, same stroke weight as the bottle. Launcher, adaptive icon, and splash background are mint `#A8E0C4`. The bottle outline is midnight navy `#141C38`, centered inside the adaptive-icon safe zone (`scripts/render-bottle-icon.py`). Yellow does not contrast on the mint. WHO tables in `src/data/who/` are CC BY-NC-SA 3.0 IGO. The rest of the repo is MIT, Copyright 2026 David Cho.
+Bottle: Tabler Icons `baby-bottle` (MIT, https://github.com/tabler/tabler-icons), copied into `src/ui/icons.tsx`. Diaper: original 24-grid, 2px round-stroke briefs with side tabs, same stroke weight as the bottle. Launcher, adaptive icon, and splash background are the Day sleep color `#A99BFF`. The bottle outline is light gray `#EEEEF3`, centered inside the adaptive-icon safe zone (`scripts/render-bottle-icon.py`). WHO tables in `src/data/who/` are CC BY-NC-SA 3.0 IGO. The rest of the repo is MIT, Copyright 2026 David Cho.
 
 ## Charts and paging
 

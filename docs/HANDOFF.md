@@ -4,7 +4,7 @@ Start here. Product detail is in [PRODUCT.md](PRODUCT.md). Working rules are in 
 
 ## Current state
 
-v1.3.22, `versionCode` 31. Signed arm64 APK: [feeding-tracker-1.3.22.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.22-prototype/feeding-tracker-1.3.22.apk), prerelease `v1.3.22-prototype`. Package `com.hoopslam.feedingtracker`, scheme `feedinglog`. English default, Korean key-aligned in `src/i18n/index.ts`. Personal sideload, not a store app. PR #5 is merged to `main`. This version is Sunny Meadow and Midnight Cream.
+v1.3.23, `versionCode` 32. Signed arm64 APK: [feeding-tracker-1.3.23.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.23-prototype/feeding-tracker-1.3.23.apk), prerelease `v1.3.23-prototype`. Package `com.hoopslam.feedingtracker`, scheme `feedinglog`. English default, Korean key-aligned in `src/i18n/index.ts`. Personal sideload, not a store app. PR #5 is merged to `main`. Day is Sky & Sunshine again. Night stays Midnight Cream.
 
 ## Architecture
 
@@ -20,7 +20,7 @@ Sync target is the Seoul Supabase project `mzcywfgoueflqorpaoil`: `https://mzcyw
 
 Home, Logs, Data, and Care are the tabs. Settings is the gear.
 
-Home has Feed, Change, and Sleep tabs. A tap only selects the tab. The last tab is `homeTab`; a new phone starts on Feed. Feed shows Left, Right, and Bottle. Change shows Log. Sleep shows Start. A running timer sits in that tab's action area, not in a card at the top. The list is the five newest rows of the selected type. Below that is that tab's 7-day chart and the weight card.
+Home has Feed, Change, and Sleep tabs. A tap only selects the tab. The last tab is `homeTab`; a new phone starts on Feed. Feed shows Left, Right, and Bottle, all in the feed color. Change shows Log. Sleep shows Start. A running timer sits in that tab's action area, not in a card at the top. The list is the five newest rows of the selected type. Below that is that tab's 7-day chart and the weight card.
 
 Auto-end: starting a feed or logging a change ends a running sleep, then saves the new row. Starting sleep ends a running breast or bottle first. A bottle keeps the ml on the timer. A diaper change does not end a feed. Switch side ends the open breastfeed and starts a new record on the other side. On launch, an extra open breast, bottle, or sleep is closed so only the newest of each stays open. Live timers share one one-second clock. It pauses when nothing is running and when the app is in the background. Elapsed time is the clock minus the saved start.
 
@@ -30,7 +30,7 @@ Data opens with a card titled with the baby's name: birth date, birth weight, ag
 
 Care is two cards. Each list scrolls inside the card, about 360dp tall. One is the KDCA 2025 immunization schedule (age headers and dose rows, no checkboxes). The other is CDC Learn the Signs. Act Early. (2022) milestones, with a note that these are typical ages and not medical advice. Upcoming, the calendar, and to-dos are not on the screen. Stored vaccine and to-do rows are left as they are. Settings can still schedule a local reminder the day before a stored date.
 
-Themes are Day and Night only. The sun/moon control is only in the Settings header. Night is the default when nothing is saved. Day is Sunny Meadow: background `#D9EEFB`, primary cards cream `#FFF6DF`, secondary cards mint `#E3F4DA`, primary `#5FA8E8`, sun `#FFD966`, text `#263445`, subtext `#5A6A7A`, feed `#FFA9B6`, change `#8FD9A8`, sleep `#B5A6F5`. Night is Midnight Cream: background `#141C38`, primary cards `#212B52`, secondary cards cream `#F6E9C8` with dark text `#2A2A3A`, moon `#FFD966`, text `#FFF4DC`, subtext `#C9C3A8`, feed `#FFB86B`, change `#7EE0B5`, sleep `#9FB0FF`. Home cards stay navy at night. Stats, Care, and the Data summary cards use the secondary surface. Labels on yellow and the category fills are dark `#2A2A3A`. The launcher, adaptive icon, and splash background are mint `#A8E0C4`, with the bottle in `#141C38` and centered in the safe zone.
+Themes are Day and Night only. The sun/moon control is only in the Settings header. Night is the default when nothing is saved. Day is Sky & Sunshine: background `#EEF7FF`, cards `#FFFFFF`, primary `#6FB7F2`, sun `#FFD966`, text `#263445`, muted `#4A6278`, feed `#FF9EAD`, change `#8FD9A8`, sleep `#A99BFF`. Day has no cream or mint cards. Night is Midnight Cream: background `#141C38`, primary cards `#212B52`, secondary cards cream `#F6E9C8` with dark text `#2A2A3A`, moon `#FFD966`, text `#FFF4DC`, subtext `#C9C3A8`, feed `#FFB86B`, change `#7EE0B5`, sleep `#9FB0FF`. Home cards stay navy at night. Stats, Care, and the Data summary cards use the cream surface at night. Labels on yellow and the category fills are dark `#2A2A3A`. The launcher, adaptive icon, and splash background are the Day sleep color `#A99BFF`, with the bottle in light gray `#EEEEF3`, centered in the safe zone.
 
 ## Migrations applied
 

@@ -55,7 +55,7 @@ export function LiveFeed({
     <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
       <Text style={[styles.kicker, { color: colors.muted }]}>{paused ? t("paused") : t("inProgress")}</Text>
       <Text style={[styles.timer, { color: colors.ink }]}>{formatTimer(breastElapsedMs(feed, now))}</Text>
-      <Text style={[styles.side, { color: side === "right" ? colors.change : colors.feed }]}>
+      <Text style={[styles.side, { color: colors.feed }]}>
         {side === "right" ? t("right") : t("left")}
       </Text>
       <Card>
@@ -77,7 +77,7 @@ export function LiveFeed({
           <>
             <BigButton
               label={t("switchSide")}
-              background={side === "left" ? colors.change : colors.feed}
+              background={colors.feed}
               color={colors.onAccent}
               onPress={() => {
                 if (switching.current || side == null) return;

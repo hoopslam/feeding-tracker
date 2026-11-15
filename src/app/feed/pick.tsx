@@ -145,7 +145,7 @@ export default function FeedPickScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
         {nextSide ? (
-          <Text style={[styles.next, { color: nextSide === "right" ? colors.change : colors.feed }]}>
+          <Text style={[styles.next, { color: colors.feed }]}>
             {t("nextSide", { side: t(nextSide) })}
           </Text>
         ) : null}
@@ -160,8 +160,8 @@ export default function FeedPickScreen() {
           <SideButton
             label={t("right")}
             hint={nextSide === "right" ? t("nextSide", { side: t("right") }) : null}
-            fill={nextSide === "right" ? colors.change : colors.card}
-            color={nextSide === "right" ? colors.changeStrong : colors.ink}
+            fill={nextSide === "right" ? colors.feed : colors.card}
+            color={nextSide === "right" ? colors.feedStrong : colors.ink}
             onPress={() => void start("right")}
           />
         </View>
@@ -171,7 +171,7 @@ export default function FeedPickScreen() {
           onPress={() => void startBottle()}
           style={({ pressed }) => [
             styles.bottle,
-            { backgroundColor: colors.bottle, borderColor: colors.line, opacity: pressed ? 0.88 : 1 },
+            { backgroundColor: colors.feed, borderColor: colors.line, opacity: pressed ? 0.88 : 1 },
           ]}
         >
           <BottleIcon color={colors.onAccent} size={40} />

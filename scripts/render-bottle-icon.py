@@ -1,7 +1,7 @@
 """Draw the launcher from the Tabler baby-bottle outline.
 
 The in-app icon is the same path in src/ui/icons.tsx (MIT, Tabler Icons).
-Background is mint #A8E0C4. The bottle is midnight navy so it reads on that mint,
+Background is the Day sleep color #A99BFF. The bottle is light gray #EEEEF3,
 and it is centered inside the adaptive-icon safe zone.
 """
 
@@ -10,8 +10,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1] / "assets" / "images"
-BG = (168, 224, 196, 255)  # Mint #A8E0C4
-INK = (20, 28, 56, 255)  # Midnight navy #141C38
+BG = (169, 155, 255, 255)  # Day sleep #A99BFF
+INK = (238, 238, 243, 255)  # Light gray #EEEEF3
 SCALE = 28
 ORIGIN = (1024 - 24 * SCALE) / 2
 STROKE = int(2 * SCALE)
