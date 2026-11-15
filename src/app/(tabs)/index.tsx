@@ -563,7 +563,7 @@ export default function HomeScreen() {
               }}
               style={styles.toastAction}
             >
-              <Text style={{ color: colors.primary, fontWeight: "800" }}>{t("undo")}</Text>
+              <Text style={{ color: colors.link, fontWeight: "800" }}>{t("undo")}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -575,7 +575,7 @@ export default function HomeScreen() {
               }}
               style={styles.toastAction}
             >
-              <Text style={{ color: colors.primary, fontWeight: "800" }}>{t("edit")}</Text>
+              <Text style={{ color: colors.link, fontWeight: "800" }}>{t("edit")}</Text>
             </Pressable>
           </View>
         ) : null}
@@ -615,7 +615,7 @@ function ShowMore({ label, onPress }: { label: string; onPress: () => void }) {
       }}
       style={styles.showMore}
     >
-      <Text style={{ color: colors.primary, fontWeight: "800", fontSize: 16 }}>{label}</Text>
+      <Text style={{ color: colors.link, fontWeight: "800", fontSize: 16 }}>{label}</Text>
     </Pressable>
   );
 }

@@ -56,7 +56,7 @@ export default function OnboardingScreen() {
         onSubmit={save}
         footer={
           <Pressable accessibilityRole="button" onPress={() => router.push("/settings")}>
-            <Text style={{ color: colors.primary, fontSize: 16, fontWeight: "700" }}>{t("haveHousehold")}</Text>
+            <Text style={{ color: colors.link, fontSize: 16, fontWeight: "700" }}>{t("haveHousehold")}</Text>
           </Pressable>
         }
       />

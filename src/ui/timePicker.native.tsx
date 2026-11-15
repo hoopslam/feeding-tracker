@@ -52,7 +52,7 @@ export function TimeField({
       ) : null}
       {Platform.OS === "ios" && open ? (
         <Pressable accessibilityRole="button" onPress={() => setOpen(false)} style={styles.done}>
-          <Text style={{ color: colors.primary, fontWeight: "700" }}>{translate(locale, "back")}</Text>
+          <Text style={{ color: colors.link, fontWeight: "700" }}>{translate(locale, "back")}</Text>
         </Pressable>
       ) : null}
     </View>

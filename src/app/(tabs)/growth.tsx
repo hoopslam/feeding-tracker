@@ -64,11 +64,11 @@ export default function GrowthScreen() {
           refreshKey={chartKey}
           now={coarse}
         />
-        <Card>
+        <Card tone="alt">
           <View style={styles.chartHead}>
-            <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("chartTitle")}</Text>
+            <Text style={[styles.chartTitle, { color: colors.inkAlt }]}>{t("chartTitle")}</Text>
             <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push("/weight/entries")}>
-              <Text style={{ color: colors.primary, fontWeight: "700" }}>{t("entries")}</Text>
+              <Text style={{ color: colors.inkAlt, fontWeight: "700" }}>{t("entries")}</Text>
             </Pressable>
           </View>
           <WeightChart
@@ -96,11 +96,11 @@ export default function GrowthScreen() {
           <InfoLine summary={t("chartAge")} detail={t("whoAttribution")} />
         </Card>
 
-        <Card>
+        <Card tone="alt">
           <View style={styles.chartHead}>
-            <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("heightChartTitle")}</Text>
+            <Text style={[styles.chartTitle, { color: colors.inkAlt }]}>{t("heightChartTitle")}</Text>
             <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push("/height/entries")}>
-              <Text style={{ color: colors.primary, fontWeight: "700" }}>{t("entries")}</Text>
+              <Text style={{ color: colors.inkAlt, fontWeight: "700" }}>{t("entries")}</Text>
             </Pressable>
           </View>
           <WeightChart
@@ -129,18 +129,18 @@ export default function GrowthScreen() {
           <InfoLine summary={t("heightChartTitle")} detail={`${t("heightNote")} ${t("whoAttribution")}`} />
         </Card>
 
-        <Card>
+        <Card tone="alt">
           <WeekChart kind="feed" locale={app.locale} babyId={baby.id} birthDate={baby.birthDate} refreshKey={chartKey} now={coarse} />
         </Card>
-        <Card>
+        <Card tone="alt">
           <WeekChart kind="change" locale={app.locale} babyId={baby.id} birthDate={baby.birthDate} refreshKey={chartKey} now={coarse} />
         </Card>
-        <Card>
+        <Card tone="alt">
           <WeekChart kind="sleep" locale={app.locale} babyId={baby.id} birthDate={baby.birthDate} refreshKey={chartKey} now={coarse} />
         </Card>
 
-        <Card>
-          <Text style={[styles.chartTitle, { color: colors.ink }]}>{t("dayClock")}</Text>
+        <Card tone="alt">
+          <Text style={[styles.chartTitle, { color: colors.inkAlt }]}>{t("dayClock")}</Text>
           <DayClock
             date={clockDate}
             onDate={setClockDate}

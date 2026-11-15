@@ -4,7 +4,7 @@ Start here. Product detail is in [PRODUCT.md](PRODUCT.md). Working rules are in 
 
 ## Current state
 
-v1.3.21, `versionCode` 30. Signed arm64 APK: [feeding-tracker-1.3.21.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.21-prototype/feeding-tracker-1.3.21.apk), prerelease `v1.3.21-prototype`. Package `com.hoopslam.feedingtracker`, scheme `feedinglog`. English default, Korean key-aligned in `src/i18n/index.ts`. Personal sideload, not a store app. PR #5 is merged to `main`. This version is the Sky & Sunshine and Storybook Night refresh.
+v1.3.22, `versionCode` 31. Signed arm64 APK: [feeding-tracker-1.3.22.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.22-prototype/feeding-tracker-1.3.22.apk), prerelease `v1.3.22-prototype`. Package `com.hoopslam.feedingtracker`, scheme `feedinglog`. English default, Korean key-aligned in `src/i18n/index.ts`. Personal sideload, not a store app. PR #5 is merged to `main`. This version is Sunny Meadow and Midnight Cream.
 
 ## Architecture
 
@@ -30,7 +30,7 @@ Data opens with a card titled with the baby's name: birth date, birth weight, ag
 
 Care is two cards. Each list scrolls inside the card, about 360dp tall. One is the KDCA 2025 immunization schedule (age headers and dose rows, no checkboxes). The other is CDC Learn the Signs. Act Early. (2022) milestones, with a note that these are typical ages and not medical advice. Upcoming, the calendar, and to-dos are not on the screen. Stored vaccine and to-do rows are left as they are. Settings can still schedule a local reminder the day before a stored date.
 
-Themes are Day and Night only. The sun/moon control is only in the Settings header. Night is the default when nothing is saved. Day is Sky & Sunshine: background `#EEF7FF`, cards `#FFFFFF`, primary `#6FB7F2`, sun `#FFD966`, text `#263445`, feed `#FF9EAD`, change `#8FD9A8`, sleep `#A99BFF`. Night is Storybook Night: background `#1E1B4B`, cards `#2E2A6B`, moon `#FFD966`, accent `#9C8CFF`, text `#F5F1FF`, feed `#FFB86B`, change `#7EE0B5`, sleep `#A99BFF`. Labels on those fills are dark `#1E1B4B`. The launcher and splash background are the day sky `#EEF7FF`, with the bottle drawn in `#1E1B4B`.
+Themes are Day and Night only. The sun/moon control is only in the Settings header. Night is the default when nothing is saved. Day is Sunny Meadow: background `#D9EEFB`, primary cards cream `#FFF6DF`, secondary cards mint `#E3F4DA`, primary `#5FA8E8`, sun `#FFD966`, text `#263445`, subtext `#5A6A7A`, feed `#FFA9B6`, change `#8FD9A8`, sleep `#B5A6F5`. Night is Midnight Cream: background `#141C38`, primary cards `#212B52`, secondary cards cream `#F6E9C8` with dark text `#2A2A3A`, moon `#FFD966`, text `#FFF4DC`, subtext `#C9C3A8`, feed `#FFB86B`, change `#7EE0B5`, sleep `#9FB0FF`. Home cards stay navy at night. Stats, Care, and the Data summary cards use the secondary surface. Labels on yellow and the category fills are dark `#2A2A3A`. The launcher, adaptive icon, and splash background are mint `#A8E0C4`, with the bottle in `#141C38` and centered in the safe zone.
 
 ## Migrations applied
 

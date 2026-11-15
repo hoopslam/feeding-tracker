@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useColors, useThemeMode, type Colors } from "@/ui/theme";
+import { SurfaceProvider, useColors, useThemeMode, type Colors } from "@/ui/theme";
 
 export function Screen({
   children,
@@ -71,7 +71,7 @@ export function NavBar({
         onPress={onBack}
         style={styles.back}
       >
-        <Text style={[styles.backText, { color: colors.primary }]}>{backLabel}</Text>
+        <Text style={[styles.backText, { color: colors.link }]}>{backLabel}</Text>
       </Pressable>
       <Text style={[styles.navTitle, { color: colors.ink }]} numberOfLines={1}>
         {title}
@@ -81,27 +81,38 @@ export function NavBar({
   );
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Card({
+  children,
+  style,
+  tone = "primary",
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  /** Cream at night and mint by day. Home cards stay primary. */
+  tone?: "primary" | "alt";
+}) {
   const colors = useColors();
   const day = useThemeMode() === "day";
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: colors.card,
-          borderColor: colors.line,
-          shadowColor: colors.ink,
-          shadowOpacity: day ? 0.08 : 0,
-          shadowRadius: day ? 12 : 0,
-          shadowOffset: { width: 0, height: 4 },
-          elevation: day ? 2 : 0,
-        },
-        style,
-      ]}
-    >
-      {children}
-    </View>
+    <SurfaceProvider tone={tone}>
+      <View
+        style={[
+          styles.card,
+          {
+            backgroundColor: tone === "alt" ? colors.cardAlt : colors.card,
+            borderColor: tone === "alt" ? colors.lineAlt : colors.line,
+            shadowColor: colors.ink,
+            shadowOpacity: day ? 0.08 : 0,
+            shadowRadius: day ? 12 : 0,
+            shadowOffset: { width: 0, height: 4 },
+            elevation: day ? 2 : 0,
+          },
+          style,
+        ]}
+      >
+        {children}
+      </View>
+    </SurfaceProvider>
   );
 }
 

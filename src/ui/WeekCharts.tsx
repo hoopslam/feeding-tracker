@@ -104,9 +104,9 @@ export function WeekChart({
                 setRange(value);
                 setPicked(null);
               }}
-              style={[styles.range, { backgroundColor: selected ? colors.card : colors.bg, borderColor: selected ? colors.ink : colors.line }]}
+              style={[styles.range, { backgroundColor: selected ? colors.pageCard : colors.bg, borderColor: selected ? colors.pageInk : colors.pageLine }]}
             >
-              <Text style={{ color: colors.ink, fontWeight: "800", fontSize: 13 }}>
+              <Text style={{ color: colors.pageInk, fontWeight: "800", fontSize: 13 }}>
                 {t(value === "7" ? "range7" : value === "30" ? "range30" : "rangeMonth")}
               </Text>
             </Pressable>
@@ -162,7 +162,7 @@ export function WeekChart({
       {kind === "change" ? (
         <View style={styles.legend}>
           <Text style={{ color: colors.diaper, fontWeight: "700" }}>{t("pee")}</Text>
-          <Text style={{ color: colors.primary, fontWeight: "700" }}>{t("poop")}</Text>
+          <Text style={{ color: colors.ink, fontWeight: "700" }}>{t("poop")}</Text>
         </View>
       ) : null}
     </View>
