@@ -228,7 +228,7 @@ function MonthCalendar({
     <View style={[styles.calendar, { borderColor: colors.line, backgroundColor: colors.card }]}>
       <View style={styles.monthNav}>
         <Pressable accessibilityRole="button" onPress={() => setMonthKey(shiftMonth(monthKey, -1))} style={styles.navButton}>
-          <Text style={{ color: colors.primary, fontWeight: "800" }}>‹</Text>
+          <Text style={{ color: colors.ink, fontWeight: "800" }}>‹</Text>
         </Pressable>
         <Text style={{ color: colors.ink, fontWeight: "800" }}>{title}</Text>
         <Pressable
@@ -237,7 +237,7 @@ function MonthCalendar({
           onPress={() => setMonthKey(shiftMonth(monthKey, 1))}
           style={styles.navButton}
         >
-          <Text style={{ color: monthKey >= currentMonth ? colors.muted : colors.primary, fontWeight: "800" }}>›</Text>
+          <Text style={{ color: monthKey >= currentMonth ? colors.muted : colors.ink, fontWeight: "800" }}>›</Text>
         </Pressable>
       </View>
       <View style={styles.week}>

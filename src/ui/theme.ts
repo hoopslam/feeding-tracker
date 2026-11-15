@@ -1,51 +1,62 @@
-import { useSyncExternalStore } from "react";
+import { createContext, createElement, useContext, useSyncExternalStore, type ReactNode } from "react";
 
 /**
- * Day is Sky & Sunshine. Night is Storybook Night.
+ * Day is Sunny Meadow. Night is Midnight Cream.
  * Older names (bg, card, ink, feed, change, primary) point at these
  * so every screen follows the active theme.
  * Saved "light" and "system" migrate to day. Saved "dark" and "amber" migrate to night.
  * Button labels on yellow and the pastel category fills stay dark.
+ * Text on cream and mint cards stays dark in both themes.
  */
 const daySpec = {
-  bgPrimary: "#EEF7FF",
-  surface: "#FFFFFF",
-  surfaceElevated: "#E4F2FC",
+  bgPrimary: "#D9EEFB",
+  surface: "#FFF6DF",
+  surfaceAlt: "#E3F4DA",
+  surfaceElevated: "#E3F4DA",
   textPrimary: "#263445",
-  textSecondary: "#4A6278",
-  textInverse: "#FFFFFF",
-  borderDefault: "#C5D9EC",
-  borderSubtle: "#E4F2FC",
-  primaryButton: "#6FB7F2",
+  textSecondary: "#5A6A7A",
+  textOnAlt: "#263445",
+  mutedOnAlt: "#5A6A7A",
+  textInverse: "#D9EEFB",
+  borderDefault: "#E6D7B0",
+  borderAlt: "#C3D9B4",
+  borderSubtle: "#E3F4DA",
+  primaryButton: "#5FA8E8",
+  link: "#1A5F99",
   secondary: "#FFD966",
   success: "#8FD9A8",
   alert: "#8E3030",
-  feeding: "#FF9EAD",
+  feeding: "#FFA9B6",
   diaper: "#8FD9A8",
-  sleep: "#A99BFF",
+  sleep: "#B5A6F5",
   growth: "#FFD966",
 } as const;
 
 const nightSpec = {
-  bgPrimary: "#1E1B4B",
-  surface: "#2E2A6B",
-  surfaceElevated: "#3A3578",
-  textPrimary: "#F5F1FF",
-  textSecondary: "#C8BEE8",
-  textInverse: "#1E1B4B",
-  borderDefault: "#6A63B8",
-  borderSubtle: "#3A3578",
+  bgPrimary: "#141C38",
+  surface: "#212B52",
+  surfaceAlt: "#F6E9C8",
+  surfaceElevated: "#2C3A66",
+  textPrimary: "#FFF4DC",
+  textSecondary: "#C9C3A8",
+  textOnAlt: "#2A2A3A",
+  mutedOnAlt: "#5C5648",
+  textInverse: "#141C38",
+  borderDefault: "#3A4C78",
+  borderAlt: "#E4D2A4",
+  borderSubtle: "#2C3A66",
   primaryButton: "#FFD966",
-  secondary: "#9C8CFF",
+  link: "#FFD966",
+  secondary: "#FFD966",
   success: "#7EE0B5",
   alert: "#F0A0A8",
   feeding: "#FFB86B",
   diaper: "#7EE0B5",
-  sleep: "#A99BFF",
+  sleep: "#9FB0FF",
   growth: "#FFD966",
 } as const;
 
-const ON_BUTTON = "#1E1B4B";
+const ON_BUTTON = "#2A2A3A";
 
 function build(spec: typeof daySpec | typeof nightSpec) {
   return {
@@ -58,6 +69,7 @@ function build(spec: typeof daySpec | typeof nightSpec) {
     borderDefault: spec.borderDefault,
     borderSubtle: spec.borderSubtle,
     primaryButton: spec.primaryButton,
+    link: spec.link,
     secondary: spec.secondary,
     success: spec.success,
     feeding: spec.feeding,
@@ -65,9 +77,17 @@ function build(spec: typeof daySpec | typeof nightSpec) {
     sleep: spec.sleep,
     bg: spec.bgPrimary,
     card: spec.surface,
+    cardAlt: spec.surfaceAlt,
     line: spec.borderDefault,
+    lineAlt: spec.borderAlt,
     ink: spec.textPrimary,
+    inkAlt: spec.textOnAlt,
     muted: spec.textSecondary,
+    mutedAlt: spec.mutedOnAlt,
+    pageCard: spec.surface,
+    pageLine: spec.borderDefault,
+    pageInk: spec.textPrimary,
+    pageMuted: spec.textSecondary,
     onAccent: ON_BUTTON,
     feed: spec.feeding,
     feedStrong: ON_BUTTON,
@@ -140,8 +160,16 @@ export function useThemeMode(): ThemeChoice {
   return useThemeChoice();
 }
 
+const SurfaceContext = createContext<"primary" | "alt">("primary");
+
+export function SurfaceProvider({ tone, children }: { tone: "primary" | "alt"; children: ReactNode }) {
+  return createElement(SurfaceContext.Provider, { value: tone }, children);
+}
+
 export function useColors(): Colors {
-  return palette[useThemeMode()];
+  const base = palette[useThemeMode()];
+  if (useContext(SurfaceContext) !== "alt") return base;
+  return { ...base, ink: base.inkAlt, muted: base.mutedAlt, line: base.lineAlt, card: base.cardAlt };
 }
 
 export function contrastRatio(left: string, right: string): number {

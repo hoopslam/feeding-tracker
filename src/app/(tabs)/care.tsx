@@ -56,7 +56,7 @@ export default function CareScreen() {
           groups={vaccineGroups}
           footer={
             <>
-              <Text accessibilityRole="link" onPress={() => void Linking.openURL(KDCA_SCHEDULE_URL)} style={{ color: colors.primary }}>
+              <Text accessibilityRole="link" onPress={() => void Linking.openURL(KDCA_SCHEDULE_URL)} style={{ color: colors.inkAlt }}>
                 {t("careSource")}
               </Text>
               <Disclaimer text={t("careDisclaimer")} />

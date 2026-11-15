@@ -95,23 +95,23 @@ export function StatsCard({
   }
 
   return (
-    <Card>
-      <Text style={[styles.title, { color: colors.ink }]}>{babyName.trim() || t("babyProfile")}</Text>
-      <Text style={{ color: colors.muted }}>
+    <Card tone="alt">
+      <Text style={[styles.title, { color: colors.inkAlt }]}>{babyName.trim() || t("babyProfile")}</Text>
+      <Text style={{ color: colors.mutedAlt }}>
         {formatDay(birthDate, locale)} · {formatWeight(birthWeightG, weightUnit)}
       </Text>
       {lines.map((line) => (
         <Fact key={line.label} label={line.label} value={line.value} action={line.action} />
       ))}
       <View style={styles.heightRow}>
-        <Text style={{ color: colors.ink, flex: 1 }}>
+        <Text style={{ color: colors.inkAlt, flex: 1 }}>
           {t("statsHeight")}: {latestHeight ? formatStatHeight(latestHeight.heightCm, weightUnit) : "—"}
         </Text>
         <Pressable accessibilityRole="button" onPress={onAddHeight} style={[styles.smallAdd, { backgroundColor: colors.growth }]}>
           <Text style={{ color: colors.onAccent, fontWeight: "800" }}>{t("addHeight")}</Text>
         </Pressable>
       </View>
-      {recent.length > 0 ? <Text style={[styles.section, { color: colors.ink }]}>{t("statsLast7")}</Text> : null}
+      {recent.length > 0 ? <Text style={[styles.section, { color: colors.inkAlt }]}>{t("statsLast7")}</Text> : null}
       {recent.map((line) => (
         <Fact key={line.label} label={line.label} value={line.value} />
       ))}

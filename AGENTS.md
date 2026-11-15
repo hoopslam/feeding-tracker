@@ -2,7 +2,7 @@
 
 Read [docs/HANDOFF.md](docs/HANDOFF.md) first, then [docs/PRODUCT.md](docs/PRODUCT.md), before changing Baby Log.
 
-Current APK: **v1.3.21-prototype**, `versionCode` 30. Branch from `main`. Open pull requests into `main`. Sleep migration `supabase/migrations/20261107084156_sleep_sessions.sql` and height migration `supabase/migrations/20261110233000_heights.sql` were applied on Seoul on 2026-11-11 with David's approval. Do not apply more SQL from the agent.
+Current APK: **v1.3.22-prototype**, `versionCode` 31. Branch from `main`. Open pull requests into `main`. Sleep migration `supabase/migrations/20261107084156_sleep_sessions.sql` and height migration `supabase/migrations/20261110233000_heights.sql` were applied on Seoul on 2026-11-11 with David's approval. Do not apply more SQL from the agent.
 
 ## Working rules
 
@@ -11,7 +11,7 @@ Current APK: **v1.3.21-prototype**, `versionCode` 30. Branch from `main`. Open p
 - Keep the Android package `com.hoopslam.feedingtracker` and the URL scheme `feedinglog`.
 - Keep `signing/debug.keystore`. Do not commit `android/` or `ios/`. After `expo prebuild`, restore the `package.json` scripts and the version.
 - SQLite on the phone is the screen source of truth. History lists page 30 rows (`src/domain/paging.ts`) through FlatList `onEndReached`. Home shows the active tab's five newest rows and does not page. The last tab is the `homeTab` setting.
-- Themes are Day and Night only (`src/ui/theme.ts`). The sun/moon control is only in the Settings header. Night is the default when nothing is saved. `migrateTheme` keeps an explicit Day/Night choice and the older light/system and dark/amber mappings. The launcher background is Day sky `#EEF7FF`.
+- Themes are Day and Night only (`src/ui/theme.ts`). The sun/moon control is only in the Settings header. Night is the default when nothing is saved. `migrateTheme` keeps an explicit Day/Night choice and the older light/system and dark/amber mappings. The launcher background is mint `#A8E0C4`.
 - The bottle icon is Tabler `baby-bottle` (MIT). The diaper icon is original. Keep the README attribution when either changes.
 - Word ranges descriptively. Keep the one-line not-medical-advice disclaimer. Leave “too much” and “not enough” out of the copy.
 - English is the default UI language. Korean strings live in `src/i18n/index.ts` and stay key-aligned with the Korean source object.
