@@ -1,4 +1,10 @@
-"""Build short seamless soothe loops and encode them as mono AAC."""
+"""Build short seamless soothe loops and encode them as stereo AAC-LC.
+
+Android ExoPlayer reports ffmpeg's 22050 Hz mono AAC, and its priming edit
+list, as playing while the decoder stays silent. 44.1 kHz stereo AAC-LC with
+no edit list is the container the phone actually plays. Rain is a recording,
+not made here.
+"""
 
 import math
 import random
@@ -8,7 +14,7 @@ import wave
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "assets" / "audio"
-SR = 22050
+SR = 44100
 LOOP = 30
 FADE = int(0.6 * SR)
 
@@ -52,16 +58,24 @@ def shush(count: int) -> list[float]:
 
 
 def heartbeat(count: int) -> list[float]:
-    beat = int(SR * 60 / 62)
+    # 62 bpm. The thump carries 140 Hz and a short click so a phone speaker,
+    # which cannot reproduce a 50 Hz sine, still makes an audible beat.
+    beat = int(round(SR * 60 / 62))
     out = [0.0] * count
-    for index in range(count):
-        phase = index % beat
-        if phase < int(0.09 * SR):
-            t = phase / SR
-            out[index] = math.sin(2 * math.pi * 52 * t) * math.exp(-t * 28)
-        elif int(0.14 * SR) < phase < int(0.22 * SR):
-            t = (phase - int(0.14 * SR)) / SR
-            out[index] = 0.65 * math.sin(2 * math.pi * 42 * t) * math.exp(-t * 24)
+    beats = count // beat
+    for step in range(beats):
+        origin = step * beat
+        for at, dur, amp, freq in ((0.02, 0.11, 1.0, 140), (0.16, 0.08, 0.7, 100)):
+            begin = origin + int(at * SR)
+            length = int(dur * SR)
+            for index in range(length):
+                if begin + index >= count:
+                    break
+                t = index / SR
+                env = math.exp(-t * 16) * (1 - math.exp(-t * 220))
+                click = random.uniform(-1, 1) * math.exp(-t * 80)
+                tone = math.sin(2 * math.pi * freq * t)
+                out[begin + index] += amp * env * (0.62 * tone + 0.38 * click)
     return out
 
 
@@ -114,7 +128,14 @@ def write_wav(path: Path, samples: list[float]) -> None:
 
 def encode(wav_path: Path, m4a_path: Path) -> None:
     subprocess.run(
-        ["ffmpeg", "-y", "-i", str(wav_path), "-c:a", "aac", "-b:a", "48k", "-ac", "1", str(m4a_path)],
+        [
+            "ffmpeg", "-y", "-i", str(wav_path),
+            "-af", "loudnorm=I=-16:TP=-1.5:LRA=7",
+            "-c:a", "aac", "-profile:a", "aac_low", "-b:a", "128k",
+            "-ar", "44100", "-ac", "2",
+            "-movflags", "+faststart", "-use_editlist", "0",
+            str(m4a_path),
+        ],
         check=True,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -126,13 +147,8 @@ def main() -> None:
     ROOT.mkdir(parents=True, exist_ok=True)
     count = SR * (LOOP + 2)
     makers = {
-        "white": lambda: white(count),
-        "pink": lambda: pink(count),
         "brown": lambda: brown(count),
-        "shush": lambda: shush(count),
         "heartbeat": lambda: heartbeat(SR * LOOP),
-        "rain": lambda: rain(count),
-        "fan": lambda: fan(count),
     }
     for name, maker in makers.items():
         random.seed(name)
