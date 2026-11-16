@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { isIsoDate, todayDateKey } from "@/domain/dates";
 import { formatWeight, formatWeightInput, parseWeightToGrams } from "@/domain/measure";
@@ -7,7 +7,7 @@ import type { Baby, Sex, WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { DateField } from "@/ui/datePicker";
 import { useColors } from "@/ui/theme";
-import { BigButton, Choice, Disclaimer, FieldLabel, Muted, TextField } from "@/ui/ui";
+import { BigButton, Choice, Disclaimer, FieldLabel, Muted, Text, TextField } from "@/ui/ui";
 
 export type BabyDraft = {
   name: string;
@@ -170,7 +170,7 @@ export function BabyForm({
         label={saving ? "…" : submitLabel}
         onPress={() => void submit()}
         background={colors.primary}
-        color={colors.onAccent}
+        color={colors.onPrimary}
       />
       <Disclaimer text={t("disclaimerShort")} />
       {footer}

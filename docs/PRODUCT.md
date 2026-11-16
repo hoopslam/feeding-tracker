@@ -2,7 +2,7 @@
 
 Personal log for two parents. Feeds, wet and dirty diapers, sleep, weight, and height. Weight and height charts use WHO percentile bands. Day charts do not draw typical-range bands. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
 
-The handoff is [HANDOFF.md](HANDOFF.md). Latest APK: **v1.3.23-prototype** (`versionCode` 32), [feeding-tracker-1.3.23.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.23-prototype/feeding-tracker-1.3.23.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
+The handoff is [HANDOFF.md](HANDOFF.md). Latest APK: **v1.3.24-prototype** (`versionCode` 33), [feeding-tracker-1.3.24.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.24-prototype/feeding-tracker-1.3.24.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
 
 ## Architecture
 
@@ -20,11 +20,11 @@ Migrations already on Seoul: `20261025180000_household_sync.sql`, `2026102519000
 
 Saved `day`, `light`, and `system` stay Day. Saved `night`, `dark`, and `amber` stay Night. A phone with no saved theme starts on Night. Opening the app does not rewrite a theme the user already chose.
 
-Day (Sky & Sunshine): background `#EEF7FF`, cards `#FFFFFF`, primary `#6FB7F2`, sun `#FFD966`, text `#263445`, muted `#4A6278`, feed `#FF9EAD`, change `#8FD9A8`, sleep `#A99BFF`. Day cards stay white, including Stats, Care, and Data. Night (Midnight Cream): background `#141C38`, primary cards `#212B52`, secondary cards cream `#F6E9C8` with text `#2A2A3A` and subtext `#5C5648`, moon `#FFD966`, text `#FFF4DC`, subtext `#C9C3A8`, feed `#FFB86B`, change `#7EE0B5`, sleep `#9FB0FF`. Home cards stay the primary navy surface. Stats, Care, and the Data summary cards use the cream surface at night. Weight buttons use `#FFD966`. Button labels on those fills are dark `#2A2A3A`. Left, Right, and Bottle share the feed color in each theme. Cards are 20px radius. Day cards have a soft shadow. Night primary cards use a navy border. Screens keep the aliases (`bg`, `card`, `ink`, `feed`, `change`, `primary`). Chart bars, timer outlines, Stop buttons, tab borders, and the WHO bands read these tokens.
+Day (Warm Cream): canvas `#F3ECE1`, surface `#FAF5EC`, primary `#5B8A72` with label `#FAF5EC`, secondary and feed `#E5987E`, text `#2B302C`, secondary text `#5F6962`, border `rgba(43,48,44,0.09)`, sleep `#6B9AC4`, diaper `#E6B85C`, growth `#6BA37C`. Night (Midnight Amber): canvas `#13101D`, surface `#1D182B`, primary `#E5A95C` with label `#1A140C`, secondary `#8DA9C4`, text `#E8DFD3`, secondary text `#A39BB2`, border `rgba(232,223,211,0.08)`, sleep `#7A9EBF`, diaper `#D99B52`, growth `#749E82`, feed `#C98B7A`. All cards use the surface color. Night elevation is that surface plus a 1px border, with no white overlay. Left, Right, and Bottle share the feed color. Start, Stop, and the active Home tabs use the primary action color. Cards are 16px radius. Action buttons are 12px radius. The UI font is Plus Jakarta Sans. Icons are Lucide only (`src/ui/icons.tsx`). There is no Lucide diaper icon; change uses `baby` and the dirty mark uses `cloud`. Screens keep the aliases (`bg`, `card`, `ink`, `feed`, `change`, `primary`). Chart bars, timer outlines, and the WHO bands read these tokens.
 
 ## Icons
 
-Bottle: Tabler Icons `baby-bottle` (MIT, https://github.com/tabler/tabler-icons), copied into `src/ui/icons.tsx`. Diaper: original 24-grid, 2px round-stroke briefs with side tabs, same stroke weight as the bottle. Launcher, adaptive icon, and splash background are the Day sleep color `#A99BFF`. The bottle outline is light gray `#EEEEF3`, centered inside the adaptive-icon safe zone (`scripts/render-bottle-icon.py`). WHO tables in `src/data/who/` are CC BY-NC-SA 3.0 IGO. The rest of the repo is MIT, Copyright 2026 David Cho.
+In-app icons are Lucide. The launcher is still the drawn bottle outline. Launcher, adaptive icon, and splash background stay `#A99BFF`. The bottle outline is light gray `#EEEEF3`, centered inside the adaptive-icon safe zone (`scripts/render-bottle-icon.py`). WHO tables in `src/data/who/` are CC BY-NC-SA 3.0 IGO. The rest of the repo is MIT, Copyright 2026 David Cho.
 
 ## Charts and paging
 
@@ -50,7 +50,7 @@ Switch side ends the open breastfeed at now, as its own saved record, and starts
 
 The inline bottle timer shows the ml field from the start. It begins at the last saved bottle amount, or 90 ml. Stop saves that amount with the start, end, and type. Tapping the time still opens the editor.
 
-The Bottle control matches the side buttons and uses the Tabler bottle icon. One tap stores a bottle session at the current time and opens its editor. Volume starts at the baby's latest saved bottle amount, or 90 ml. The editor is a numeric field with a start and an optional end. Stop records the end as now. Formula and breast-milk bottles both keep start and end. A stored end that equals the start is a legacy point-in-time row: the row omits duration instead of showing zero. Preset chips and the ±10 stepper are gone. Back leaves an open session in place.
+The Bottle control matches the side buttons and uses the Lucide milk icon. One tap stores a bottle session at the current time and opens its editor. Volume starts at the baby's latest saved bottle amount, or 90 ml. The editor is a numeric field with a start and an optional end. Stop records the end as now. Formula and breast-milk bottles both keep start and end. A stored end that equals the start is a legacy point-in-time row: the row omits duration instead of showing zero. Preset chips and the ±10 stepper are gone. Back leaves an open session in place.
 
 The Sleep screen lists paged sleep history with the shared row, plus Start and Add a past sleep.
 

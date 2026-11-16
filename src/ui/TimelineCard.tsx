@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { useColors } from "@/ui/theme";
-import { Card, Muted } from "@/ui/ui";
+import { Card, Muted, Text } from "@/ui/ui";
 
 export type TimelineRow = { key: string; title: string; detail?: string | null };
 export type TimelineGroup = { key: string; label: string; rows: TimelineRow[] };

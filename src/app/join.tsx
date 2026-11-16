@@ -1,11 +1,11 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
 import { useColors } from "@/ui/theme";
-import { BigButton, FieldLabel, Muted, NavBar, Screen, TextField, Title } from "@/ui/ui";
+import { BigButton, FieldLabel, Muted, NavBar, Screen, Text, TextField, Title } from "@/ui/ui";
 
 export default function JoinScreen() {
   const app = useApp();
@@ -53,7 +53,7 @@ export default function JoinScreen() {
           <BigButton
             label={busy ? "…" : t("joinSubmit")}
             background={colors.primary}
-            color={colors.onAccent}
+            color={colors.onPrimary}
             onPress={() => {
               setBusy(true);
               setProblem(null);
@@ -68,7 +68,7 @@ export default function JoinScreen() {
           <BigButton
             label={t("verifyCode")}
             background={colors.primary}
-            color={colors.onAccent}
+            color={colors.onPrimary}
             onPress={() => router.push("/settings")}
           />
         )}

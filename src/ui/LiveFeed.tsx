@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useRef } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { isoToLocalParts, localDateTimeToIso } from "@/domain/dates";
@@ -20,7 +20,7 @@ import { formatMinutes, formatTimer } from "@/i18n/format";
 import { translate, type Locale } from "@/i18n";
 import { useColors } from "@/ui/theme";
 import { TimeField } from "@/ui/timePicker";
-import { BigButton, Card, Disclaimer, Muted } from "@/ui/ui";
+import { BigButton, Card, Disclaimer, Muted, Text } from "@/ui/ui";
 import { useNow } from "@/ui/useNow";
 
 export function LiveFeed({
@@ -110,7 +110,7 @@ export function LiveFeed({
         <BigButton
           label={t("stopSave")}
           background={colors.primary}
-          color={colors.onAccent}
+          color={colors.onPrimary}
           onPress={() => void save(stopFeed(feed, nowIso()))}
         />
       </View>

@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { todayDateKey } from "@/domain/dates";
@@ -19,7 +19,7 @@ import { useApp } from "@/state/AppState";
 import { BottleIcon } from "@/ui/icons";
 import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
-import { Muted, NavBar, Screen } from "@/ui/ui";
+import { Muted, NavBar, Screen, Text } from "@/ui/ui";
 import { dataStamp, usePagedFeeds } from "@/ui/useHomeLog";
 import { ActivityRow, activityLayouts } from "@/ui/ActivityRow";
 import { useCoarseNow } from "@/ui/useNow";
@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   side: {
     flex: 1,
     minHeight: 108,
-    borderRadius: 20,
+    borderRadius: 12,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
   hint: { fontSize: 13, fontWeight: "700" },
   bottle: {
     minHeight: 108,
-    borderRadius: 20,
+    borderRadius: 12,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",

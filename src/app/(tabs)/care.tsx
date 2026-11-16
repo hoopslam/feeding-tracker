@@ -1,4 +1,4 @@
-import { Linking, ScrollView, StyleSheet, Text } from "react-native";
+import { Linking, ScrollView, StyleSheet } from "react-native";
 
 import { MILESTONES } from "@/care/milestones";
 import { doseNote, doseTitle, KDCA_SCHEDULE_URL, VACCINE_SCHEDULE, type VaccineDose, type VaccineGroup } from "@/care/schedule";
@@ -6,7 +6,7 @@ import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
 import { useColors } from "@/ui/theme";
 import { TimelineCard, type TimelineGroup } from "@/ui/TimelineCard";
-import { Disclaimer, Screen } from "@/ui/ui";
+import { Disclaimer, Screen, Text } from "@/ui/ui";
 
 const GROUP_KEY: Record<VaccineGroup, Parameters<typeof translate>[1]> = {
   birth: "groupBirth",

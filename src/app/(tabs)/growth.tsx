@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
 
 import { todayDateKey } from "@/domain/dates";
 import { translate } from "@/i18n";
@@ -11,7 +11,7 @@ import { WeightChart } from "@/ui/WeightChart";
 import { StatsCard } from "@/ui/StatsCard";
 import { WeekChart } from "@/ui/WeekCharts";
 import { useColors } from "@/ui/theme";
-import { Card, Disclaimer, InfoLine, Screen } from "@/ui/ui";
+import { Card, Disclaimer, InfoLine, Screen, Text } from "@/ui/ui";
 import { tapHaptic } from "@/ui/haptics";
 import { useCoarseNow, useNow } from "@/ui/useNow";
 
@@ -161,5 +161,5 @@ const styles = StyleSheet.create({
   content: { padding: 20, gap: 14, paddingBottom: 8 },
   chartHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   chartTitle: { fontSize: 18, fontWeight: "800", flex: 1 },
-  add: { minHeight: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", marginTop: 4 },
+  add: { minHeight: 48, borderRadius: 12, alignItems: "center", justifyContent: "center", marginTop: 4 },
 });

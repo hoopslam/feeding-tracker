@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { G, Line, Rect, Text as SvgText } from "react-native-svg";
 
 import { getRepository } from "@/data/sqliteRepository";
@@ -8,7 +8,7 @@ import { translate, type Locale } from "@/i18n";
 import { formatDay } from "@/i18n/format";
 import { YAxisTitle, yTickX } from "@/ui/chartAxis";
 import { useColors } from "@/ui/theme";
-import { InfoLine } from "@/ui/ui";
+import { InfoLine, Text } from "@/ui/ui";
 
 const HEIGHT = 168;
 const PAD = { left: 44, right: 6, top: 14, bottom: 22 };

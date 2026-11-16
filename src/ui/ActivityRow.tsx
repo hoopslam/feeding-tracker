@@ -1,5 +1,6 @@
+import { Text } from "@/ui/ui";
 import { memo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import type { ActivityItem } from "@/data/repository";
 import { addDays, localDateKey } from "@/domain/dates";

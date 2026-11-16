@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { Pressable, Text } from "react-native";
+import { Pressable } from "react-native";
 
 import { createId } from "@/data/id";
 import type { Baby, WeightEntry } from "@/domain/types";
@@ -7,7 +7,7 @@ import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
 import { BabyForm, type BabyDraft } from "@/ui/BabyForm";
 import { useColors } from "@/ui/theme";
-import { Screen } from "@/ui/ui";
+import { Screen, Text } from "@/ui/ui";
 
 export default function OnboardingScreen() {
   const app = useApp();
