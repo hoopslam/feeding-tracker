@@ -1,5 +1,6 @@
+import { Text } from "@/ui/ui";
 import { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Svg, { Circle, Line, Path, Polyline, Rect, Text as SvgText } from "react-native-svg";
 
 import { calendarDaysBetween } from "@/domain/dates";

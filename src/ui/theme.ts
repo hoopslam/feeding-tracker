@@ -1,62 +1,64 @@
 import { createContext, createElement, useContext, useSyncExternalStore, type ReactNode } from "react";
 
 /**
- * Day is Sky & Sunshine. Night is Midnight Cream.
+ * Day is Warm Cream. Night is Midnight Amber.
  * Older names (bg, card, ink, feed, change, primary) point at these
  * so every screen follows the active theme.
  * Saved "light" and "system" migrate to day. Saved "dark" and "amber" migrate to night.
- * Button labels on yellow and the pastel category fills stay dark.
- * Night cream cards keep dark text. Day cards are white.
+ * Category buttons use dark labels. Primary actions use onPrimary.
+ * Every card uses the surface color. Night elevation is that surface plus a 1px border.
  */
 const daySpec = {
-  bgPrimary: "#EEF7FF",
-  surface: "#FFFFFF",
-  surfaceAlt: "#FFFFFF",
-  surfaceElevated: "#E4F2FC",
-  textPrimary: "#263445",
-  textSecondary: "#4A6278",
-  textOnAlt: "#263445",
-  mutedOnAlt: "#4A6278",
-  textInverse: "#FFFFFF",
-  borderDefault: "#C5D9EC",
-  borderAlt: "#C5D9EC",
-  borderSubtle: "#E4F2FC",
-  primaryButton: "#6FB7F2",
-  link: "#6FB7F2",
-  secondary: "#FFD966",
-  success: "#8FD9A8",
+  bgPrimary: "#F3ECE1",
+  surface: "#FAF5EC",
+  surfaceAlt: "#FAF5EC",
+  surfaceElevated: "#FAF5EC",
+  textPrimary: "#2B302C",
+  textSecondary: "#5F6962",
+  textOnAlt: "#2B302C",
+  mutedOnAlt: "#5F6962",
+  textInverse: "#FAF5EC",
+  borderDefault: "rgba(43,48,44,0.09)",
+  borderAlt: "rgba(43,48,44,0.09)",
+  borderSubtle: "rgba(43,48,44,0.09)",
+  primaryButton: "#5B8A72",
+  onPrimary: "#FAF5EC",
+  link: "#1A140C",
+  secondary: "#E5987E",
+  success: "#6BA37C",
   alert: "#8E3030",
-  feeding: "#FF9EAD",
-  diaper: "#8FD9A8",
-  sleep: "#A99BFF",
-  growth: "#FFD966",
+  feeding: "#E5987E",
+  diaper: "#E6B85C",
+  sleep: "#6B9AC4",
+  growth: "#6BA37C",
 } as const;
 
 const nightSpec = {
-  bgPrimary: "#141C38",
-  surface: "#212B52",
-  surfaceAlt: "#F6E9C8",
-  surfaceElevated: "#2C3A66",
-  textPrimary: "#FFF4DC",
-  textSecondary: "#C9C3A8",
-  textOnAlt: "#2A2A3A",
-  mutedOnAlt: "#5C5648",
-  textInverse: "#141C38",
-  borderDefault: "#3A4C78",
-  borderAlt: "#E4D2A4",
-  borderSubtle: "#2C3A66",
-  primaryButton: "#FFD966",
-  link: "#FFD966",
-  secondary: "#FFD966",
-  success: "#7EE0B5",
-  alert: "#F0A0A8",
-  feeding: "#FFB86B",
-  diaper: "#7EE0B5",
-  sleep: "#9FB0FF",
-  growth: "#FFD966",
+  bgPrimary: "#13101D",
+  surface: "#1D182B",
+  surfaceAlt: "#1D182B",
+  surfaceElevated: "#1D182B",
+  textPrimary: "#E8DFD3",
+  textSecondary: "#A39BB2",
+  textOnAlt: "#E8DFD3",
+  mutedOnAlt: "#A39BB2",
+  textInverse: "#1A140C",
+  borderDefault: "rgba(232,223,211,0.08)",
+  borderAlt: "rgba(232,223,211,0.08)",
+  borderSubtle: "rgba(232,223,211,0.08)",
+  primaryButton: "#E5A95C",
+  onPrimary: "#1A140C",
+  link: "#E5A95C",
+  secondary: "#8DA9C4",
+  success: "#749E82",
+  alert: "#E7A3A8",
+  feeding: "#C98B7A",
+  diaper: "#D99B52",
+  sleep: "#7A9EBF",
+  growth: "#749E82",
 } as const;
 
-const ON_BUTTON = "#2A2A3A";
+const ON_BUTTON = "#1A140C";
 
 function build(spec: typeof daySpec | typeof nightSpec) {
   return {
@@ -69,6 +71,7 @@ function build(spec: typeof daySpec | typeof nightSpec) {
     borderDefault: spec.borderDefault,
     borderSubtle: spec.borderSubtle,
     primaryButton: spec.primaryButton,
+    onPrimary: spec.onPrimary,
     link: spec.link,
     secondary: spec.secondary,
     success: spec.success,
@@ -127,6 +130,21 @@ export const palette = {
 
 export type Colors = { [Key in keyof typeof palette.day]: string };
 export type ThemeChoice = "day" | "night";
+
+export const fontFamily = {
+  regular: "PlusJakartaSans_400Regular",
+  medium: "PlusJakartaSans_500Medium",
+  semibold: "PlusJakartaSans_600SemiBold",
+  bold: "PlusJakartaSans_700Bold",
+} as const;
+
+export function fontForWeight(weight: unknown): string {
+  const value = String(weight ?? "400");
+  if (value === "700" || value === "800" || value === "900" || value === "bold") return fontFamily.bold;
+  if (value === "600" || value === "semibold") return fontFamily.semibold;
+  if (value === "500" || value === "medium") return fontFamily.medium;
+  return fontFamily.regular;
+}
 
 /**
  * A saved choice stays. `day` and legacy `light` or `system` stay Day.

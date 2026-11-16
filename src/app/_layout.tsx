@@ -2,6 +2,13 @@ import { useEffect, useRef } from "react";
 import { Stack } from "expo-router/stack";
 import { usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useFonts } from "expo-font";
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+} from "@expo-google-fonts/plus-jakarta-sans";
 import * as SystemUI from "expo-system-ui";
 import * as Linking from "expo-linking";
 import * as SplashScreen from "expo-splash-screen";
@@ -16,6 +23,13 @@ import "../global.css";
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const [fontsReady] = useFonts({
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+  });
+  if (!fontsReady) return null;
   return (
     <AppStateProvider>
       <RootNavigator />

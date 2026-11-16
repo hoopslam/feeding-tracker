@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker";
 
 import { isIsoTime, localDateTimeToIso } from "@/domain/dates";
 import { translate, type Locale } from "@/i18n";
 import { formatClock } from "@/i18n/format";
 import { useColors } from "@/ui/theme";
-import { FieldLabel } from "@/ui/ui";
+import { FieldLabel, Text } from "@/ui/ui";
 
 export function TimeField({
   label,

@@ -1,12 +1,12 @@
 import { useRouter } from "expo-router";
-import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import { Pressable, ScrollView, StyleSheet } from "react-native";
 
 import { formatWeight } from "@/domain/measure";
 import { translate } from "@/i18n";
 import { formatDay } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { useColors } from "@/ui/theme";
-import { Muted, NavBar, Screen } from "@/ui/ui";
+import { Muted, NavBar, Screen, Text } from "@/ui/ui";
 
 export default function WeightEntriesScreen() {
   const app = useApp();

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import type { ActivityStats } from "@/data/repository";
 import { getRepository } from "@/data/sqliteRepository";
@@ -9,7 +9,7 @@ import { translate, type Locale } from "@/i18n";
 import { formatAge, formatDay } from "@/i18n/format";
 import { formatWeight } from "@/domain/measure";
 import { useColors } from "@/ui/theme";
-import { Card } from "@/ui/ui";
+import { Card, Text } from "@/ui/ui";
 
 export function StatsCard({
   locale,

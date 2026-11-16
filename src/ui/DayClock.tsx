@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Circle, Path, Text as SvgText } from "react-native-svg";
 
 import { addDays, localDateKey, localDayIsoRange, todayDateKey } from "@/domain/dates";
@@ -8,7 +8,7 @@ import type { Diaper, Feed, Sleep } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { formatDay } from "@/i18n/format";
 import { useColors } from "@/ui/theme";
-import { Muted } from "@/ui/ui";
+import { Muted, Text } from "@/ui/ui";
 
 const SIZE = 280;
 

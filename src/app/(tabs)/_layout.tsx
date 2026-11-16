@@ -20,7 +20,7 @@ export default function TabLayout() {
           borderTopColor: colors.line,
           borderTopWidth: 1,
         },
-        tabBarLabelStyle: { fontSize: 13, fontWeight: "700" },
+        tabBarLabelStyle: { fontSize: 13, fontWeight: "700", fontFamily: "PlusJakartaSans_700Bold" },
         tabBarButton: ({ ref: _ref, ...props }) => (
           <Pressable {...props} android_ripple={{ color: "transparent", borderless: false, radius: 0 }} />
         ),

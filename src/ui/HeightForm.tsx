@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import { Pressable, ScrollView, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 
 import { createId } from "@/data/id";
@@ -7,8 +7,9 @@ import { todayDateKey } from "@/domain/dates";
 import type { HeightEntry, WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { DateField } from "@/ui/datePicker";
+import { TrashIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
-import { BigButton, Disclaimer, FieldLabel, TextField, confirmAction } from "@/ui/ui";
+import { BigButton, confirmAction, Disclaimer, FieldLabel, Text, TextField } from "@/ui/ui";
 
 export function HeightForm({
   locale,
@@ -83,9 +84,10 @@ export function HeightForm({
       <FieldLabel>{t("note")}</FieldLabel>
       <TextField label={t("note")} value={note} onChangeText={setNote} />
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-      <BigButton label={t("save")} background={colors.primary} color={colors.onAccent} onPress={() => void save()} />
+      <BigButton label={t("save")} background={colors.primary} color={colors.onPrimary} onPress={() => void save()} />
       {existing && onDelete ? (
         <Pressable accessibilityRole="button" onPress={() => void remove()} style={styles.delete}>
+          <TrashIcon color={colors.danger} size={18} />
           <Text style={{ color: colors.danger, fontWeight: "700" }}>{t("delete")}</Text>
         </Pressable>
       ) : null}
@@ -111,5 +113,5 @@ function formatHeightInput(cm: number, unit: WeightUnit): string {
 
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 12 },
-  delete: { minHeight: 48, alignItems: "center", justifyContent: "center" },
+  delete: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
 });

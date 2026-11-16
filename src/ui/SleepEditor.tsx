@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 
 import { createId } from "@/data/id";
@@ -8,8 +8,9 @@ import { withSleepBounds } from "@/domain/sleep";
 import type { Sleep } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { DateField } from "@/ui/datePicker";
+import { TrashIcon } from "@/ui/icons";
 import { TimeField } from "@/ui/timePicker";
-import { BigButton, Disclaimer, FieldLabel, confirmAction } from "@/ui/ui";
+import { BigButton, confirmAction, Disclaimer, FieldLabel, Text } from "@/ui/ui";
 import { useColors } from "@/ui/theme";
 
 export function SleepEditor({
@@ -94,6 +95,7 @@ export function SleepEditor({
       <BigButton label={t("save")} background={colors.sleep} color={colors.onAccent} onPress={() => void save()} />
       {existing && onDelete ? (
         <Pressable accessibilityRole="button" onPress={() => void remove()} style={styles.delete}>
+          <TrashIcon color={colors.danger} size={18} />
           <Text style={{ color: colors.danger, fontWeight: "700" }}>{t("delete")}</Text>
         </Pressable>
       ) : null}
@@ -105,5 +107,5 @@ export function SleepEditor({
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 16, paddingBottom: 48 },
   block: { gap: 8 },
-  delete: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  delete: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
 });

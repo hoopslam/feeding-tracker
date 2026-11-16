@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Switch, View } from "react-native";
 
 import type { WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
@@ -8,7 +8,7 @@ import { useApp } from "@/state/AppState";
 import { AccountPanel } from "@/ui/AccountPanel";
 import { ThemeToggle } from "@/ui/ThemeToggle";
 import { useColors } from "@/ui/theme";
-import { BigButton, Choice, Disclaimer, FieldLabel, InfoLine, Muted, NavBar, Screen, TextField, Title } from "@/ui/ui";
+import { BigButton, Choice, Disclaimer, FieldLabel, InfoLine, Muted, NavBar, Screen, Text, TextField, Title } from "@/ui/ui";
 import type { HouseholdChoice } from "@/sync/engine";
 
 export default function SettingsScreen() {
@@ -51,7 +51,7 @@ export default function SettingsScreen() {
           <BigButton
             label={busy ? "…" : t("joinSubmit")}
             background={colors.primary}
-            color={colors.onAccent}
+            color={colors.onPrimary}
             onPress={() => {
               if (!signedIn) {
                 setProblem(t("signInToJoin"));
@@ -131,7 +131,7 @@ export default function SettingsScreen() {
           <BigButton
             label={t("editBaby")}
             background={colors.primary}
-            color={colors.onAccent}
+            color={colors.onPrimary}
             onPress={() => router.push("/baby")}
           />
         ) : null}
