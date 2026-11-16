@@ -20,7 +20,6 @@
     "android": {
       "package": "com.hoopslam.feedingtracker",
       "versionCode": 35,
-      "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
         "backgroundColor": "#E6B85C",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
