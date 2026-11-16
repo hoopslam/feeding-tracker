@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
+import { Pause, Play, Square } from "lucide-react-native";
 
 import { translate } from "@/i18n";
 import { AUDIO, SOUNDS, type SoundId } from "@/soothe/sounds";
@@ -16,6 +17,7 @@ export default function CareScreen() {
   const colors = useColors();
   const { width: screenWidth } = useWindowDimensions();
   const tile = Math.floor((screenWidth - 40 - 12) / 2);
+  const soundSide = Math.floor((screenWidth - 40 - 30) / 4);
   const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
   const [sound, setSound] = useState<SoundId>("heartbeat");
   const player = useAudioPlayer(AUDIO.heartbeat);
@@ -72,11 +74,12 @@ export default function CareScreen() {
                 accessibilityLabel={t(item.label)}
                 accessibilityState={{ selected: active }}
                 onPress={() => choose(item.id)}
-                style={[styles.square, { backgroundColor: active ? colors.primary : colors.card, borderColor: colors.line }]}
+                style={[
+                  styles.square,
+                  { width: soundSide, height: soundSide, backgroundColor: active ? colors.primary : colors.card, borderColor: colors.line },
+                ]}
               >
-                <View style={styles.iconWell} pointerEvents="none">
-                  <Icon color={active ? colors.onPrimary : colors.ink} size={28} strokeWidth={2} />
-                </View>
+                <Icon color={active ? colors.onPrimary : colors.ink} size={28} strokeWidth={2} />
               </Pressable>
             );
           })}
@@ -84,29 +87,36 @@ export default function CareScreen() {
         <View style={styles.row}>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={t("soothePlay")}
             onPress={() => {
               player.volume = 1;
               player.loop = true;
               showOnLockScreen(t(selected.label));
               player.play();
             }}
-            style={[styles.action, { backgroundColor: colors.primary }]}
+            style={[styles.control, { backgroundColor: colors.ink }]}
           >
-            <Text style={{ color: colors.onPrimary, fontWeight: "800" }}>{t("soothePlay")}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => player.pause()} style={[styles.action, { backgroundColor: colors.card, borderColor: colors.line, borderWidth: 1 }]}>
-            <Text style={{ color: colors.ink, fontWeight: "800" }}>{t("soothePause")}</Text>
+            <Play color={colors.bg} size={22} strokeWidth={2.4} fill={colors.bg} />
           </Pressable>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={t("soothePause")}
+            onPress={() => player.pause()}
+            style={[styles.control, { backgroundColor: colors.ink }]}
+          >
+            <Pause color={colors.bg} size={22} strokeWidth={2.4} fill={colors.bg} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("sootheStop")}
             onPress={() => {
               player.pause();
               void player.seekTo(0);
               player.clearLockScreenControls();
             }}
-            style={[styles.action, { backgroundColor: colors.card, borderColor: colors.line, borderWidth: 1 }]}
+            style={[styles.control, { backgroundColor: colors.ink }]}
           >
-            <Text style={{ color: colors.ink, fontWeight: "800" }}>{t("sootheStop")}</Text>
+            <Square color={colors.bg} size={18} strokeWidth={2.4} fill={colors.bg} />
           </Pressable>
         </View>
         <Text style={[styles.title, { color: colors.ink, marginTop: 12 }]}>{t("sootheImages")}</Text>
@@ -131,10 +141,9 @@ const styles = StyleSheet.create({
   content: { padding: 20, gap: 10, paddingBottom: 24 },
   title: { fontSize: 22, fontWeight: "800" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  square: { width: "22%", aspectRatio: 1, borderRadius: 12, borderWidth: 1, overflow: "hidden" },
-  iconWell: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" },
-  row: { flexDirection: "row", gap: 8, marginTop: 4 },
-  action: { flex: 1, minHeight: 48, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  square: { borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  row: { flexDirection: "row", gap: 16, marginTop: 4, justifyContent: "center" },
+  control: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   imageGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   imageCell: { borderWidth: 1, borderColor: "black", overflow: "hidden" },
 });

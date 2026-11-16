@@ -36,6 +36,8 @@ export const CARD_KINDS = [
 
 export type CardKind = (typeof CARD_KINDS)[number];
 
+const LOOPED: CardKind[] = [CARD_KINDS[CARD_KINDS.length - 1], ...CARD_KINDS, CARD_KINDS[0]];
+
 export function ContrastThumb({ kind, size }: { kind: CardKind; size: number }) {
   return (
     <View style={{ width: size, height: size, backgroundColor: PAPER }}>
@@ -58,8 +60,11 @@ export function ContrastCards({
   pauseLabel: string;
 }) {
   const { width, height } = useWindowDimensions();
+  const count = CARD_KINDS.length;
+  const start = Math.min(Math.max(initialIndex, 0), count - 1);
   const list = useRef<FlatList<CardKind>>(null);
-  const [index, setIndex] = useState(initialIndex);
+  const animate = useRef(false);
+  const [page, setPage] = useState(start + 1);
   const [playing, setPlaying] = useState(false);
   const [foreground, setForeground] = useState(AppState.currentState === "active");
 
@@ -82,28 +87,44 @@ export function ContrastCards({
   useEffect(() => {
     if (!playing || !foreground) return;
     const timer = setInterval(() => {
-      setIndex((current) => (current + 1) % CARD_KINDS.length);
+      setPage((current) => (current >= count ? count + 1 : current + 1));
     }, SLIDE_MS);
     return () => clearInterval(timer);
-  }, [playing, foreground, index]);
+  }, [playing, foreground, page, count]);
 
   useEffect(() => {
-    list.current?.scrollToIndex({ index, animated: true });
-  }, [index]);
+    const animated = animate.current;
+    animate.current = true;
+    list.current?.scrollToIndex({ index: page, animated });
+  }, [page]);
+
+  const land = (raw: number) => {
+    if (raw <= 0) {
+      animate.current = false;
+      setPage(count);
+      return;
+    }
+    if (raw >= count + 1) {
+      animate.current = false;
+      setPage(1);
+      return;
+    }
+    if (raw !== page) setPage(raw);
+  };
 
   return (
     <View style={styles.fill}>
       <FlatList
         ref={list}
-        data={CARD_KINDS}
+        data={LOOPED}
         horizontal
         pagingEnabled
-        initialScrollIndex={initialIndex}
+        initialScrollIndex={start + 1}
         getItemLayout={(_data, itemIndex) => ({ length: width, offset: width * itemIndex, index: itemIndex })}
-        keyExtractor={(item) => item}
+        keyExtractor={(_item, itemIndex) => String(itemIndex)}
         onMomentumScrollEnd={(event) => {
-          const next = Math.round(event.nativeEvent.contentOffset.x / width);
-          if (next >= 0 && next < CARD_KINDS.length && next !== index) setIndex(next);
+          if (width <= 0) return;
+          land(Math.round(event.nativeEvent.contentOffset.x / width));
         }}
         renderItem={({ item }) => (
           <View style={{ width, height, backgroundColor: PAPER }}>
