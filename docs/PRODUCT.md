@@ -2,7 +2,7 @@
 
 Personal log for two parents. Feeds, wet and dirty diapers, sleep, weight, and height. Weight and height charts use WHO percentile bands. Day charts do not draw typical-range bands. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
 
-The handoff is [HANDOFF.md](HANDOFF.md). Latest APK: **v1.3.26-prototype** (`versionCode` 35), [feeding-tracker-1.3.26.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.26-prototype/feeding-tracker-1.3.26.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
+The handoff is [HANDOFF.md](HANDOFF.md). Latest APK: **v1.3.27-prototype** (`versionCode` 36), [feeding-tracker-1.3.27.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.27-prototype/feeding-tracker-1.3.27.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
 
 ## Architecture
 
@@ -20,7 +20,7 @@ Migrations already on Seoul: `20261025180000_household_sync.sql`, `2026102519000
 
 Saved `day`, `light`, and `system` stay Day. Saved `night`, `dark`, and `amber` stay Night. A phone with no saved theme starts on Night. Opening the app does not rewrite a theme the user already chose.
 
-Feed, Change, and Sleep use the same colors in Day and Night: feed `#E6B85C`, change `#6BA37C`, sleep `#6B9AC4`. Those colors are the tab, the buttons, the activity icons, and the graphs. Weight, height, and the primary color are feed yellow `#E6B85C` in both themes, with dark text `#1A140C`. Day (Warm Cream): canvas `#F3ECE1`, surface `#FAF5EC`, text `#2B302C`, secondary text `#5F6962`. Night (Midnight Amber): canvas `#13101D`, surface `#1D182B`, text `#E8DFD3`, secondary text `#A39BB2`. All cards use the surface color. The Care tab plays a gapless loop and can keep playing in the background, with pause and stop on the lock screen. Rain is a public-domain recording; the other nature buttons play the heartbeat file until a recording is added. See [AUDIO_CREDITS.md](AUDIO_CREDITS.md). Care also has twenty black-and-white cards. Week charts show the average per day for the selected range, skipping days with no data.
+Feed, Change, and Sleep use the same colors in Day and Night: feed `#E6B85C`, change `#6BA37C`, sleep `#6B9AC4`. Those colors are the tab, the buttons, the activity icons, and the graphs. Weight, height, and the primary color are feed yellow `#E6B85C` in both themes, with dark text `#1A140C`. Day (Warm Cream): canvas `#F3ECE1`, surface `#FAF5EC`, text `#2B302C`, secondary text `#5F6962`. Night (Midnight Amber): canvas `#13101D`, surface `#1D182B`, text `#E8DFD3`, secondary text `#A39BB2`. All cards use the surface color. The Care tab plays a gapless loop and can keep playing in the background, with pause and stop on the lock screen. Rain is a public-domain recording; the other nature buttons play the heartbeat file until a recording is added. See [AUDIO_CREDITS.md](AUDIO_CREDITS.md). Care also has twenty black-and-white cards in two columns. The viewer slideshow is 15 seconds, and the screen stays awake while it is open. Week charts show the average per day for the selected range, skipping days with no data.
 
 ## Icons
 

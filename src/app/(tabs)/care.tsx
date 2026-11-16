@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 
 import { translate } from "@/i18n";
 import { AUDIO, SOUNDS, type SoundId } from "@/soothe/sounds";
 import { useApp } from "@/state/AppState";
-import { CARD_KINDS, ContrastThumb, type CardKind } from "@/ui/ContrastCards";
+import { CARD_KINDS, ContrastThumb } from "@/ui/ContrastCards";
 import { useColors } from "@/ui/theme";
 import { Screen, Text } from "@/ui/ui";
 
@@ -14,6 +14,8 @@ export default function CareScreen() {
   const app = useApp();
   const router = useRouter();
   const colors = useColors();
+  const { width: screenWidth } = useWindowDimensions();
+  const tile = Math.floor((screenWidth - 40 - 12) / 2);
   const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
   const [sound, setSound] = useState<SoundId>("heartbeat");
   const player = useAudioPlayer(AUDIO.heartbeat);
@@ -21,10 +23,11 @@ export default function CareScreen() {
 
   useEffect(() => {
     player.loop = true;
+    player.volume = 1;
     void setAudioModeAsync({
       playsInSilentMode: true,
       shouldPlayInBackground: true,
-      interruptionMode: "doNotMix",
+      interruptionMode: "doNotMixPersistent",
       allowsRecording: false,
       shouldRouteThroughEarpiece: false,
     });
@@ -47,14 +50,12 @@ export default function CareScreen() {
     setSound(id);
     player.replace(AUDIO[next.asset]);
     player.loop = true;
+    player.volume = 1;
     if (playing) {
       player.play();
       player.updateLockScreenMetadata({ title: t(next.label), artist: t("sootheTitle") });
     }
   };
-
-  const top = CARD_KINDS.slice(0, 10);
-  const bottom = CARD_KINDS.slice(10);
 
   return (
     <Screen padBottom={false}>
@@ -73,7 +74,9 @@ export default function CareScreen() {
                 onPress={() => choose(item.id)}
                 style={[styles.square, { backgroundColor: active ? colors.primary : colors.card, borderColor: colors.line }]}
               >
-                <Icon color={active ? colors.onPrimary : colors.ink} size={28} strokeWidth={2} />
+                <View style={styles.iconWell} pointerEvents="none">
+                  <Icon color={active ? colors.onPrimary : colors.ink} size={28} strokeWidth={2} />
+                </View>
               </Pressable>
             );
           })}
@@ -82,6 +85,8 @@ export default function CareScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={() => {
+              player.volume = 1;
+              player.loop = true;
               showOnLockScreen(t(selected.label));
               player.play();
             }}
@@ -105,26 +110,20 @@ export default function CareScreen() {
           </Pressable>
         </View>
         <Text style={[styles.title, { color: colors.ink, marginTop: 12 }]}>{t("sootheImages")}</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
-          <View>
-            <ThumbRow kinds={top} onOpen={(index) => router.push({ pathname: "/contrast", params: { index: String(index) } })} />
-            <ThumbRow kinds={bottom} onOpen={(index) => router.push({ pathname: "/contrast", params: { index: String(index + 10) } })} />
-          </View>
-        </ScrollView>
+        <View style={styles.imageGrid}>
+          {CARD_KINDS.map((kind, index) => (
+            <Pressable
+              key={kind}
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: "/contrast", params: { index: String(index) } })}
+              style={[styles.imageCell, { width: tile, height: tile }]}
+            >
+              <ContrastThumb kind={kind} size={tile} />
+            </Pressable>
+          ))}
+        </View>
       </ScrollView>
     </Screen>
-  );
-}
-
-function ThumbRow({ kinds, onOpen }: { kinds: readonly CardKind[]; onOpen: (index: number) => void }) {
-  return (
-    <View style={styles.thumbRow}>
-      {kinds.map((kind, index) => (
-        <Pressable key={kind} accessibilityRole="button" onPress={() => onOpen(index)} style={styles.thumb}>
-          <ContrastThumb kind={kind} size={72} />
-        </Pressable>
-      ))}
-    </View>
   );
 }
 
@@ -132,10 +131,10 @@ const styles = StyleSheet.create({
   content: { padding: 20, gap: 10, paddingBottom: 24 },
   title: { fontSize: 22, fontWeight: "800" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  square: { width: "22%", aspectRatio: 1, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  square: { width: "22%", aspectRatio: 1, borderRadius: 12, borderWidth: 1, overflow: "hidden" },
+  iconWell: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", gap: 8, marginTop: 4 },
   action: { flex: 1, minHeight: 48, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  thumbs: { paddingBottom: 8 },
-  thumbRow: { flexDirection: "row", gap: 8, marginBottom: 8 },
-  thumb: { borderWidth: 1, borderColor: "black" },
+  imageGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  imageCell: { borderWidth: 1, borderColor: "black", overflow: "hidden" },
 });
