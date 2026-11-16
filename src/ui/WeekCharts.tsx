@@ -38,7 +38,7 @@ export function WeekChart({
   const [days, setDays] = useState<ChartDay[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
   const minute = Math.floor(now / 60_000);
-  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
+  const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => translate(locale, key, vars);
   const today = todayDateKey(new Date(minute * 60_000));
   const birthMonth = birthDate.slice(0, 7);
   const thisMonth = today.slice(0, 7);
@@ -85,6 +85,7 @@ export function WeekChart({
   }, [babyId, birthDate, kind, minute, month, range, refreshKey, today]);
 
   const title = t(kind === "feed" ? "feedWeekTitle" : kind === "change" ? "changeWeekTitle" : "sleepWeekTitle");
+  const average = rangeAverage(days, kind, locale, t);
   const note = t(kind === "feed" ? "feedWeekNote" : kind === "change" ? "changeWeekNote" : "sleepWeekNote");
   const summary = t(kind === "feed" ? "feedWeekSummary" : kind === "change" ? "changeWeekSummary" : "sleepWeekSummary");
   const pickedDay = days.find((day) => day.date === picked);
@@ -92,7 +93,10 @@ export function WeekChart({
 
   return (
     <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.block}>
-      <Text style={[styles.title, { color: colors.ink }]}>{title}</Text>
+      <View style={styles.titleRow}>
+        <Text style={[styles.title, { color: colors.ink }]}>{title}</Text>
+        <Text style={{ color: colors.muted, fontWeight: "700" }}>{average ?? "—"}</Text>
+      </View>
       <View style={styles.ranges}>
         {(["7", "30", "month"] as const).map((value) => {
           const selected = range === value;
@@ -154,7 +158,7 @@ export function WeekChart({
           days={days.map((day) => ({
             date: day.date,
             parts: kind === "feed" ? [day.ml] : kind === "change" ? [day.wet, day.poop] : [day.hours],
-            colors: kind === "feed" ? [colors.feed] : kind === "change" ? [colors.diaper, colors.primary] : [colors.sleep],
+            colors: kind === "feed" ? [colors.feed] : kind === "change" ? [colors.diaper, colors.diaper] : [colors.sleep],
           }))}
         />
       ) : null}
@@ -167,6 +171,49 @@ export function WeekChart({
       ) : null}
     </View>
   );
+}
+
+function rangeAverage(
+  days: ChartDay[],
+  kind: "feed" | "change" | "sleep",
+  locale: Locale,
+  t: (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => string,
+): string | null {
+  if (kind === "feed") {
+    const used = days.filter((day) => day.ml > 0);
+    if (used.length === 0) return null;
+    const avg = used.reduce((sum, day) => sum + day.ml, 0) / used.length;
+    return t("chartAvgMl", { value: trimNumber(avg) });
+  }
+  if (kind === "change") {
+    const used = days.filter((day) => day.wet + day.poop > 0);
+    if (used.length === 0) return null;
+    const avg = used.reduce((sum, day) => sum + day.wet + day.poop, 0) / used.length;
+    return t("chartAvgCount", { value: trimNumber(avg) });
+  }
+  const used = days.filter((day) => day.hours > 0);
+  if (used.length === 0) return null;
+  const avg = used.reduce((sum, day) => sum + day.hours, 0) / used.length;
+  return t("chartAvgSleep", { value: formatClock(avg, locale) });
+}
+
+function trimNumber(value: number): string {
+  const rounded = Math.round(value * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
+function formatClock(hours: number, locale: Locale): string {
+  const total = Math.max(0, Math.round(hours * 60));
+  const whole = Math.floor(total / 60);
+  const minutes = total % 60;
+  if (locale === "ko") {
+    if (whole > 0 && minutes > 0) return `${whole}시간 ${minutes}분`;
+    if (whole > 0) return `${whole}시간`;
+    return `${minutes}분`;
+  }
+  if (whole > 0 && minutes > 0) return `${whole}h ${minutes}m`;
+  if (whole > 0) return `${whole}h`;
+  return `${minutes}m`;
 }
 
 function windowDates(range: Range, today: string, month: string, birthDate: string): string[] {
@@ -330,7 +377,8 @@ function Bars({
 
 const styles = StyleSheet.create({
   block: { gap: 8 },
-  title: { fontSize: 18, fontWeight: "800" },
+  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  title: { fontSize: 18, fontWeight: "800", flex: 1 },
   legend: { flexDirection: "row", gap: 12 },
   ranges: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   range: { flex: 1, minHeight: 36, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },

@@ -26,7 +26,7 @@ import { formatAge, formatDay, formatTimer, percentileCopy } from "@/i18n/format
 import { useApp } from "@/state/AppState";
 import { clearDiaperToast, showDiaperToast, subscribeDiaperToast, type DiaperToast } from "@/ui/diaperToast";
 import { ActivityRow, activityLayouts } from "@/ui/ActivityRow";
-import { BottleIcon, DiaperIcon, GearIcon, SleepIcon } from "@/ui/icons";
+import { BottleIcon, DiaperIcon, SleepIcon } from "@/ui/icons";
 import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
 import { Card, Disclaimer, Muted, Screen, Text } from "@/ui/ui";
@@ -273,17 +273,6 @@ export default function HomeScreen() {
             <Text style={[styles.name, { color: colors.ink }]}>{baby.name}</Text>
             <Muted>{formatAge(ageDays, app.locale)}</Muted>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("settings")}
-            onPress={() => {
-              tapHaptic();
-              router.push("/settings");
-            }}
-            style={[styles.iconButton, { borderColor: colors.line, backgroundColor: colors.card }]}
-          >
-            <GearIcon color={colors.ink} />
-          </Pressable>
         </View>
 
         <FlatList
@@ -300,10 +289,10 @@ export default function HomeScreen() {
             <View style={styles.stack}>
             <View style={[styles.tabs, { borderColor: colors.line }]}>
               {([
-                ["feed", t("homeFeed")],
-                ["change", t("homeChange")],
-                ["sleep", t("homeSleep")],
-              ] as const).map(([value, label]) => {
+                ["feed", t("homeFeed"), colors.feed],
+                ["change", t("homeChange"), colors.diaper],
+                ["sleep", t("homeSleep"), colors.sleep],
+              ] as const).map(([value, label, accent]) => {
                 const selected = tab === value;
                 return (
                   <Pressable
@@ -315,20 +304,20 @@ export default function HomeScreen() {
                     style={[
                       styles.tab,
                       {
-                        backgroundColor: selected ? colors.primary : colors.bg,
-                        borderColor: selected ? colors.primary : colors.line,
+                        backgroundColor: selected ? accent : colors.bg,
+                        borderColor: selected ? accent : colors.line,
                       },
                     ]}
                   >
                     {value === "feed" ? (
-                      <BottleIcon color={selected ? colors.onPrimary : colors.muted} size={28} />
+                      <BottleIcon color={selected ? colors.onAccent : colors.muted} size={28} />
                     ) : value === "change" ? (
-                      <DiaperIcon color={selected ? colors.onPrimary : colors.muted} size={28} />
+                      <DiaperIcon color={selected ? colors.onAccent : colors.muted} size={28} />
                     ) : (
-                      <SleepIcon color={selected ? colors.onPrimary : colors.muted} size={28} />
+                      <SleepIcon color={selected ? colors.onAccent : colors.muted} size={28} />
                     )}
                     <Text
-                      style={[styles.tileLabel, { color: selected ? colors.onPrimary : colors.muted }]}
+                      style={[styles.tileLabel, { color: selected ? colors.onAccent : colors.muted }]}
                       numberOfLines={1}
                       adjustsFontSizeToFit
                       minimumFontScale={0.8}
@@ -354,11 +343,11 @@ export default function HomeScreen() {
                   </Text>
                 </Pressable>
                 <View style={styles.choices}>
-                  <ChoiceButton label={t("switchSide")} color={colors.onPrimary} background={colors.primary} onPress={() => void switchBreast()} />
+                  <ChoiceButton label={t("switchSide")} color={colors.onAccent} background={colors.feed} onPress={() => void switchBreast()} />
                   <ChoiceButton
                     label={t("homeStop")}
-                    color={colors.onPrimary}
-                    background={colors.primary}
+                    color={colors.onAccent}
+                    background={colors.feed}
                     onPress={() => {
                       if (!active || busy.current) return;
                       void app.persistFeed(stopFeed(active, new Date().toISOString()));
@@ -406,7 +395,7 @@ export default function HomeScreen() {
                     keyboardType="number-pad"
                     style={[styles.mlInput, { color: colors.ink, borderColor: colors.line, backgroundColor: colors.card }]}
                   />
-                  <ChoiceButton label={t("homeStop")} color={colors.onPrimary} background={colors.primary} onPress={() => void saveBottle()} />
+                  <ChoiceButton label={t("homeStop")} color={colors.onAccent} background={colors.feed} onPress={() => void saveBottle()} />
                 </View>
               </View>
             ) : null}
@@ -436,14 +425,14 @@ export default function HomeScreen() {
                     {formatTimer(Math.max(0, now - Date.parse(openSleep.startedAt)))}
                   </Text>
                 </Pressable>
-                <Pressable accessibilityRole="button" onPress={() => void stopSleepNow()} style={[styles.start, { backgroundColor: colors.primary, alignSelf: "stretch" }]}>
-                  <Text style={[styles.startText, { color: colors.onPrimary }]}>{t("homeStop")}</Text>
+                <Pressable accessibilityRole="button" onPress={() => void stopSleepNow()} style={[styles.start, { backgroundColor: colors.sleep, alignSelf: "stretch" }]}>
+                  <Text style={[styles.startText, { color: colors.onAccent }]}>{t("homeStop")}</Text>
                 </Pressable>
               </View>
             ) : null}
             {tab === "sleep" && !openSleep ? (
-              <Pressable accessibilityRole="button" onPress={() => void startSleepNow()} style={[styles.start, { backgroundColor: colors.primary }]}>
-                <Text style={[styles.startText, { color: colors.onPrimary }]}>{t("homeStart")}</Text>
+              <Pressable accessibilityRole="button" onPress={() => void startSleepNow()} style={[styles.start, { backgroundColor: colors.sleep }]}>
+                <Text style={[styles.startText, { color: colors.onAccent }]}>{t("homeStart")}</Text>
               </Pressable>
             ) : null}
             {tab !== "feed" && breast ? (

@@ -54,6 +54,13 @@ export default function TabLayout() {
           tabBarIcon: ({ color, size }) => <TabIcon name="care" color={String(color)} size={size} />,
         }}
       />
+      <Tabs.Screen
+        name="settings"
+        options={{
+          title: translate(locale, "settings"),
+          tabBarIcon: ({ color, size }) => <TabIcon name="settings" color={String(color)} size={size} />,
+        }}
+      />
     </Tabs>
   );
 }

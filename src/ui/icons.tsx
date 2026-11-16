@@ -1,4 +1,5 @@
 import {
+  AudioLines,
   Baby,
   Bed,
   ChartLine,
@@ -10,9 +11,9 @@ import {
   House,
   Milk,
   Moon,
+  Pencil,
   Settings,
   Sun,
-  Syringe,
   Trash2,
 } from "lucide-react-native";
 
@@ -52,6 +53,10 @@ export function BottleIcon(props: IconProps) {
   return glyph(Milk, props);
 }
 
+export function PencilIcon(props: IconProps) {
+  return glyph(Pencil, props);
+}
+
 export function ChevronLeftIcon(props: IconProps) {
   return glyph(ChevronLeft, props);
 }
@@ -65,11 +70,12 @@ export function TabIcon({
   color,
   size = 24,
 }: {
-  name: "home" | "history" | "growth" | "care";
+  name: "home" | "history" | "growth" | "care" | "settings";
   color: string;
   size?: number;
 }) {
-  const Icon = name === "home" ? House : name === "history" ? History : name === "growth" ? ChartLine : Syringe;
+  const Icon =
+    name === "home" ? House : name === "history" ? History : name === "growth" ? ChartLine : name === "settings" ? Settings : AudioLines;
   return <Icon color={color} size={size} strokeWidth={2} />;
 }
 

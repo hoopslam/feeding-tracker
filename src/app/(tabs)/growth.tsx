@@ -12,6 +12,7 @@ import { StatsCard } from "@/ui/StatsCard";
 import { WeekChart } from "@/ui/WeekCharts";
 import { useColors } from "@/ui/theme";
 import { Card, Disclaimer, InfoLine, Screen, Text } from "@/ui/ui";
+import { PencilIcon } from "@/ui/icons";
 import { tapHaptic } from "@/ui/haptics";
 import { useCoarseNow, useNow } from "@/ui/useNow";
 
@@ -67,8 +68,14 @@ export default function GrowthScreen() {
         <Card tone="alt">
           <View style={styles.chartHead}>
             <Text style={[styles.chartTitle, { color: colors.inkAlt }]}>{t("chartTitle")}</Text>
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push("/weight/entries")}>
-              <Text style={{ color: colors.inkAlt, fontWeight: "700" }}>{t("entries")}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("entries")}
+              hitSlop={8}
+              onPress={() => router.push("/weight/entries")}
+              style={styles.edit}
+            >
+              <PencilIcon color={colors.inkAlt} size={22} />
             </Pressable>
           </View>
           <WeightChart
@@ -99,8 +106,14 @@ export default function GrowthScreen() {
         <Card tone="alt">
           <View style={styles.chartHead}>
             <Text style={[styles.chartTitle, { color: colors.inkAlt }]}>{t("heightChartTitle")}</Text>
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push("/height/entries")}>
-              <Text style={{ color: colors.inkAlt, fontWeight: "700" }}>{t("entries")}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("entries")}
+              hitSlop={8}
+              onPress={() => router.push("/height/entries")}
+              style={styles.edit}
+            >
+              <PencilIcon color={colors.inkAlt} size={22} />
             </Pressable>
           </View>
           <WeightChart
@@ -160,6 +173,7 @@ export default function GrowthScreen() {
 const styles = StyleSheet.create({
   content: { padding: 20, gap: 14, paddingBottom: 8 },
   chartHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  edit: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   chartTitle: { fontSize: 18, fontWeight: "800", flex: 1 },
   add: { minHeight: 48, borderRadius: 12, alignItems: "center", justifyContent: "center", marginTop: 4 },
 });
