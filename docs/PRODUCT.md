@@ -2,7 +2,7 @@
 
 Personal log for two parents. Feeds, wet and dirty diapers, sleep, weight, and height. Weight and height charts use WHO percentile bands. Day charts do not draw typical-range bands. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
 
-The handoff is [HANDOFF.md](HANDOFF.md). Latest APK: **v1.3.27-prototype** (`versionCode` 36), [feeding-tracker-1.3.27.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.27-prototype/feeding-tracker-1.3.27.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
+The handoff is [HANDOFF.md](HANDOFF.md). Latest APK: **v1.3.28-prototype** (`versionCode` 37), [feeding-tracker-1.3.28.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.28-prototype/feeding-tracker-1.3.28.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
 
 ## Architecture
 
@@ -24,7 +24,7 @@ Feed, Change, and Sleep use the same colors in Day and Night: feed `#E6B85C`, ch
 
 ## Icons
 
-In-app icons are Lucide. The launcher is still the drawn bottle outline. Launcher, adaptive icon, and splash background are `#E6B85C`. The bottle outline is `#2B302C`, centered inside the adaptive-icon safe zone (`scripts/render-bottle-icon.py`). Change uses Tabler Icons `diaper` (MIT). WHO tables in `src/data/who/` are CC BY-NC-SA 3.0 IGO. The rest of the repo is MIT, Copyright 2026 David Cho.
+In-app icons are Lucide. The launcher is still the drawn bottle outline. Launcher, adaptive icon, and splash background are `#6BA37C`. The bottle outline is cream `#FAF5EC`, centered inside the adaptive-icon safe zone (`scripts/render-bottle-icon.py`). Change uses Tabler Icons `diaper` (MIT). WHO tables in `src/data/who/` are CC BY-NC-SA 3.0 IGO. The rest of the repo is MIT, Copyright 2026 David Cho.
 
 ## Charts and paging
 
