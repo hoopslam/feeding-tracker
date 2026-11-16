@@ -21,16 +21,16 @@ const daySpec = {
   borderDefault: "rgba(43,48,44,0.09)",
   borderAlt: "rgba(43,48,44,0.09)",
   borderSubtle: "rgba(43,48,44,0.09)",
-  primaryButton: "#5B8A72",
-  onPrimary: "#FAF5EC",
+  primaryButton: "#E6B85C",
+  onPrimary: "#1A140C",
   link: "#1A140C",
-  secondary: "#E5987E",
+  secondary: "#E6B85C",
   success: "#6BA37C",
   alert: "#8E3030",
   feeding: "#E6B85C",
   diaper: "#6BA37C",
   sleep: "#6B9AC4",
-  growth: "#E5987E",
+  growth: "#E6B85C",
 } as const;
 
 const nightSpec = {
@@ -46,16 +46,16 @@ const nightSpec = {
   borderDefault: "rgba(232,223,211,0.08)",
   borderAlt: "rgba(232,223,211,0.08)",
   borderSubtle: "rgba(232,223,211,0.08)",
-  primaryButton: "#E5A95C",
+  primaryButton: "#E6B85C",
   onPrimary: "#1A140C",
-  link: "#E5A95C",
+  link: "#E6B85C",
   secondary: "#8DA9C4",
   success: "#749E82",
   alert: "#E7A3A8",
   feeding: "#E6B85C",
   diaper: "#6BA37C",
   sleep: "#6B9AC4",
-  growth: "#E5987E",
+  growth: "#E6B85C",
 } as const;
 
 const ON_BUTTON = "#1A140C";

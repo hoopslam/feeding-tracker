@@ -52,7 +52,7 @@ def shush(count: int) -> list[float]:
 
 
 def heartbeat(count: int) -> list[float]:
-    beat = int(SR * 60 / 72)
+    beat = int(SR * 60 / 62)
     out = [0.0] * count
     for index in range(count):
         phase = index % beat

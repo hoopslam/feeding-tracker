@@ -1,7 +1,12 @@
 # Soothe audio
 
-All seven loops are generated in this repo by `scripts/render-soothe-audio.py`. Nothing was downloaded. Each file is mono AAC, about 30 seconds, with a short crossfade so the native loop does not click. Total size is about 1.2 MB.
+Loops are mono AAC, about 30–45 seconds, crossfaded so the player can repeat them.
 
-White noise, pink noise, brown noise, shush, and heartbeat are synthesized. Rain and fan are synthesized approximations too: filtered noise with short drops for rain, and a low hum plus modulated noise for the fan. No CC0 rain or fan recording was used.
+| Button | File | Source |
+| --- | --- | --- |
+| Heartbeat | `assets/audio/heartbeat.m4a` | Generated here. Was 72 bpm, now 62 bpm. |
+| Brown noise | `assets/audio/brown.m4a` | Generated here by `scripts/render-soothe-audio.py`. |
+| Rain | `assets/audio/rain.m4a` | Public domain. [Rain against the window](https://commons.wikimedia.org/wiki/File:Rain_against_the_window.ogg) by cori, released on PDSounds into the public domain. Trimmed and crossfaded in this repo. |
+| Waves, Stream, Crickets, Fan, Dryer | same file as Heartbeat | No login-free CC0 recording was saved for these. The button's `asset` in `src/soothe/sounds.ts` is `heartbeat` until a file is added. |
 
-License: these generated files are part of this repository and may be used with it.
+To use your own loop: put `assets/audio/<name>.m4a` in the repo, add that name to `AUDIO` in `src/soothe/sounds.ts`, and set that button's `asset` to the new name.

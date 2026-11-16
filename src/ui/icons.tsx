@@ -1,12 +1,12 @@
+import Svg, { Path } from "react-native-svg";
 import {
-  AudioLines,
-  Baby,
   Bed,
   ChartLine,
   ChevronLeft,
   Cloud,
   Droplet,
   EllipsisVertical,
+  HandHeart,
   History,
   House,
   Milk,
@@ -15,11 +15,12 @@ import {
   Settings,
   Sun,
   Trash2,
+  X,
 } from "lucide-react-native";
 
 /**
  * One icon set: Lucide, drawn with react-native-svg.
- * Lucide has no diaper icon. The change mark uses `baby`.
+ * Lucide has no diaper icon. Change uses Tabler's `diaper` outline (MIT).
  * The dirty mark uses `cloud`. Wet uses `droplet`. Bottle uses `milk`.
  */
 
@@ -65,6 +66,10 @@ export function TrashIcon(props: IconProps) {
   return glyph(Trash2, props);
 }
 
+export function CloseIcon(props: IconProps) {
+  return glyph(X, props);
+}
+
 export function TabIcon({
   name,
   color,
@@ -75,7 +80,7 @@ export function TabIcon({
   size?: number;
 }) {
   const Icon =
-    name === "home" ? House : name === "history" ? History : name === "growth" ? ChartLine : name === "settings" ? Settings : AudioLines;
+    name === "home" ? House : name === "history" ? History : name === "growth" ? ChartLine : name === "settings" ? Settings : HandHeart;
   return <Icon color={color} size={size} strokeWidth={2} />;
 }
 
@@ -108,6 +113,21 @@ export function DiaperKindMarks({
   return <DirtyIcon color={color} size={size} />;
 }
 
-export function DiaperIcon(props: IconProps) {
-  return glyph(Baby, props);
+/** Tabler Icons `diaper`, MIT. https://github.com/tabler/tabler-icons */
+export function DiaperIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M3 8.323c0 -.579 0 -.868 .044 -1.11a2.7 2.7 0 0 1 2.17 -2.169c.239 -.044 .529 -.044 1.109 -.044h11.353c.579 0 .868 0 1.11 .044a2.7 2.7 0 0 1 2.169 2.17c.044 .24 .044 .53 .044 1.11v2.676a9 9 0 0 1 -18 0l.001 -2.677"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path d="M17 9h4" stroke={color} strokeWidth={2} strokeLinecap="round" />
+      <Path d="M3 9h4" stroke={color} strokeWidth={2} strokeLinecap="round" />
+      <Path d="M14.25 19.7v-1.4a6.3 6.3 0 0 1 6.3 -6.3" stroke={color} strokeWidth={2} strokeLinecap="round" />
+      <Path d="M9.75 19.7v-1.4a6.3 6.3 0 0 0 -6.3 -6.3" stroke={color} strokeWidth={2} strokeLinecap="round" />
+    </Svg>
+  );
 }
