@@ -27,10 +27,10 @@ const daySpec = {
   secondary: "#E5987E",
   success: "#6BA37C",
   alert: "#8E3030",
-  feeding: "#E5987E",
-  diaper: "#E6B85C",
+  feeding: "#E6B85C",
+  diaper: "#6BA37C",
   sleep: "#6B9AC4",
-  growth: "#6BA37C",
+  growth: "#E5987E",
 } as const;
 
 const nightSpec = {
@@ -52,10 +52,10 @@ const nightSpec = {
   secondary: "#8DA9C4",
   success: "#749E82",
   alert: "#E7A3A8",
-  feeding: "#C98B7A",
-  diaper: "#D99B52",
-  sleep: "#7A9EBF",
-  growth: "#749E82",
+  feeding: "#E6B85C",
+  diaper: "#6BA37C",
+  sleep: "#6B9AC4",
+  growth: "#E5987E",
 } as const;
 
 const ON_BUTTON = "#1A140C";

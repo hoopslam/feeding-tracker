@@ -109,8 +109,8 @@ export function LiveFeed({
         )}
         <BigButton
           label={t("stopSave")}
-          background={colors.primary}
-          color={colors.onPrimary}
+          background={colors.feed}
+          color={colors.onAccent}
           onPress={() => void save(stopFeed(feed, nowIso()))}
         />
       </View>

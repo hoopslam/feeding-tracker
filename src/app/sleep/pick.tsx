@@ -111,10 +111,10 @@ export default function SleepPickScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={() => void begin()}
-              style={[styles.start, { backgroundColor: colors.primary, borderColor: colors.primary }]}
+              style={[styles.start, { backgroundColor: colors.sleep, borderColor: colors.sleep }]}
             >
-              <SleepIcon color={colors.onPrimary} size={40} />
-              <Text style={[styles.label, { color: colors.onPrimary }]}>{t("startSleep")}</Text>
+              <SleepIcon color={colors.onAccent} size={40} />
+              <Text style={[styles.label, { color: colors.onAccent }]}>{t("startSleep")}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => router.push("/sleep/new")} style={styles.link}>
               <Text style={{ color: colors.ink, fontWeight: "800", fontSize: 16 }}>{t("addPastSleep")}</Text>

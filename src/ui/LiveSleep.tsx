@@ -65,7 +65,7 @@ export function LiveSleep({
       <TimeField label={t("sleepStart")} value={time} onChange={setTime} locale={locale} />
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
       <BigButton label={t("save")} background={colors.card} color={colors.ink} onPress={() => void adjust()} />
-      <BigButton label={t("stopSleep")} background={colors.primary} color={colors.onPrimary} onPress={() => void stop()} />
+      <BigButton label={t("stopSleep")} background={colors.sleep} color={colors.onAccent} onPress={() => void stop()} />
       <Disclaimer text={t("disclaimerShort")} />
     </View>
   );

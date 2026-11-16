@@ -8,7 +8,7 @@ import { useApp } from "@/state/AppState";
 import { AccountPanel } from "@/ui/AccountPanel";
 import { ThemeToggle } from "@/ui/ThemeToggle";
 import { useColors } from "@/ui/theme";
-import { BigButton, Choice, Disclaimer, FieldLabel, InfoLine, Muted, NavBar, Screen, Text, TextField, Title } from "@/ui/ui";
+import { BigButton, Choice, Disclaimer, FieldLabel, InfoLine, Muted, Screen, Text, TextField, Title } from "@/ui/ui";
 import type { HouseholdChoice } from "@/sync/engine";
 
 export default function SettingsScreen() {
@@ -32,8 +32,11 @@ export default function SettingsScreen() {
   }, [signedIn, app.householdId, app.listHouseholds]);
 
   return (
-    <Screen>
-      <NavBar title={t("settings")} backLabel={t("back")} onBack={() => router.back()} trailing={<ThemeToggle />} />
+    <Screen padBottom={false}>
+      <View style={styles.header}>
+        <Text style={[styles.headerTitle, { color: colors.ink }]}>{t("settings")}</Text>
+        <ThemeToggle />
+      </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
         <Title>{app.baby?.name ?? t("appName")}</Title>
         <AccountPanel />
@@ -143,6 +146,8 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  header: { minHeight: 56, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  headerTitle: { fontSize: 22, fontWeight: "800" },
   content: { padding: 20, gap: 16, paddingBottom: 40 },
   block: { gap: 6 },
   reminder: { flexDirection: "row", alignItems: "center", gap: 12 },
