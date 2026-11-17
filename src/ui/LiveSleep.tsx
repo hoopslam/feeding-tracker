@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { isoToLocalParts, localDateTimeToIso } from "@/domain/dates";
 import { withSleepBounds } from "@/domain/sleep";
@@ -9,7 +9,7 @@ import { formatTimer } from "@/i18n/format";
 import { useColors } from "@/ui/theme";
 import { DateField } from "@/ui/datePicker";
 import { TimeField } from "@/ui/timePicker";
-import { BigButton, Disclaimer } from "@/ui/ui";
+import { BigButton, Disclaimer, Text } from "@/ui/ui";
 import { useNow } from "@/ui/useNow";
 
 export function LiveSleep({

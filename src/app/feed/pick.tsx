@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { todayDateKey } from "@/domain/dates";
@@ -19,7 +19,7 @@ import { useApp } from "@/state/AppState";
 import { BottleIcon } from "@/ui/icons";
 import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
-import { Muted, NavBar, Screen } from "@/ui/ui";
+import { Muted, NavBar, Screen, Text } from "@/ui/ui";
 import { dataStamp, usePagedFeeds } from "@/ui/useHomeLog";
 import { ActivityRow, activityLayouts } from "@/ui/ActivityRow";
 import { useCoarseNow } from "@/ui/useNow";
@@ -145,7 +145,7 @@ export default function FeedPickScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
         {nextSide ? (
-          <Text style={[styles.next, { color: nextSide === "right" ? colors.change : colors.feed }]}>
+          <Text style={[styles.next, { color: colors.feed }]}>
             {t("nextSide", { side: t(nextSide) })}
           </Text>
         ) : null}
@@ -160,8 +160,8 @@ export default function FeedPickScreen() {
           <SideButton
             label={t("right")}
             hint={nextSide === "right" ? t("nextSide", { side: t("right") }) : null}
-            fill={nextSide === "right" ? colors.change : colors.card}
-            color={nextSide === "right" ? colors.changeStrong : colors.ink}
+            fill={nextSide === "right" ? colors.feed : colors.card}
+            color={nextSide === "right" ? colors.feedStrong : colors.ink}
             onPress={() => void start("right")}
           />
         </View>
@@ -171,10 +171,10 @@ export default function FeedPickScreen() {
           onPress={() => void startBottle()}
           style={({ pressed }) => [
             styles.bottle,
-            { backgroundColor: colors.bottle, borderColor: colors.line, opacity: pressed ? 0.88 : 1 },
+            { backgroundColor: colors.feed, borderColor: colors.line, opacity: pressed ? 0.88 : 1 },
           ]}
         >
-          <BottleIcon color={colors.onAccent} size={40} />
+          <BottleIcon color={colors.onFill} size={40} />
           <Text style={[styles.bottleText, { color: colors.onAccent }]}>{t("bottle")}</Text>
         </Pressable>
         <Pressable
@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   side: {
     flex: 1,
     minHeight: 108,
-    borderRadius: 20,
+    borderRadius: 12,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
   hint: { fontSize: 13, fontWeight: "700" },
   bottle: {
     minHeight: 108,
-    borderRadius: 20,
+    borderRadius: 12,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",

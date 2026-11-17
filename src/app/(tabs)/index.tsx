@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, Pressable, RefreshControl, StyleSheet, TextInput, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { todayDateKey, calendarDaysBetween } from "@/domain/dates";
@@ -26,10 +26,10 @@ import { formatAge, formatDay, formatTimer, percentileCopy } from "@/i18n/format
 import { useApp } from "@/state/AppState";
 import { clearDiaperToast, showDiaperToast, subscribeDiaperToast, type DiaperToast } from "@/ui/diaperToast";
 import { ActivityRow, activityLayouts } from "@/ui/ActivityRow";
-import { BottleIcon, DiaperIcon, GearIcon, SleepIcon } from "@/ui/icons";
+import { BottleIcon, DiaperIcon, SleepIcon } from "@/ui/icons";
 import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
-import { Card, Disclaimer, Muted, Screen } from "@/ui/ui";
+import { Card, Disclaimer, Muted, Screen, Text } from "@/ui/ui";
 import { dataStamp, useRecentActivity, type ActivityItem } from "@/ui/useHomeLog";
 import { WeekChart } from "@/ui/WeekCharts";
 import { useCoarseNow, useNow } from "@/ui/useNow";
@@ -273,17 +273,6 @@ export default function HomeScreen() {
             <Text style={[styles.name, { color: colors.ink }]}>{baby.name}</Text>
             <Muted>{formatAge(ageDays, app.locale)}</Muted>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("settings")}
-            onPress={() => {
-              tapHaptic();
-              router.push("/settings");
-            }}
-            style={[styles.iconButton, { borderColor: colors.line, backgroundColor: colors.card }]}
-          >
-            <GearIcon color={colors.ink} />
-          </Pressable>
         </View>
 
         <FlatList
@@ -300,7 +289,7 @@ export default function HomeScreen() {
             <View style={styles.stack}>
             <View style={[styles.tabs, { borderColor: colors.line }]}>
               {([
-                ["feed", t("homeFeed"), colors.feeding],
+                ["feed", t("homeFeed"), colors.feed],
                 ["change", t("homeChange"), colors.diaper],
                 ["sleep", t("homeSleep"), colors.sleep],
               ] as const).map(([value, label, accent]) => {
@@ -315,20 +304,22 @@ export default function HomeScreen() {
                     style={[
                       styles.tab,
                       {
-                        backgroundColor: selected ? colors.card : colors.bg,
+                        backgroundColor: selected ? accent : colors.bg,
                         borderColor: selected ? accent : colors.line,
+                        borderBottomWidth: 0,
+                        marginBottom: selected ? -2 : 0,
                       },
                     ]}
                   >
                     {value === "feed" ? (
-                      <BottleIcon color={selected ? accent : colors.muted} size={28} />
+                      <BottleIcon color={selected ? colors.onFill : colors.muted} size={28} />
                     ) : value === "change" ? (
-                      <DiaperIcon color={selected ? accent : colors.muted} size={28} />
+                      <DiaperIcon color={selected ? colors.onFill : colors.muted} size={28} />
                     ) : (
-                      <SleepIcon color={selected ? accent : colors.muted} size={28} />
+                      <SleepIcon color={selected ? colors.onFill : colors.muted} size={28} />
                     )}
                     <Text
-                      style={[styles.tileLabel, { color: selected ? colors.ink : colors.muted }]}
+                      style={[styles.tileLabel, { color: selected ? colors.onFill : colors.muted }]}
                       numberOfLines={1}
                       adjustsFontSizeToFit
                       minimumFontScale={0.8}
@@ -354,11 +345,11 @@ export default function HomeScreen() {
                   </Text>
                 </Pressable>
                 <View style={styles.choices}>
-                  <ChoiceButton label={t("switchSide")} color={colors.onAccent} background={colors.primary} onPress={() => void switchBreast()} />
+                  <ChoiceButton label={t("switchSide")} color={colors.onAccent} background={colors.feed} onPress={() => void switchBreast()} />
                   <ChoiceButton
                     label={t("homeStop")}
                     color={colors.onAccent}
-                    background={colors.primary}
+                    background={colors.feed}
                     onPress={() => {
                       if (!active || busy.current) return;
                       void app.persistFeed(stopFeed(active, new Date().toISOString()));
@@ -368,7 +359,7 @@ export default function HomeScreen() {
               </View>
             ) : null}
             {tab === "feed" && bottle ? (
-              <View style={[styles.timerBox, { backgroundColor: colors.bg, borderColor: colors.bottle }]}>
+              <View style={[styles.timerBox, { backgroundColor: colors.bg, borderColor: colors.feed }]}>
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => {
@@ -410,12 +401,17 @@ export default function HomeScreen() {
                 </View>
               </View>
             ) : null}
-            {tab === "feed" && !breast && !bottle ? (
+            {tab === "feed" && !breast && !bottle && chooser ? (
               <View style={styles.choices}>
                 <ChoiceButton label={t("left")} color={colors.onAccent} background={colors.feed} onPress={() => void startSide("left")} />
-                <ChoiceButton label={t("right")} color={colors.onAccent} background={colors.change} onPress={() => void startSide("right")} />
-                <ChoiceButton label={t("bottle")} color={colors.onAccent} background={colors.bottle} onPress={() => void startBottle()} />
+                <ChoiceButton label={t("right")} color={colors.onAccent} background={colors.feed} onPress={() => void startSide("right")} />
+                <ChoiceButton label={t("bottle")} color={colors.onAccent} background={colors.feed} onPress={() => void startBottle()} />
               </View>
+            ) : null}
+            {tab === "feed" && !breast && !bottle && !chooser ? (
+              <Pressable accessibilityRole="button" onPress={() => { tapHaptic(); setChooser(true); }} style={[styles.start, { backgroundColor: colors.feed }]}>
+                <Text style={[styles.startText, { color: colors.onAccent }]}>{t("homeStart")}</Text>
+              </Pressable>
             ) : null}
             {tab === "change" && chooser ? (
               <View style={styles.choices}>
@@ -563,7 +559,7 @@ export default function HomeScreen() {
               }}
               style={styles.toastAction}
             >
-              <Text style={{ color: colors.primary, fontWeight: "800" }}>{t("undo")}</Text>
+              <Text style={{ color: colors.link, fontWeight: "800" }}>{t("undo")}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -575,7 +571,7 @@ export default function HomeScreen() {
               }}
               style={styles.toastAction}
             >
-              <Text style={{ color: colors.primary, fontWeight: "800" }}>{t("edit")}</Text>
+              <Text style={{ color: colors.link, fontWeight: "800" }}>{t("edit")}</Text>
             </Pressable>
           </View>
         ) : null}
@@ -589,14 +585,20 @@ function ChoiceButton({
   background,
   color,
   onPress,
+  borderColor,
 }: {
   label: string;
   background: string;
   color: string;
   onPress: () => void;
+  borderColor?: string;
 }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.choice, { backgroundColor: background }]}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={[styles.choice, { backgroundColor: background, borderWidth: borderColor ? 2 : 0, borderColor: borderColor ?? "transparent" }]}
+    >
       <Text style={{ color, fontWeight: "800", fontSize: 16 }} numberOfLines={1}>
         {label}
       </Text>
@@ -615,7 +617,7 @@ function ShowMore({ label, onPress }: { label: string; onPress: () => void }) {
       }}
       style={styles.showMore}
     >
-      <Text style={{ color: colors.primary, fontWeight: "800", fontSize: 16 }}>{label}</Text>
+      <Text style={{ color: colors.link, fontWeight: "800", fontSize: 16 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -667,13 +669,14 @@ const styles = StyleSheet.create({
   miniText: { fontSize: 13, lineHeight: 16, fontWeight: "800", textAlign: "center" },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 },
   stack: { gap: 14 },
-  tabs: { flexDirection: "row", gap: 8 },
+  tabs: { flexDirection: "row", gap: 8, borderBottomWidth: 2 },
   tab: {
     flex: 1,
     minHeight: 84,
-    borderRadius: 18,
-    borderBottomLeftRadius: 6,
-    borderBottomRightRadius: 6,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
     borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
@@ -682,15 +685,15 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   tileLabel: { fontSize: 16, fontWeight: "800", textAlign: "center" },
-  start: { minHeight: 56, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  start: { minHeight: 56, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   timerBox: { borderRadius: 16, borderWidth: 2, padding: 12, gap: 10, alignItems: "center" },
   timerTap: { alignSelf: "stretch", alignItems: "center" },
   mlRow: { alignSelf: "stretch", flexDirection: "row", gap: 8, alignItems: "center" },
-  mlInput: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, fontSize: 18, fontWeight: "800", textAlign: "center" },
+  mlInput: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, fontSize: 18, fontWeight: "800", fontFamily: "PlusJakartaSans_700Bold", textAlign: "center" },
   compact: { minHeight: 40, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
   startText: { fontSize: 20, fontWeight: "800" },
   choices: { flexDirection: "row", gap: 8 },
-  choice: { flex: 1, minHeight: 56, borderRadius: 16, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
+  choice: { flex: 1, minHeight: 56, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   countStrip: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
   stat: { fontSize: 16, lineHeight: 24, fontWeight: "700" },
   since: { fontSize: 32, lineHeight: 38, fontWeight: "800" },
@@ -708,7 +711,7 @@ const styles = StyleSheet.create({
   weightTap: { gap: 4 },
   weight: { fontSize: 32, lineHeight: 38, fontWeight: "800" },
   gain: { fontSize: 16, fontWeight: "800" },
-  addWeight: { minHeight: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", marginTop: 4 },
+  addWeight: { minHeight: 48, borderRadius: 12, alignItems: "center", justifyContent: "center", marginTop: 4 },
   compareLink: {
     minHeight: 56,
     borderRadius: 18,

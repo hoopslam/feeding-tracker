@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useCallback, useMemo, useRef } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { todayDateKey } from "@/domain/dates";
@@ -13,7 +13,7 @@ import { ActivityRow, activityLayouts } from "@/ui/ActivityRow";
 import { tapHaptic } from "@/ui/haptics";
 import { SleepIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
-import { Muted, NavBar, Screen } from "@/ui/ui";
+import { Muted, NavBar, Screen, Text } from "@/ui/ui";
 import { dataStamp, usePagedSleeps } from "@/ui/useHomeLog";
 import { useCoarseNow } from "@/ui/useNow";
 
@@ -111,9 +111,9 @@ export default function SleepPickScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={() => void begin()}
-              style={[styles.start, { backgroundColor: colors.sleep, borderColor: colors.line }]}
+              style={[styles.start, { backgroundColor: colors.sleep, borderColor: colors.sleep }]}
             >
-              <SleepIcon color={colors.onAccent} size={40} />
+              <SleepIcon color={colors.onFill} size={40} />
               <Text style={[styles.label, { color: colors.onAccent }]}>{t("startSleep")}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => router.push("/sleep/new")} style={styles.link}>
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   header: { gap: 8, marginBottom: 8 },
   start: {
     minHeight: 108,
-    borderRadius: 20,
+    borderRadius: 12,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",

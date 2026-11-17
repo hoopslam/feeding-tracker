@@ -1,23 +1,25 @@
 import { useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker";
 
 import { isIsoTime, localDateTimeToIso } from "@/domain/dates";
 import { translate, type Locale } from "@/i18n";
 import { formatClock } from "@/i18n/format";
 import { useColors } from "@/ui/theme";
-import { FieldLabel } from "@/ui/ui";
+import { FieldLabel, Text } from "@/ui/ui";
 
 export function TimeField({
   label,
   value,
   onChange,
   locale,
+  showLabel = true,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   locale: Locale;
+  showLabel?: boolean;
 }) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
@@ -33,7 +35,7 @@ export function TimeField({
 
   return (
     <View style={styles.block}>
-      <FieldLabel>{label}</FieldLabel>
+      {showLabel ? <FieldLabel>{label}</FieldLabel> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
@@ -52,7 +54,7 @@ export function TimeField({
       ) : null}
       {Platform.OS === "ios" && open ? (
         <Pressable accessibilityRole="button" onPress={() => setOpen(false)} style={styles.done}>
-          <Text style={{ color: colors.primary, fontWeight: "700" }}>{translate(locale, "back")}</Text>
+          <Text style={{ color: colors.link, fontWeight: "700" }}>{translate(locale, "back")}</Text>
         </Pressable>
       ) : null}
     </View>

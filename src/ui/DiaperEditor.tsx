@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 
 import { isoToLocalParts, localDateTimeToIso, todayDateKey } from "@/domain/dates";
@@ -10,7 +10,7 @@ import { DateField } from "@/ui/datePicker";
 import { DirtyIcon, WetIcon } from "@/ui/icons";
 import { TimeField } from "@/ui/timePicker";
 import { useColors, type Colors } from "@/ui/theme";
-import { BigButton, Choice, Disclaimer, FieldLabel, TextField, confirmAction } from "@/ui/ui";
+import { BigButton, Choice, Disclaimer, FieldLabel, Text, TextField } from "@/ui/ui";
 
 const COLOR_KEY: Record<PoopColor, MessageKey> = {
   yellow: "colorYellow",
@@ -38,14 +38,12 @@ export function DiaperEditor({
   babyId,
   existing,
   onSave,
-  onDelete,
 }: {
   locale: Locale;
   householdId: string;
   babyId: string;
   existing: Diaper;
   onSave: (row: Diaper) => Promise<void>;
-  onDelete: (id: string) => Promise<void>;
 }) {
   const colors = useColors();
   const router = useRouter();
@@ -86,13 +84,6 @@ export function DiaperEditor({
     });
     row.createdBy = existing.createdBy;
     await onSave(row);
-    router.back();
-  };
-
-  const remove = async () => {
-    const ok = await confirmAction(t("deleteDiaperTitle"), t("deleteDiaperBody"), t("delete"), t("cancel"));
-    if (!ok) return;
-    await onDelete(existing.id);
     router.back();
   };
 
@@ -161,10 +152,7 @@ export function DiaperEditor({
         <TextField label={t("note")} value={note} onChangeText={setNote} />
       </View>
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-      <BigButton label={t("save")} onPress={() => void save()} background={colors.primary} color={colors.onAccent} />
-      <Pressable accessibilityRole="button" onPress={() => void remove()} style={styles.delete}>
-        <Text style={{ color: colors.danger, fontWeight: "700" }}>{t("delete")}</Text>
-      </Pressable>
+      <BigButton label={t("save")} onPress={() => void save()} background={colors.primary} color={colors.onPrimary} />
       <Disclaimer text={t("disclaimerShort")} />
     </ScrollView>
   );
@@ -225,5 +213,5 @@ const styles = StyleSheet.create({
   bothIcons: { flexDirection: "row", alignItems: "center" },
   dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1 },
   hint: { fontSize: 15, lineHeight: 22 },
-  delete: { minHeight: 44, alignItems: "center", justifyContent: "center" },
+  delete: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
 });

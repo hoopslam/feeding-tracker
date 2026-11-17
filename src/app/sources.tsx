@@ -1,11 +1,11 @@
 import { useRouter } from "expo-router";
-import { Linking, Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet } from "react-native";
 
 import { SOURCES } from "@/domain/sources";
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
 import { useColors } from "@/ui/theme";
-import { Card, Disclaimer, Muted, NavBar, Screen, Title } from "@/ui/ui";
+import { Card, Disclaimer, Muted, NavBar, Screen, Text, Title } from "@/ui/ui";
 
 export default function SourcesScreen() {
   const app = useApp();
@@ -28,7 +28,7 @@ export default function SourcesScreen() {
             <Card>
               <Text style={{ color: colors.ink, fontWeight: "800" }}>{source.title}</Text>
               <Muted>{source.detail}</Muted>
-              <Text style={{ color: colors.primary }}>{source.url}</Text>
+              <Text style={{ color: colors.link }}>{source.url}</Text>
             </Card>
           </Pressable>
         ))}

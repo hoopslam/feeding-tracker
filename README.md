@@ -1,10 +1,10 @@
 # Baby Log
 
-A phone log for one baby’s feeds, diapers, sleep, weights, and care. Personal sideload, not a store release. Latest APK: v1.3.20-prototype (`versionCode` 29).
+A phone log for one baby’s feeds, diapers, sleep, weights, and care. Personal sideload, not a store release. Latest APK: v1.3.32-prototype (`versionCode` 41).
 
 Start with [docs/HANDOFF.md](docs/HANDOFF.md). Product detail is in [docs/PRODUCT.md](docs/PRODUCT.md). Working rules are in [AGENTS.md](AGENTS.md). Update `docs/HANDOFF.md` and `docs/PRODUCT.md` in the same pull request as any feature or product decision. Branch from `main` and open pull requests into `main`.
 
-The in-app baby bottle is Tabler Icons' `baby-bottle` outline (MIT, https://github.com/tabler/tabler-icons). The diaper icon is original, drawn in that same 24-grid 2px stroke style.
+In-app icons are Lucide (`lucide-react-native`), except Tabler `diaper`, `baby-bottle`, and `zzz` (MIT, https://github.com/tabler/tabler-icons). The launcher artwork is still the bottle outline.
 
 English is the default language. Korean is in Settings. A language already saved on the phone is kept.
 

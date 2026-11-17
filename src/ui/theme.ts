@@ -1,46 +1,64 @@
-import { useSyncExternalStore } from "react";
+import { createContext, createElement, useContext, useSyncExternalStore, type ReactNode } from "react";
 
 /**
- * Day (Warm Amber Nursery) and Night (Moonlight & Amber Dim).
+ * Day is Warm Cream. Night is Midnight Amber.
  * Older names (bg, card, ink, feed, change, primary) point at these
  * so every screen follows the active theme.
  * Saved "light" and "system" migrate to day. Saved "dark" and "amber" migrate to night.
+ * Category buttons use dark labels. Primary actions use onPrimary.
+ * Every card uses the surface color. Night elevation is that surface plus a 1px border.
  */
 const daySpec = {
-  bgPrimary: "#FAF6EF",
-  surface: "#FFFFFF",
-  surfaceElevated: "#F3EDE4",
-  textPrimary: "#2C2623",
-  textSecondary: "#7D7571",
-  textInverse: "#FAF6EF",
-  borderDefault: "#E6DDD2",
-  borderSubtle: "#F3EDE4",
-  primaryButton: "#E89838",
-  secondary: "#F3BE58",
-  success: "#7CA982",
+  bgPrimary: "#F3ECE1",
+  surface: "#FAF5EC",
+  surfaceAlt: "#FAF5EC",
+  surfaceElevated: "#FAF5EC",
+  textPrimary: "#2B302C",
+  textSecondary: "#5F6962",
+  textOnAlt: "#2B302C",
+  mutedOnAlt: "#5F6962",
+  textInverse: "#FAF5EC",
+  borderDefault: "rgba(43,48,44,0.09)",
+  borderAlt: "rgba(43,48,44,0.09)",
+  borderSubtle: "rgba(43,48,44,0.09)",
+  primaryButton: "#E6B85C",
+  onPrimary: "#1A140C",
+  link: "#1A140C",
+  secondary: "#E6B85C",
+  success: "#6BA37C",
   alert: "#8E3030",
+  feeding: "#E6B85C",
+  diaper: "#6BA37C",
+  sleep: "#6B9AC4",
+  growth: "#E6B85C",
 } as const;
 
 const nightSpec = {
-  bgPrimary: "#121624",
-  surface: "#1C2235",
-  surfaceElevated: "#252C42",
-  textPrimary: "#E2E8F0",
-  textSecondary: "#78829C",
-  textInverse: "#121624",
-  borderDefault: "#4A4030",
-  borderSubtle: "#2A3148",
-  primaryButton: "#F4A24B",
-  secondary: "#FFE082",
-  success: "#7CA982",
-  alert: "#E06C75",
+  bgPrimary: "#13101D",
+  surface: "#1D182B",
+  surfaceAlt: "#1D182B",
+  surfaceElevated: "#1D182B",
+  textPrimary: "#E8DFD3",
+  textSecondary: "#A39BB2",
+  textOnAlt: "#E8DFD3",
+  mutedOnAlt: "#A39BB2",
+  textInverse: "#1A140C",
+  borderDefault: "rgba(232,223,211,0.08)",
+  borderAlt: "rgba(232,223,211,0.08)",
+  borderSubtle: "rgba(232,223,211,0.08)",
+  primaryButton: "#E6B85C",
+  onPrimary: "#1A140C",
+  link: "#E6B85C",
+  secondary: "#8DA9C4",
+  success: "#749E82",
+  alert: "#E7A3A8",
+  feeding: "#E6B85C",
+  diaper: "#6BA37C",
+  sleep: "#6B9AC4",
+  growth: "#E6B85C",
 } as const;
 
-const FEED = "#F4A24B";
-const DIAPER = "#68D391";
-const GROWTH = "#F6AD55";
-const SLEEP = "#8E9BF0";
-const ON_AMBER = "#2C2623";
+const ON_BUTTON = "#1A140C";
 
 function build(spec: typeof daySpec | typeof nightSpec) {
   return {
@@ -53,34 +71,46 @@ function build(spec: typeof daySpec | typeof nightSpec) {
     borderDefault: spec.borderDefault,
     borderSubtle: spec.borderSubtle,
     primaryButton: spec.primaryButton,
+    onPrimary: spec.onPrimary,
+    link: spec.link,
     secondary: spec.secondary,
     success: spec.success,
-    feeding: FEED,
-    diaper: DIAPER,
-    sleep: SLEEP,
+    feeding: spec.feeding,
+    diaper: spec.diaper,
+    sleep: spec.sleep,
     bg: spec.bgPrimary,
     card: spec.surface,
+    cardAlt: spec.surfaceAlt,
     line: spec.borderDefault,
+    lineAlt: spec.borderAlt,
     ink: spec.textPrimary,
+    inkAlt: spec.textOnAlt,
     muted: spec.textSecondary,
-    onAccent: ON_AMBER,
-    feed: FEED,
-    feedStrong: ON_AMBER,
-    bottle: FEED,
-    bottleStrong: ON_AMBER,
-    change: DIAPER,
-    changeStrong: ON_AMBER,
-    growth: GROWTH,
-    growthStrong: spec.textPrimary,
+    mutedAlt: spec.mutedOnAlt,
+    pageCard: spec.surface,
+    pageLine: spec.borderDefault,
+    pageInk: spec.textPrimary,
+    pageMuted: spec.textSecondary,
+    onAccent: ON_BUTTON,
+    feed: spec.feeding,
+    feedStrong: ON_BUTTON,
+    bottle: spec.feeding,
+    bottleStrong: ON_BUTTON,
+    change: spec.diaper,
+    changeStrong: ON_BUTTON,
+    growth: spec.growth,
+    growthStrong: ON_BUTTON,
     primary: spec.primaryButton,
-    primaryStrong: spec.textPrimary,
+    primaryStrong: ON_BUTTON,
     danger: spec.alert,
+    trash: "#D9776F",
+    onFill: "#FAF5EC",
     dangerSoft: spec.surfaceElevated,
     wash: spec.surfaceElevated,
-    bandWide: FEED,
-    bandMid: DIAPER,
-    bandWideStroke: FEED,
-    bandMidStroke: DIAPER,
+    bandWide: spec.feeding,
+    bandMid: spec.diaper,
+    bandWideStroke: spec.feeding,
+    bandMidStroke: spec.diaper,
     stoolYellow: "#E2B340",
     stoolGreen: "#7A8F3A",
     stoolBrown: "#8D5A32",
@@ -102,6 +132,21 @@ export const palette = {
 
 export type Colors = { [Key in keyof typeof palette.day]: string };
 export type ThemeChoice = "day" | "night";
+
+export const fontFamily = {
+  regular: "PlusJakartaSans_400Regular",
+  medium: "PlusJakartaSans_500Medium",
+  semibold: "PlusJakartaSans_600SemiBold",
+  bold: "PlusJakartaSans_700Bold",
+} as const;
+
+export function fontForWeight(weight: unknown): string {
+  const value = String(weight ?? "400");
+  if (value === "700" || value === "800" || value === "900" || value === "bold") return fontFamily.bold;
+  if (value === "600" || value === "semibold") return fontFamily.semibold;
+  if (value === "500" || value === "medium") return fontFamily.medium;
+  return fontFamily.regular;
+}
 
 /**
  * A saved choice stays. `day` and legacy `light` or `system` stay Day.
@@ -135,8 +180,16 @@ export function useThemeMode(): ThemeChoice {
   return useThemeChoice();
 }
 
+const SurfaceContext = createContext<"primary" | "alt">("primary");
+
+export function SurfaceProvider({ tone, children }: { tone: "primary" | "alt"; children: ReactNode }) {
+  return createElement(SurfaceContext.Provider, { value: tone }, children);
+}
+
 export function useColors(): Colors {
-  return palette[useThemeMode()];
+  const base = palette[useThemeMode()];
+  if (useContext(SurfaceContext) !== "alt") return base;
+  return { ...base, ink: base.inkAlt, muted: base.mutedAlt, line: base.lineAlt, card: base.cardAlt };
 }
 
 export function contrastRatio(left: string, right: string): number {

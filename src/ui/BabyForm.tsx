@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { isIsoDate, todayDateKey } from "@/domain/dates";
 import { formatWeight, formatWeightInput, parseWeightToGrams } from "@/domain/measure";
@@ -7,7 +7,7 @@ import type { Baby, Sex, WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { DateField } from "@/ui/datePicker";
 import { useColors } from "@/ui/theme";
-import { BigButton, Choice, Disclaimer, FieldLabel, Muted, TextField } from "@/ui/ui";
+import { BigButton, Choice, Disclaimer, FieldLabel, Muted, Text, TextField } from "@/ui/ui";
 
 export type BabyDraft = {
   name: string;
@@ -22,6 +22,7 @@ export function BabyForm({
   locale,
   weightUnit,
   initial,
+  latestWeightG,
   submitLabel,
   askCurrentWeight = false,
   onSubmit,
@@ -30,6 +31,7 @@ export function BabyForm({
   locale: Locale;
   weightUnit: WeightUnit;
   initial?: Baby | null;
+  latestWeightG?: number;
   submitLabel: string;
   askCurrentWeight?: boolean;
   onSubmit: (draft: BabyDraft) => Promise<void>;
@@ -43,7 +45,10 @@ export function BabyForm({
   const [weightText, setWeightText] = useState(
     initial ? formatWeightInput(initial.birthWeightG, weightUnit) : "",
   );
-  const [currentText, setCurrentText] = useState("");
+  const editing = Boolean(initial);
+  const [currentText, setCurrentText] = useState(
+    editing ? formatWeightInput(latestWeightG ?? initial?.birthWeightG ?? 0, weightUnit) : "",
+  );
   const [currentOn, setCurrentOn] = useState(todayDateKey());
   useEffect(() => {
     if (currentOn < birthDate) setCurrentOn(birthDate);
@@ -68,6 +73,10 @@ export function BabyForm({
       setError(t("invalidWeight"));
       return;
     }
+    if (editing && currentGrams == null) {
+      setError(t("invalidWeight"));
+      return;
+    }
     if (askCurrentWeight && currentText.trim().length > 0) {
       if (currentGrams == null) {
         setError(t("invalidWeight"));
@@ -86,8 +95,8 @@ export function BabyForm({
         sex,
         birthDate,
         birthWeightG: grams,
-        currentWeightG: askCurrentWeight && currentText.trim().length > 0 ? currentGrams : null,
-        currentWeightOn: askCurrentWeight && currentText.trim().length > 0 ? currentOn : null,
+        currentWeightG: editing ? currentGrams : askCurrentWeight && currentText.trim().length > 0 ? currentGrams : null,
+        currentWeightOn: editing ? todayDateKey() : askCurrentWeight && currentText.trim().length > 0 ? currentOn : null,
       });
     } finally {
       setSaving(false);
@@ -97,13 +106,13 @@ export function BabyForm({
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={[styles.heading, { color: colors.ink }]}>{initial ? t("editBaby") : t("babyProfile")}</Text>
-      <Muted>{t("babyIntro")}</Muted>
+      {editing ? null : <Muted>{t("babyIntro")}</Muted>}
       <View style={styles.block}>
         <FieldLabel>{t("babyName")}</FieldLabel>
         <TextField label={t("babyName")} value={name} onChangeText={setName} placeholder={t("namePlaceholder")} />
       </View>
       <View style={styles.block}>
-        <FieldLabel>{t("sex")}</FieldLabel>
+        {editing ? null : <FieldLabel>{t("sex")}</FieldLabel>}
         <Choice
           value={sex}
           onChange={(value) => setSex(value as Sex)}
@@ -132,8 +141,22 @@ export function BabyForm({
           keyboard="decimal-pad"
           placeholder={weightUnit === "lbs" ? "7.3" : "3.30"}
         />
-        {grams != null ? <Muted>{formatWeight(grams, weightUnit === "lbs" ? "kg" : "lbs")}</Muted> : null}
+        {editing || grams == null ? null : <Muted>{formatWeight(grams, weightUnit === "lbs" ? "kg" : "lbs")}</Muted>}
       </View>
+      {editing ? (
+        <View style={styles.block}>
+          <FieldLabel>
+            {t("currentWeightNow")} ({weightUnit})
+          </FieldLabel>
+          <TextField
+            label={t("currentWeightNow")}
+            value={currentText}
+            onChangeText={setCurrentText}
+            keyboard="decimal-pad"
+            placeholder={weightUnit === "lbs" ? "9.0" : "4.10"}
+          />
+        </View>
+      ) : null}
       {askCurrentWeight ? (
         <>
           <View style={styles.block}>
@@ -170,7 +193,7 @@ export function BabyForm({
         label={saving ? "…" : submitLabel}
         onPress={() => void submit()}
         background={colors.primary}
-        color={colors.onAccent}
+        color={colors.onPrimary}
       />
       <Disclaimer text={t("disclaimerShort")} />
       {footer}

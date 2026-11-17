@@ -1,5 +1,6 @@
+import { Text } from "@/ui/ui";
 import { memo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import type { ActivityItem } from "@/data/repository";
 import { addDays, localDateKey } from "@/domain/dates";
@@ -11,7 +12,7 @@ import { BottleIcon, DiaperIcon, EllipsisIcon, SleepIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
 
 export const ACTIVITY_BODY_HEIGHT = 48;
-export const ACTIVITY_SINCE_HEIGHT = 26;
+export const ACTIVITY_SINCE_HEIGHT = 56;
 export const ACTIVITY_GAP_HEIGHT = 32;
 export const ACTIVITY_DATE_HEIGHT = 28;
 
@@ -192,7 +193,7 @@ const styles = StyleSheet.create({
   gapLine: { width: 1, flex: 1 },
   date: { height: ACTIVITY_DATE_HEIGHT, flexDirection: "row", alignItems: "center", gap: 8 },
   rule: { flex: 1, height: 1 },
-  since: { height: ACTIVITY_SINCE_HEIGHT, fontSize: 18, lineHeight: 24, fontWeight: "800" },
+  since: { height: ACTIVITY_SINCE_HEIGHT, fontSize: 26, lineHeight: 32, fontWeight: "800", paddingTop: 2, paddingBottom: 16 },
   body: { height: ACTIVITY_BODY_HEIGHT, flexDirection: "row", alignItems: "center", gap: 10 },
   badge: { width: 22, textAlign: "center", fontSize: 18, fontWeight: "800" },
   detail: { flex: 1 },

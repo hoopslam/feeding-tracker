@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { addDays, isIsoDate, todayDateKey } from "@/domain/dates";
-import { FieldLabel, TextField } from "@/ui/ui";
+import { FieldLabel, Text, TextField } from "@/ui/ui";
 import { useColors } from "@/ui/theme";
 
 export function DateStepper({
@@ -27,7 +27,7 @@ export function DateStepper({
   const canNext = isIsoDate(next) && next <= max;
   return (
     <View style={styles.block}>
-      <FieldLabel>{label}</FieldLabel>
+      {label ? <FieldLabel>{label}</FieldLabel> : null}
       <View style={styles.row}>
         <Pressable
           accessibilityRole="button"

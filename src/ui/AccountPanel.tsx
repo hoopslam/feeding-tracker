@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Share, StyleSheet, Text, View } from "react-native";
+import { Share, StyleSheet, View } from "react-native";
 
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
 import { useColors } from "@/ui/theme";
 import { SyncStatusLine } from "@/ui/SyncStatus";
-import { BigButton, FieldLabel, Muted, TextField } from "@/ui/ui";
+import { BigButton, FieldLabel, Muted, Text, TextField } from "@/ui/ui";
 
 export function AccountPanel() {
   const app = useApp();
@@ -57,7 +57,7 @@ export function AccountPanel() {
           <BigButton
             label={busy ? "…" : t("invitePartner")}
             background={colors.primary}
-            color={colors.onAccent}
+            color={colors.onPrimary}
             onPress={() =>
               void run(async () => {
                 const invite = await app.createInvite();
@@ -82,7 +82,7 @@ export function AccountPanel() {
           <BigButton
             label={busy ? "…" : t("continueWithGoogle")}
             background={colors.primary}
-            color={colors.onAccent}
+            color={colors.onPrimary}
             onPress={() => void run(() => app.signInWithGoogle(), t("googleFailed"))}
           />
           <Muted>{t("emailInstead")}</Muted>
@@ -122,7 +122,7 @@ export function AccountPanel() {
               <BigButton
                 label={busy ? "…" : t("verifyCode")}
                 background={colors.primary}
-                color={colors.onAccent}
+                color={colors.onPrimary}
                 onPress={() => void run(() => app.verifyCode(email, code), t("authFailed"))}
               />
             </>

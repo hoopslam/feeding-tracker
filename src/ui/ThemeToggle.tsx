@@ -18,7 +18,7 @@ export function ThemeToggle() {
       onPress={() => void app.setTheme(next)}
       style={[styles.button, { borderColor: colors.line, backgroundColor: colors.card }]}
     >
-      {mode === "day" ? <SunIcon color={colors.primary} /> : <MoonIcon color={colors.secondary} />}
+      {mode === "day" ? <SunIcon color={colors.secondary} /> : <MoonIcon color={colors.primary} />}
     </Pressable>
   );
 }

@@ -10,17 +10,19 @@ export function TimeField({
   label,
   value,
   onChange,
+  showLabel = true,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   locale: Locale;
+  showLabel?: boolean;
 }) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
   return (
     <View style={styles.block}>
-      <FieldLabel>{label}</FieldLabel>
+      {showLabel ? <FieldLabel>{label}</FieldLabel> : null}
       <TextField
         label={label}
         value={text}

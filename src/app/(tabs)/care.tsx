@@ -1,83 +1,137 @@
-import { Linking, ScrollView, StyleSheet, Text } from "react-native";
+import { useEffect, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { useRouter } from "expo-router";
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
+import { Pause, Play } from "lucide-react-native";
 
-import { MILESTONES } from "@/care/milestones";
-import { doseNote, doseTitle, KDCA_SCHEDULE_URL, VACCINE_SCHEDULE, type VaccineDose, type VaccineGroup } from "@/care/schedule";
 import { translate } from "@/i18n";
+import { AUDIO, SOUNDS, type SoundId } from "@/soothe/sounds";
 import { useApp } from "@/state/AppState";
+import { CARD_KINDS, ContrastThumb } from "@/ui/ContrastCards";
 import { useColors } from "@/ui/theme";
-import { TimelineCard, type TimelineGroup } from "@/ui/TimelineCard";
-import { Disclaimer, Screen } from "@/ui/ui";
-
-const GROUP_KEY: Record<VaccineGroup, Parameters<typeof translate>[1]> = {
-  birth: "groupBirth",
-  "4w": "group4w",
-  "1": "group1",
-  "2": "group2",
-  "4": "group4",
-  "6": "group6",
-  "6b": "group6b",
-  "12": "group12",
-  "13": "group13",
-  "15": "group15",
-  "18": "group18",
-  "24": "group24",
-};
+import { Screen, Text } from "@/ui/ui";
 
 export default function CareScreen() {
   const app = useApp();
+  const router = useRouter();
   const colors = useColors();
+  const { width: screenWidth } = useWindowDimensions();
+  const tile = Math.floor((screenWidth - 40 - 12) / 2);
+  const soundSide = Math.floor((screenWidth - 40 - 30) / 4);
   const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
-  const vaccines = VACCINE_SCHEDULE.reduce<{ group: VaccineGroup; items: VaccineDose[] }[]>((list, item) => {
-    const last = list[list.length - 1];
-    if (!last || last.group !== item.group) list.push({ group: item.group, items: [item] });
-    else last.items.push(item);
-    return list;
-  }, []);
-  const vaccineGroups: TimelineGroup[] = vaccines.map((group) => ({
-    key: group.group,
-    label: t(GROUP_KEY[group.group]),
-    rows: group.items.map((item) => ({
-      key: item.code,
-      title: doseTitle(item, app.locale),
-      detail: doseNote(item, app.locale),
-    })),
-  }));
-  const milestoneGroups: TimelineGroup[] = MILESTONES.map((group) => ({
-    key: group.age,
-    label: t(group.age),
-    rows: group.items.map((item) => ({ key: item, title: t(item) })),
-  }));
+  const [sound, setSound] = useState<SoundId>("heartbeat");
+  const player = useAudioPlayer(AUDIO.heartbeat);
+  const status = useAudioPlayerStatus(player);
+
+  useEffect(() => {
+    player.loop = true;
+    player.volume = 1;
+    void setAudioModeAsync({
+      playsInSilentMode: true,
+      shouldPlayInBackground: true,
+      interruptionMode: "doNotMixPersistent",
+      allowsRecording: false,
+      shouldRouteThroughEarpiece: false,
+    });
+  }, [player]);
+
+  const selected = SOUNDS.find((item) => item.id === sound) ?? SOUNDS[0];
+
+  const showOnLockScreen = (title: string) => {
+    player.setActiveForLockScreen(
+      true,
+      { title, artist: t("sootheTitle") },
+      { showSeekForward: false, showSeekBackward: false, showNextTrack: false, showPreviousTrack: false },
+    );
+  };
+
+  const choose = (id: SoundId) => {
+    const next = SOUNDS.find((item) => item.id === id);
+    if (!next) return;
+    const playing = status.playing;
+    setSound(id);
+    player.replace(AUDIO[next.asset]);
+    player.loop = true;
+    player.volume = 1;
+    if (playing) {
+      player.play();
+      player.updateLockScreenMetadata({ title: t(next.label), artist: t("sootheTitle") });
+    }
+  };
 
   return (
     <Screen padBottom={false}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
-        <TimelineCard
-          title={t("careVaccines")}
-          groups={vaccineGroups}
-          footer={
-            <>
-              <Text accessibilityRole="link" onPress={() => void Linking.openURL(KDCA_SCHEDULE_URL)} style={{ color: colors.primary }}>
-                {t("careSource")}
-              </Text>
-              <Disclaimer text={t("careDisclaimer")} />
-            </>
-          }
-        />
-        <TimelineCard
-          title={t("milestonesTitle")}
-          groups={milestoneGroups}
-          footer={
-            <>
-              <Text style={{ color: colors.muted }}>{t("milestonesSource")}</Text>
-              <Disclaimer text={t("milestonesNote")} />
-            </>
-          }
-        />
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={[styles.title, { color: colors.ink }]}>{t("sootheSounds")}</Text>
+        <View style={styles.grid}>
+          {SOUNDS.map((item) => {
+            const active = item.id === sound;
+            const Icon = item.Icon;
+            return (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={t(item.label)}
+                accessibilityState={{ selected: active }}
+                onPress={() => choose(item.id)}
+                style={[
+                  styles.square,
+                  { width: soundSide, height: soundSide, backgroundColor: active ? colors.primary : colors.card, borderColor: colors.line },
+                ]}
+              >
+                <Icon color={active ? colors.onPrimary : colors.ink} size={28} strokeWidth={2} />
+              </Pressable>
+            );
+          })}
+        </View>
+        <View style={styles.row}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={status.playing ? t("soothePause") : t("soothePlay")}
+            onPress={() => {
+              if (status.playing) {
+                player.pause();
+                return;
+              }
+              player.volume = 1;
+              player.loop = true;
+              showOnLockScreen(t(selected.label));
+              player.play();
+            }}
+            style={[styles.control, { backgroundColor: colors.ink }]}
+          >
+            {status.playing ? (
+              <Pause color={colors.bg} size={22} strokeWidth={2.4} fill={colors.bg} />
+            ) : (
+              <Play color={colors.bg} size={22} strokeWidth={2.4} fill={colors.bg} />
+            )}
+          </Pressable>
+        </View>
+        <Text style={[styles.title, { color: colors.ink, marginTop: 12 }]}>{t("sootheImages")}</Text>
+        <View style={styles.imageGrid}>
+          {CARD_KINDS.map((kind, index) => (
+            <Pressable
+              key={kind}
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: "/contrast", params: { index: String(index) } })}
+              style={[styles.imageCell, { width: tile, height: tile }]}
+            >
+              <ContrastThumb kind={kind} size={tile} />
+            </Pressable>
+          ))}
+        </View>
       </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8, gap: 14 },
+  content: { padding: 20, gap: 10, paddingBottom: 24 },
+  title: { fontSize: 22, fontWeight: "800" },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  square: { borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  row: { flexDirection: "row", gap: 16, marginTop: 4, justifyContent: "center" },
+  control: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  imageGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  imageCell: { borderWidth: 1, borderColor: "black", overflow: "hidden" },
 });

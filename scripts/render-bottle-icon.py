@@ -1,7 +1,8 @@
 """Draw the launcher from the Tabler baby-bottle outline.
 
 The in-app icon is the same path in src/ui/icons.tsx (MIT, Tabler Icons).
-Background is Night #121624. The bottle outline is unchanged.
+Background is change green #6BA37C. The bottle is cream #FAF5EC,
+and it is centered inside the adaptive-icon safe zone.
 """
 
 from pathlib import Path
@@ -9,11 +10,12 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1] / "assets" / "images"
-BG = (18, 22, 36, 255)  # Night background #121624
-INK = (255, 255, 255, 255)
+BG = (107, 163, 124, 255)  # Change green #6BA37C
+INK = (250, 245, 236, 255)  # Cream #FAF5EC
 SCALE = 28
 ORIGIN = (1024 - 24 * SCALE) / 2
 STROKE = int(2 * SCALE)
+SAFE = int(1024 * 0.60)
 
 
 def pt(x: float, y: float) -> tuple[float, float]:
@@ -31,26 +33,36 @@ def bottle(draw: ImageDraw.ImageDraw, color: tuple[int, int, int, int]) -> None:
     draw.line([pt(7, 15), pt(17, 15)], fill=color, width=STROKE)
 
 
+def centered(color: tuple[int, int, int, int]) -> Image.Image:
+    layer = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+    bottle(ImageDraw.Draw(layer), color)
+    bbox = layer.getbbox()
+    if bbox is None:
+        return layer
+    cropped = layer.crop(bbox)
+    scale = SAFE / max(cropped.size)
+    resized = cropped.resize((max(1, round(cropped.width * scale)), max(1, round(cropped.height * scale))), Image.Resampling.LANCZOS)
+    canvas = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+    canvas.alpha_composite(resized, ((1024 - resized.width) // 2, (1024 - resized.height) // 2))
+    return canvas
+
+
 def save(image: Image.Image, name: str) -> None:
     image.save(ROOT / name, "PNG")
 
 
 def main() -> None:
-    color = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-    bottle(ImageDraw.Draw(color), INK)
-    save(color, "android-icon-foreground.png")
-    save(color, "splash-icon.png")
+    foreground = centered(INK)
+    save(foreground, "android-icon-foreground.png")
+    save(foreground, "splash-icon.png")
 
     icon = Image.new("RGBA", (1024, 1024), BG)
-    icon.alpha_composite(color)
+    icon.alpha_composite(foreground)
     save(icon, "icon.png")
     save(icon.resize((48, 48), Image.Resampling.LANCZOS), "favicon.png")
 
     save(Image.new("RGBA", (1024, 1024), BG), "android-icon-background.png")
-
-    mono = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-    bottle(ImageDraw.Draw(mono), INK)
-    save(mono, "android-icon-monochrome.png")
+    save(centered((255, 255, 255, 255)), "android-icon-monochrome.png")
 
 
 if __name__ == "__main__":

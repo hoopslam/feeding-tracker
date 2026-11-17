@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useRef } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { isoToLocalParts, localDateTimeToIso } from "@/domain/dates";
@@ -20,7 +20,7 @@ import { formatMinutes, formatTimer } from "@/i18n/format";
 import { translate, type Locale } from "@/i18n";
 import { useColors } from "@/ui/theme";
 import { TimeField } from "@/ui/timePicker";
-import { BigButton, Card, Disclaimer, Muted } from "@/ui/ui";
+import { BigButton, Card, Disclaimer, Muted, Text } from "@/ui/ui";
 import { useNow } from "@/ui/useNow";
 
 export function LiveFeed({
@@ -55,7 +55,7 @@ export function LiveFeed({
     <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
       <Text style={[styles.kicker, { color: colors.muted }]}>{paused ? t("paused") : t("inProgress")}</Text>
       <Text style={[styles.timer, { color: colors.ink }]}>{formatTimer(breastElapsedMs(feed, now))}</Text>
-      <Text style={[styles.side, { color: side === "right" ? colors.change : colors.feed }]}>
+      <Text style={[styles.side, { color: colors.feed }]}>
         {side === "right" ? t("right") : t("left")}
       </Text>
       <Card>
@@ -77,7 +77,7 @@ export function LiveFeed({
           <>
             <BigButton
               label={t("switchSide")}
-              background={side === "left" ? colors.change : colors.feed}
+              background={colors.feed}
               color={colors.onAccent}
               onPress={() => {
                 if (switching.current || side == null) return;
@@ -109,7 +109,7 @@ export function LiveFeed({
         )}
         <BigButton
           label={t("stopSave")}
-          background={colors.primary}
+          background={colors.feed}
           color={colors.onAccent}
           onPress={() => void save(stopFeed(feed, nowIso()))}
         />
