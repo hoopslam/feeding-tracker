@@ -1,6 +1,5 @@
 import Svg, { Path } from "react-native-svg";
 import {
-  Bed,
   ChartLine,
   ChevronLeft,
   Cloud,
@@ -9,7 +8,6 @@ import {
   HandHeart,
   History,
   House,
-  Milk,
   Moon,
   Pencil,
   Settings,
@@ -20,8 +18,8 @@ import {
 
 /**
  * One icon set: Lucide, drawn with react-native-svg.
- * Lucide has no diaper icon. Change uses Tabler's `diaper` outline (MIT).
- * The dirty mark uses `cloud`. Wet uses `droplet`. Bottle uses `milk`.
+ * Change, bottle, and sleep use Tabler outlines (MIT): `diaper`, `baby-bottle`, and `zzz`.
+ * The dirty mark uses `cloud`. Wet uses `droplet`.
  */
 
 type IconProps = { color: string; size?: number };
@@ -38,8 +36,14 @@ export function MoonIcon(props: IconProps) {
   return glyph(Moon, props);
 }
 
-export function SleepIcon(props: IconProps) {
-  return glyph(Bed, props);
+/** Tabler Icons `zzz`, MIT. https://github.com/tabler/tabler-icons */
+export function SleepIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M4 12h6l-6 8h6" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M14 4h6l-6 8h6" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
 }
 
 export function EllipsisIcon(props: IconProps) {
@@ -50,8 +54,15 @@ export function GearIcon(props: IconProps) {
   return glyph(Settings, props);
 }
 
-export function BottleIcon(props: IconProps) {
-  return glyph(Milk, props);
+/** Tabler Icons `baby-bottle`, MIT. https://github.com/tabler/tabler-icons */
+export function BottleIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M5 10h14" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M12 2v2" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M12 4a5 5 0 0 1 5 5v11a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-11a5 5 0 0 1 5 -5z" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
 }
 
 export function PencilIcon(props: IconProps) {

@@ -13,11 +13,13 @@ export function TimeField({
   value,
   onChange,
   locale,
+  showLabel = true,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   locale: Locale;
+  showLabel?: boolean;
 }) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
@@ -33,7 +35,7 @@ export function TimeField({
 
   return (
     <View style={styles.block}>
-      <FieldLabel>{label}</FieldLabel>
+      {showLabel ? <FieldLabel>{label}</FieldLabel> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}

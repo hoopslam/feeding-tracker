@@ -2,7 +2,7 @@
 
 Read [docs/HANDOFF.md](docs/HANDOFF.md) first, then [docs/PRODUCT.md](docs/PRODUCT.md), before changing Baby Log.
 
-Current APK: **v1.3.29-prototype**, `versionCode` 38. Branch from `main`. Open pull requests into `main`. Sleep migration `supabase/migrations/20261107084156_sleep_sessions.sql` and height migration `supabase/migrations/20261110233000_heights.sql` were applied on Seoul on 2026-11-11 with David's approval. Do not apply more SQL from the agent.
+Current APK: **v1.3.30-prototype**, `versionCode` 39. Branch from `main`. Open pull requests into `main`. Sleep migration `supabase/migrations/20261107084156_sleep_sessions.sql` and height migration `supabase/migrations/20261110233000_heights.sql` were applied on Seoul on 2026-11-11 with David's approval. Do not apply more SQL from the agent.
 
 ## Working rules
 
@@ -11,8 +11,7 @@ Current APK: **v1.3.29-prototype**, `versionCode` 38. Branch from `main`. Open p
 - Keep the Android package `com.hoopslam.feedingtracker` and the URL scheme `feedinglog`.
 - Keep `signing/debug.keystore`. Do not commit `android/` or `ios/`. After `expo prebuild`, restore the `package.json` scripts and the version.
 - SQLite on the phone is the screen source of truth. History lists page 30 rows (`src/domain/paging.ts`) through FlatList `onEndReached`. Home shows the active tab's five newest rows and does not page. The last tab is the `homeTab` setting.
-- Themes are Day and Night only (`src/ui/theme.ts`). The sun/moon control is only in the Settings header. Night is the default when nothing is saved. `migrateTheme` keeps an explicit Day/Night choice and the older light/system and dark/amber mappings. The launcher background is `#6BA37C` with the cream bottle. Icons are Lucide (`lucide-react-native` in `src/ui/icons.tsx`) except Change, which uses Tabler Icons `diaper` (MIT, https://github.com/tabler/tabler-icons) as one inline SVG. Do not add another icon set.
-- The bottle icon is Tabler `baby-bottle` (MIT). The diaper icon is original. Keep the README attribution when either changes.
+- Themes are Day and Night only (`src/ui/theme.ts`). The sun/moon control is only in the Settings header. Night is the default when nothing is saved. `migrateTheme` keeps an explicit Day/Night choice and the older light/system and dark/amber mappings. The launcher background is `#6BA37C` with the cream bottle. Icons are Lucide (`lucide-react-native` in `src/ui/icons.tsx`) except three Tabler outlines (MIT, https://github.com/tabler/tabler-icons), each one inline SVG: Change `diaper`, bottle `baby-bottle`, and sleep `zzz`. Do not add another icon set.
 - Word ranges descriptively. Keep the one-line not-medical-advice disclaimer. Leave “too much” and “not enough” out of the copy.
 - English is the default UI language. Korean strings live in `src/i18n/index.ts` and stay key-aligned with the Korean source object.
 - The Supabase URL, publishable key, and Google web client ID are public. Do not put a service-role key or the Android OAuth client into the repo.

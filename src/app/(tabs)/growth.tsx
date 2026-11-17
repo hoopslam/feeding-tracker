@@ -57,6 +57,7 @@ export default function GrowthScreen() {
           babyId={baby.id}
           onAddWeight={() => router.push("/weight/new")}
           onAddHeight={() => router.push("/height/new")}
+          onEditBaby={() => router.push("/baby")}
           birthDate={baby.birthDate}
           birthWeightG={baby.birthWeightG}
           weights={app.weights}

@@ -310,11 +310,11 @@ export default function HomeScreen() {
                     ]}
                   >
                     {value === "feed" ? (
-                      <BottleIcon color={selected ? colors.onAccent : colors.muted} size={28} />
+                      <BottleIcon color={selected ? colors.onFill : colors.feed} size={28} />
                     ) : value === "change" ? (
                       <DiaperIcon color={selected ? colors.onAccent : colors.muted} size={28} />
                     ) : (
-                      <SleepIcon color={selected ? colors.onAccent : colors.muted} size={28} />
+                      <SleepIcon color={selected ? colors.onFill : colors.sleep} size={28} />
                     )}
                     <Text
                       style={[styles.tileLabel, { color: selected ? colors.onAccent : colors.muted }]}
@@ -401,9 +401,9 @@ export default function HomeScreen() {
             ) : null}
             {tab === "feed" && !breast && !bottle ? (
               <View style={styles.choices}>
-                <ChoiceButton label={t("left")} color={colors.onAccent} background={colors.feed} onPress={() => void startSide("left")} />
-                <ChoiceButton label={t("right")} color={colors.onAccent} background={colors.feed} onPress={() => void startSide("right")} />
-                <ChoiceButton label={t("bottle")} color={colors.onAccent} background={colors.feed} onPress={() => void startBottle()} />
+                <ChoiceButton label={t("left")} color={colors.feed} background="transparent" borderColor={colors.feed} onPress={() => void startSide("left")} />
+                <ChoiceButton label={t("right")} color={colors.feed} background="transparent" borderColor={colors.feed} onPress={() => void startSide("right")} />
+                <ChoiceButton label={t("bottle")} color={colors.feed} background="transparent" borderColor={colors.feed} onPress={() => void startBottle()} />
               </View>
             ) : null}
             {tab === "change" && chooser ? (
@@ -578,14 +578,20 @@ function ChoiceButton({
   background,
   color,
   onPress,
+  borderColor,
 }: {
   label: string;
   background: string;
   color: string;
   onPress: () => void;
+  borderColor?: string;
 }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.choice, { backgroundColor: background }]}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={[styles.choice, { backgroundColor: background, borderWidth: borderColor ? 2 : 0, borderColor: borderColor ?? "transparent" }]}
+    >
       <Text style={{ color, fontWeight: "800", fontSize: 16 }} numberOfLines={1}>
         {label}
       </Text>

@@ -2,7 +2,7 @@
 
 Personal log for David Cho and his wife in Seoul. Feeds, wet and dirty diapers, sleep, weight, and height. Weight and height charts use WHO percentile bands. Day charts do not draw typical-range bands. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
 
-The handoff is [HANDOFF.md](HANDOFF.md). Latest APK: **v1.3.29-prototype** (`versionCode` 38), [feeding-tracker-1.3.29.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.29-prototype/feeding-tracker-1.3.29.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
+The handoff is [HANDOFF.md](HANDOFF.md). Latest APK: **v1.3.30-prototype** (`versionCode` 39), [feeding-tracker-1.3.30.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.30-prototype/feeding-tracker-1.3.30.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
 
 ## Architecture
 
@@ -24,7 +24,7 @@ Feed, Change, and Sleep use the same colors in Day and Night: feed `#E6B85C`, ch
 
 ## Icons
 
-In-app icons are Lucide. The launcher is still the drawn bottle outline. Launcher, adaptive icon, and splash background are `#6BA37C`. The bottle outline is cream `#FAF5EC`, centered inside the adaptive-icon safe zone (`scripts/render-bottle-icon.py`). Change uses Tabler Icons `diaper` (MIT). WHO tables in `src/data/who/` are CC BY-NC-SA 3.0 IGO. The rest of the repo is MIT, Copyright 2026 David Cho.
+In-app icons are Lucide. Bottle, sleep, and change use Tabler `baby-bottle`, `zzz`, and `diaper` (MIT). The launcher is still the drawn bottle outline. Launcher, adaptive icon, and splash background are `#6BA37C`. The bottle outline is cream `#FAF5EC`, centered inside the adaptive-icon safe zone (`scripts/render-bottle-icon.py`). WHO tables in `src/data/who/` are CC BY-NC-SA 3.0 IGO. The rest of the repo is MIT, Copyright 2026 David Cho.
 
 ## Charts and paging
 
@@ -50,7 +50,7 @@ Switch side ends the open breastfeed at now, as its own saved record, and starts
 
 The inline bottle timer shows the ml field from the start. It begins at the last saved bottle amount, or 90 ml. Stop saves that amount with the start, end, and type. Tapping the time still opens the editor.
 
-The Bottle control matches the side buttons and uses the Lucide milk icon. One tap stores a bottle session at the current time and opens its editor. Volume starts at the baby's latest saved bottle amount, or 90 ml. The editor is a numeric field with a start and an optional end. Stop records the end as now. Formula and breast-milk bottles both keep start and end. A stored end that equals the start is a legacy point-in-time row: the row omits duration instead of showing zero. Preset chips and the ±10 stepper are gone. Back leaves an open session in place.
+The Bottle control matches the side buttons and uses the Tabler baby-bottle icon. One tap stores a bottle session at the current time and opens its editor. Volume starts at the baby's latest saved bottle amount, or 90 ml. The editor is a numeric field with a start and an optional end. Stop records the end as now. Formula and breast-milk bottles both keep start and end. A stored end that equals the start is a legacy point-in-time row: the row omits duration instead of showing zero. Preset chips and the ±10 stepper are gone. Back leaves an open session in place.
 
 The Sleep screen lists paged sleep history with the shared row, plus Start and Add a past sleep.
 

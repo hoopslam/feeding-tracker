@@ -27,7 +27,7 @@ export function DateStepper({
   const canNext = isIsoDate(next) && next <= max;
   return (
     <View style={styles.block}>
-      <FieldLabel>{label}</FieldLabel>
+      {label ? <FieldLabel>{label}</FieldLabel> : null}
       <View style={styles.row}>
         <Pressable
           accessibilityRole="button"

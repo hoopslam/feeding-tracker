@@ -1,12 +1,13 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Switch, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
 
 import type { WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { useApp } from "@/state/AppState";
 import { AccountPanel } from "@/ui/AccountPanel";
 import { ThemeToggle } from "@/ui/ThemeToggle";
+import { PencilIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
 import { BigButton, Choice, Disclaimer, FieldLabel, InfoLine, Muted, Screen, Text, TextField, Title } from "@/ui/ui";
 import type { HouseholdChoice } from "@/sync/engine";
@@ -38,7 +39,14 @@ export default function SettingsScreen() {
         <ThemeToggle />
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
-        <Title>{app.baby?.name ?? t("appName")}</Title>
+        <View style={styles.babyRow}>
+          <Title>{app.baby?.name ?? t("appName")}</Title>
+          {app.baby ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={t("editBaby")} hitSlop={8} onPress={() => router.push("/baby")}>
+              <PencilIcon color={colors.ink} size={22} />
+            </Pressable>
+          ) : null}
+        </View>
         <AccountPanel />
         <View style={styles.block}>
           <FieldLabel>{t("joinTitle")}</FieldLabel>
@@ -130,14 +138,6 @@ export default function SettingsScreen() {
             ]}
           />
         </View>
-        {app.baby ? (
-          <BigButton
-            label={t("editBaby")}
-            background={colors.primary}
-            color={colors.onPrimary}
-            onPress={() => router.push("/baby")}
-          />
-        ) : null}
         <InfoLine summary={t("aboutDeferred")} detail={t("deferredBody")} />
         <Disclaimer text={t("disclaimerFull")} />
       </ScrollView>
@@ -148,6 +148,7 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   header: { minHeight: 56, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   headerTitle: { fontSize: 22, fontWeight: "800" },
+  babyRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   content: { padding: 20, gap: 16, paddingBottom: 40 },
   block: { gap: 6 },
   reminder: { flexDirection: "row", alignItems: "center", gap: 12 },
