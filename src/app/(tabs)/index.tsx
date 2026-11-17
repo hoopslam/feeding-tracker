@@ -401,12 +401,17 @@ export default function HomeScreen() {
                 </View>
               </View>
             ) : null}
-            {tab === "feed" && !breast && !bottle ? (
-              <View style={[styles.choices, styles.sideRow]}>
-                <ChoiceButton label={t("left")} color={colors.feed} background="transparent" borderColor={colors.feed} onPress={() => void startSide("left")} />
-                <ChoiceButton label={t("right")} color={colors.feed} background="transparent" borderColor={colors.feed} onPress={() => void startSide("right")} />
-                <ChoiceButton label={t("bottle")} color={colors.feed} background="transparent" borderColor={colors.feed} onPress={() => void startBottle()} />
+            {tab === "feed" && !breast && !bottle && chooser ? (
+              <View style={styles.choices}>
+                <ChoiceButton label={t("left")} color={colors.onAccent} background={colors.feed} onPress={() => void startSide("left")} />
+                <ChoiceButton label={t("right")} color={colors.onAccent} background={colors.feed} onPress={() => void startSide("right")} />
+                <ChoiceButton label={t("bottle")} color={colors.onAccent} background={colors.feed} onPress={() => void startBottle()} />
               </View>
+            ) : null}
+            {tab === "feed" && !breast && !bottle && !chooser ? (
+              <Pressable accessibilityRole="button" onPress={() => { tapHaptic(); setChooser(true); }} style={[styles.start, { backgroundColor: colors.feed }]}>
+                <Text style={[styles.startText, { color: colors.onAccent }]}>{t("homeStart")}</Text>
+              </Pressable>
             ) : null}
             {tab === "change" && chooser ? (
               <View style={styles.choices}>
@@ -688,7 +693,6 @@ const styles = StyleSheet.create({
   compact: { minHeight: 40, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
   startText: { fontSize: 20, fontWeight: "800" },
   choices: { flexDirection: "row", gap: 8 },
-  sideRow: { marginTop: 10, marginBottom: 10 },
   choice: { flex: 1, minHeight: 56, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   countStrip: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
   stat: { fontSize: 16, lineHeight: 24, fontWeight: "700" },
