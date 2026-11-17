@@ -4,15 +4,22 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text,
-  TextInput,
+  Text as RNText,
+  TextInput as RNTextInput,
   View,
   type StyleProp,
+  type TextProps,
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useColors, useThemeMode, type Colors } from "@/ui/theme";
+import { ChevronLeftIcon } from "@/ui/icons";
+import { fontFamily, fontForWeight, SurfaceProvider, useColors, useThemeMode, type Colors } from "@/ui/theme";
+
+export function Text({ style, ...props }: TextProps) {
+  const flat = StyleSheet.flatten(style) ?? {};
+  return <RNText {...props} style={[style, { fontFamily: fontForWeight(flat.fontWeight) }]} />;
+}
 
 export function Screen({
   children,
@@ -71,7 +78,8 @@ export function NavBar({
         onPress={onBack}
         style={styles.back}
       >
-        <Text style={[styles.backText, { color: colors.primary }]}>{backLabel}</Text>
+        <ChevronLeftIcon color={colors.link} size={22} />
+        <Text style={[styles.backText, { color: colors.link }]}>{backLabel}</Text>
       </Pressable>
       <Text style={[styles.navTitle, { color: colors.ink }]} numberOfLines={1}>
         {title}
@@ -81,27 +89,38 @@ export function NavBar({
   );
 }
 
-export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Card({
+  children,
+  style,
+  tone = "primary",
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  /** Cream at night and mint by day. Home cards stay primary. */
+  tone?: "primary" | "alt";
+}) {
   const colors = useColors();
   const day = useThemeMode() === "day";
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: colors.card,
-          borderColor: colors.line,
-          shadowColor: colors.ink,
-          shadowOpacity: day ? 0.08 : 0,
-          shadowRadius: day ? 12 : 0,
-          shadowOffset: { width: 0, height: 4 },
-          elevation: day ? 2 : 0,
-        },
-        style,
-      ]}
-    >
-      {children}
-    </View>
+    <SurfaceProvider tone={tone}>
+      <View
+        style={[
+          styles.card,
+          {
+            backgroundColor: tone === "alt" ? colors.cardAlt : colors.card,
+            borderColor: tone === "alt" ? colors.lineAlt : colors.line,
+            shadowColor: colors.ink,
+            shadowOpacity: day ? 0.08 : 0,
+            shadowRadius: day ? 12 : 0,
+            shadowOffset: { width: 0, height: 4 },
+            elevation: day ? 2 : 0,
+          },
+          style,
+        ]}
+      >
+        {children}
+      </View>
+    </SurfaceProvider>
   );
 }
 
@@ -216,7 +235,7 @@ export function TextField({
 }) {
   const colors = useColors();
   return (
-    <TextInput
+    <RNTextInput
       accessibilityLabel={label}
       value={value}
       onChangeText={onChangeText}
@@ -304,17 +323,17 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   footer: { borderTopWidth: 1, paddingHorizontal: 16, paddingTop: 12, gap: 8 },
   nav: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, minHeight: 48 },
-  back: { minWidth: 72, minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
-  backText: { fontSize: 16, fontWeight: "700" },
-  navTitle: { flex: 1, textAlign: "center", fontSize: 17, fontWeight: "700" },
-  card: { borderWidth: 1, borderRadius: 20, padding: 16, gap: 6 },
-  title: { fontSize: 28, lineHeight: 34, fontWeight: "700" },
-  muted: { fontSize: 15, lineHeight: 22 },
-  label: { fontSize: 13, fontWeight: "700", letterSpacing: 0.2 },
-  big: { minHeight: 64, borderRadius: 16, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
-  bigText: { fontSize: 20, fontWeight: "800" },
-  choice: { flexDirection: "row", borderWidth: 1, borderRadius: 14, overflow: "hidden" },
+  back: { minWidth: 72, minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: 8, gap: 2 },
+  backText: { fontSize: 16, fontWeight: "700", fontFamily: fontFamily.bold },
+  navTitle: { flex: 1, textAlign: "center", fontSize: 17, fontWeight: "700", fontFamily: fontFamily.bold },
+  card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 6 },
+  title: { fontSize: 28, lineHeight: 34, fontWeight: "700", fontFamily: fontFamily.bold },
+  muted: { fontSize: 15, lineHeight: 22, fontFamily: fontFamily.regular },
+  label: { fontSize: 13, fontWeight: "700", fontFamily: fontFamily.bold, letterSpacing: 0.2 },
+  big: { minHeight: 64, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
+  bigText: { fontSize: 20, fontWeight: "800", fontFamily: fontFamily.bold },
+  choice: { flexDirection: "row", borderWidth: 1, borderRadius: 12, overflow: "hidden" },
   choiceItem: { flex: 1, minHeight: 64, alignItems: "center", justifyContent: "center", paddingVertical: 6 },
-  input: { minHeight: 52, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, fontSize: 18 },
-  disclaimer: { fontSize: 13, lineHeight: 19 },
+  input: { minHeight: 52, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, fontSize: 18, fontFamily: fontFamily.regular },
+  disclaimer: { fontSize: 13, lineHeight: 19, fontFamily: fontFamily.regular },
 });

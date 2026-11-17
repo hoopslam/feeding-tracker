@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import type { ActivityStats } from "@/data/repository";
 import { getRepository } from "@/data/sqliteRepository";
@@ -8,8 +8,9 @@ import type { WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { formatAge, formatDay } from "@/i18n/format";
 import { formatWeight } from "@/domain/measure";
+import { PencilIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
-import { Card } from "@/ui/ui";
+import { Card, Text } from "@/ui/ui";
 
 export function StatsCard({
   locale,
@@ -24,6 +25,7 @@ export function StatsCard({
   now,
   onAddWeight,
   onAddHeight,
+  onEditBaby,
 }: {
   locale: Locale;
   babyName: string;
@@ -37,6 +39,7 @@ export function StatsCard({
   now: number;
   onAddWeight: () => void;
   onAddHeight: () => void;
+  onEditBaby: () => void;
 }) {
   const colors = useColors();
   const [stats, setStats] = useState<ActivityStats | null>(null);
@@ -49,18 +52,19 @@ export function StatsCard({
   const weightG = latest?.weightG ?? birthWeightG;
   const gainG = latest ? latest.weightG - birthWeightG : null;
   const latestHeight = [...heights].sort((a, b) => a.measuredOn.localeCompare(b.measuredOn)).at(-1);
-  const start = addDays(today, -6) < birthDate ? birthDate : addDays(today, -6);
+  const end = addDays(today, -1);
+  const start = addDays(today, -7) < birthDate ? birthDate : addDays(today, -7);
 
   useEffect(() => {
     let cancelled = false;
     void getRepository().then(async (repository) => {
-      const next = await repository.activityStats(babyId, start, today, new Date(minute * 60_000).toISOString());
+      const next = await repository.activityStats(babyId, start, end, new Date(minute * 60_000).toISOString());
       if (!cancelled) setStats(next);
     });
     return () => {
       cancelled = true;
     };
-  }, [babyId, minute, refreshKey, start, today]);
+  }, [babyId, end, minute, refreshKey, start]);
 
   const lines: { label: string; value: string; action?: { label: string; onPress: () => void } }[] = [
     { label: t("statsAge"), value: formatAge(ageDays, locale) },
@@ -70,6 +74,11 @@ export function StatsCard({
 
   const recent: { label: string; value: string }[] = [];
   if (stats) {
+    recent.push(
+      { label: t("statsAvgFeedGap"), value: stats.avgFeedGapMin == null ? "—" : formatGap(stats.avgFeedGapMin, locale) },
+      { label: t("statsAvgChangeGap"), value: stats.avgChangeGapMin == null ? "—" : formatGap(stats.avgChangeGapMin, locale) },
+      { label: t("statsAvgAwake"), value: stats.avgAwakeMin == null ? "—" : formatGap(stats.avgAwakeMin, locale) },
+    );
     if (stats.feedGapMin != null) recent.push({ label: t("statsFeedGap"), value: formatGap(stats.feedGapMin, locale) });
     if (stats.feedCount > 0 && stats.feedDays > 0) {
       recent.push({ label: t("statsFeedsPerDay"), value: perDay(stats.feedCount, stats.feedDays) });
@@ -90,23 +99,28 @@ export function StatsCard({
   }
 
   return (
-    <Card>
-      <Text style={[styles.title, { color: colors.ink }]}>{babyName.trim() || t("babyProfile")}</Text>
-      <Text style={{ color: colors.muted }}>
+    <Card tone="alt">
+      <View style={styles.titleRow}>
+        <Text style={[styles.title, { color: colors.inkAlt, flex: 1 }]}>{babyName.trim() || t("babyProfile")}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("editBaby")} hitSlop={8} onPress={onEditBaby}>
+          <PencilIcon color={colors.inkAlt} size={22} />
+        </Pressable>
+      </View>
+      <Text style={{ color: colors.mutedAlt }}>
         {formatDay(birthDate, locale)} · {formatWeight(birthWeightG, weightUnit)}
       </Text>
       {lines.map((line) => (
         <Fact key={line.label} label={line.label} value={line.value} action={line.action} />
       ))}
       <View style={styles.heightRow}>
-        <Text style={{ color: colors.ink, flex: 1 }}>
+        <Text style={{ color: colors.inkAlt, flex: 1 }}>
           {t("statsHeight")}: {latestHeight ? formatStatHeight(latestHeight.heightCm, weightUnit) : "—"}
         </Text>
         <Pressable accessibilityRole="button" onPress={onAddHeight} style={[styles.smallAdd, { backgroundColor: colors.growth }]}>
           <Text style={{ color: colors.onAccent, fontWeight: "800" }}>{t("addHeight")}</Text>
         </Pressable>
       </View>
-      {recent.length > 0 ? <Text style={[styles.section, { color: colors.ink }]}>{t("statsLast7")}</Text> : null}
+      {recent.length > 0 ? <Text style={[styles.section, { color: colors.inkAlt }]}>{t("statsLast7")}</Text> : null}
       {recent.map((line) => (
         <Fact key={line.label} label={line.label} value={line.value} />
       ))}
@@ -185,6 +199,7 @@ function signedStatWeight(grams: number, unit: WeightUnit): string {
 }
 
 const styles = StyleSheet.create({
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   title: { fontSize: 18, fontWeight: "800" },
   section: { fontSize: 16, fontWeight: "800", marginTop: 8 },
   fact: { flexDirection: "row", alignItems: "center", gap: 8 },

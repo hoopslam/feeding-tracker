@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useCallback, useMemo, useRef } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { todayDateKey } from "@/domain/dates";
@@ -15,7 +15,7 @@ import { ActivityRow, activityLayouts } from "@/ui/ActivityRow";
 import { DiaperKindMarks } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
 import { useCoarseNow } from "@/ui/useNow";
-import { Muted, NavBar, Screen } from "@/ui/ui";
+import { Muted, NavBar, Screen, Text } from "@/ui/ui";
 import { dataStamp, usePagedDiapers } from "@/ui/useHomeLog";
 
 export default function DiaperPickScreen() {
@@ -135,7 +135,7 @@ function KindButton({
 const styles = StyleSheet.create({
   body: { padding: 20, paddingBottom: 8 },
   header: { gap: 12, marginBottom: 8 },
-  kind: { minHeight: 76, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  kind: { minHeight: 76, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   kindRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   kindText: { fontSize: 22, fontWeight: "800" },
 });

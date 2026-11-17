@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Circle, Path, Text as SvgText } from "react-native-svg";
 
 import { addDays, localDateKey, localDayIsoRange, todayDateKey } from "@/domain/dates";
@@ -8,7 +8,7 @@ import type { Diaper, Feed, Sleep } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { formatDay } from "@/i18n/format";
 import { useColors } from "@/ui/theme";
-import { Muted } from "@/ui/ui";
+import { Muted, Text } from "@/ui/ui";
 
 const SIZE = 280;
 
@@ -228,7 +228,7 @@ function MonthCalendar({
     <View style={[styles.calendar, { borderColor: colors.line, backgroundColor: colors.card }]}>
       <View style={styles.monthNav}>
         <Pressable accessibilityRole="button" onPress={() => setMonthKey(shiftMonth(monthKey, -1))} style={styles.navButton}>
-          <Text style={{ color: colors.primary, fontWeight: "800" }}>‹</Text>
+          <Text style={{ color: colors.ink, fontWeight: "800" }}>‹</Text>
         </Pressable>
         <Text style={{ color: colors.ink, fontWeight: "800" }}>{title}</Text>
         <Pressable
@@ -237,7 +237,7 @@ function MonthCalendar({
           onPress={() => setMonthKey(shiftMonth(monthKey, 1))}
           style={styles.navButton}
         >
-          <Text style={{ color: monthKey >= currentMonth ? colors.muted : colors.primary, fontWeight: "800" }}>›</Text>
+          <Text style={{ color: monthKey >= currentMonth ? colors.muted : colors.ink, fontWeight: "800" }}>›</Text>
         </Pressable>
       </View>
       <View style={styles.week}>

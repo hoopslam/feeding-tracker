@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { G, Line, Rect, Text as SvgText } from "react-native-svg";
 
 import { getRepository } from "@/data/sqliteRepository";
@@ -8,7 +8,7 @@ import { translate, type Locale } from "@/i18n";
 import { formatDay } from "@/i18n/format";
 import { YAxisTitle, yTickX } from "@/ui/chartAxis";
 import { useColors } from "@/ui/theme";
-import { InfoLine } from "@/ui/ui";
+import { InfoLine, Text } from "@/ui/ui";
 
 const HEIGHT = 168;
 const PAD = { left: 44, right: 6, top: 14, bottom: 22 };
@@ -38,7 +38,7 @@ export function WeekChart({
   const [days, setDays] = useState<ChartDay[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
   const minute = Math.floor(now / 60_000);
-  const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
+  const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => translate(locale, key, vars);
   const today = todayDateKey(new Date(minute * 60_000));
   const birthMonth = birthDate.slice(0, 7);
   const thisMonth = today.slice(0, 7);
@@ -85,6 +85,7 @@ export function WeekChart({
   }, [babyId, birthDate, kind, minute, month, range, refreshKey, today]);
 
   const title = t(kind === "feed" ? "feedWeekTitle" : kind === "change" ? "changeWeekTitle" : "sleepWeekTitle");
+  const average = rangeAverage(days, kind, locale, t);
   const note = t(kind === "feed" ? "feedWeekNote" : kind === "change" ? "changeWeekNote" : "sleepWeekNote");
   const summary = t(kind === "feed" ? "feedWeekSummary" : kind === "change" ? "changeWeekSummary" : "sleepWeekSummary");
   const pickedDay = days.find((day) => day.date === picked);
@@ -92,7 +93,10 @@ export function WeekChart({
 
   return (
     <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.block}>
-      <Text style={[styles.title, { color: colors.ink }]}>{title}</Text>
+      <View style={styles.titleRow}>
+        <Text style={[styles.title, { color: colors.ink }]}>{title}</Text>
+        <Text style={{ color: colors.muted, fontWeight: "700" }}>{average ?? "—"}</Text>
+      </View>
       <View style={styles.ranges}>
         {(["7", "30", "month"] as const).map((value) => {
           const selected = range === value;
@@ -104,9 +108,9 @@ export function WeekChart({
                 setRange(value);
                 setPicked(null);
               }}
-              style={[styles.range, { backgroundColor: selected ? colors.card : colors.bg, borderColor: selected ? colors.ink : colors.line }]}
+              style={[styles.range, { backgroundColor: selected ? colors.pageCard : colors.bg, borderColor: selected ? colors.pageInk : colors.pageLine }]}
             >
-              <Text style={{ color: colors.ink, fontWeight: "800", fontSize: 13 }}>
+              <Text style={{ color: colors.pageInk, fontWeight: "800", fontSize: 13 }}>
                 {t(value === "7" ? "range7" : value === "30" ? "range30" : "rangeMonth")}
               </Text>
             </Pressable>
@@ -154,7 +158,7 @@ export function WeekChart({
           days={days.map((day) => ({
             date: day.date,
             parts: kind === "feed" ? [day.ml] : kind === "change" ? [day.wet, day.poop] : [day.hours],
-            colors: kind === "feed" ? [colors.feed] : kind === "change" ? [colors.diaper, colors.primary] : [colors.sleep],
+            colors: kind === "feed" ? [colors.feed] : kind === "change" ? [colors.diaper, colors.diaper] : [colors.sleep],
           }))}
         />
       ) : null}
@@ -162,16 +166,59 @@ export function WeekChart({
       {kind === "change" ? (
         <View style={styles.legend}>
           <Text style={{ color: colors.diaper, fontWeight: "700" }}>{t("pee")}</Text>
-          <Text style={{ color: colors.primary, fontWeight: "700" }}>{t("poop")}</Text>
+          <Text style={{ color: colors.ink, fontWeight: "700" }}>{t("poop")}</Text>
         </View>
       ) : null}
     </View>
   );
 }
 
+function rangeAverage(
+  days: ChartDay[],
+  kind: "feed" | "change" | "sleep",
+  locale: Locale,
+  t: (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => string,
+): string | null {
+  if (kind === "feed") {
+    const used = days.filter((day) => day.ml > 0);
+    if (used.length === 0) return null;
+    const avg = used.reduce((sum, day) => sum + day.ml, 0) / used.length;
+    return t("chartAvgMl", { value: trimNumber(avg) });
+  }
+  if (kind === "change") {
+    const used = days.filter((day) => day.wet + day.poop > 0);
+    if (used.length === 0) return null;
+    const avg = used.reduce((sum, day) => sum + day.wet + day.poop, 0) / used.length;
+    return t("chartAvgCount", { value: trimNumber(avg) });
+  }
+  const used = days.filter((day) => day.hours > 0);
+  if (used.length === 0) return null;
+  const avg = used.reduce((sum, day) => sum + day.hours, 0) / used.length;
+  return t("chartAvgSleep", { value: formatClock(avg, locale) });
+}
+
+function trimNumber(value: number): string {
+  const rounded = Math.round(value * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
+function formatClock(hours: number, locale: Locale): string {
+  const total = Math.max(0, Math.round(hours * 60));
+  const whole = Math.floor(total / 60);
+  const minutes = total % 60;
+  if (locale === "ko") {
+    if (whole > 0 && minutes > 0) return `${whole}시간 ${minutes}분`;
+    if (whole > 0) return `${whole}시간`;
+    return `${minutes}분`;
+  }
+  if (whole > 0 && minutes > 0) return `${whole}h ${minutes}m`;
+  if (whole > 0) return `${whole}h`;
+  return `${minutes}m`;
+}
+
 function windowDates(range: Range, today: string, month: string, birthDate: string): string[] {
-  let start = range === "month" ? `${month}-01` : addDays(today, range === "7" ? -6 : -29);
-  let end = today;
+  let start = range === "month" ? `${month}-01` : addDays(today, range === "7" ? -7 : -29);
+  let end = range === "7" ? addDays(today, -1) : today;
   if (range === "month") {
     const [year, monthNumber] = month.split("-").map(Number);
     const last = new Date(Date.UTC(year ?? 2000, monthNumber ?? 1, 0)).getUTCDate();
@@ -330,7 +377,8 @@ function Bars({
 
 const styles = StyleSheet.create({
   block: { gap: 8 },
-  title: { fontSize: 18, fontWeight: "800" },
+  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  title: { fontSize: 18, fontWeight: "800", flex: 1 },
   legend: { flexDirection: "row", gap: 12 },
   ranges: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   range: { flex: 1, minHeight: 36, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },

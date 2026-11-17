@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 
 import { createId } from "@/data/id";
 import { isoToLocalParts, localDateTimeToIso, todayDateKey } from "@/domain/dates";
@@ -11,7 +11,7 @@ import { useApp } from "@/state/AppState";
 import { DateField } from "@/ui/datePicker";
 import { TimeField } from "@/ui/timePicker";
 import { useColors } from "@/ui/theme";
-import { BigButton, Choice, Disclaimer, FieldLabel, NavBar, Screen, TextField } from "@/ui/ui";
+import { BigButton, Choice, Disclaimer, FieldLabel, NavBar, Screen, Text, TextField } from "@/ui/ui";
 
 export default function BottleScreen() {
   const app = useApp();
