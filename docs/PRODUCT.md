@@ -2,7 +2,7 @@
 
 Personal log for David Cho and his wife in Seoul. Feeds, wet and dirty diapers, sleep, weight, and height. Weight and height charts use WHO percentile bands. Day charts do not draw typical-range bands. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
 
-The handoff is [HANDOFF.md](HANDOFF.md). Latest APK: **v1.3.30-prototype** (`versionCode` 39), [feeding-tracker-1.3.30.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.30-prototype/feeding-tracker-1.3.30.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
+The handoff is [HANDOFF.md](HANDOFF.md). Latest APK: **v1.3.31-prototype** (`versionCode` 40), [feeding-tracker-1.3.31.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.31-prototype/feeding-tracker-1.3.31.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
 
 ## Architecture
 

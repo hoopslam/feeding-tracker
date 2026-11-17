@@ -306,18 +306,20 @@ export default function HomeScreen() {
                       {
                         backgroundColor: selected ? accent : colors.bg,
                         borderColor: selected ? accent : colors.line,
+                        borderBottomWidth: 0,
+                        marginBottom: selected ? -2 : 0,
                       },
                     ]}
                   >
                     {value === "feed" ? (
-                      <BottleIcon color={selected ? colors.onFill : colors.feed} size={28} />
+                      <BottleIcon color={selected ? colors.onFill : colors.muted} size={28} />
                     ) : value === "change" ? (
-                      <DiaperIcon color={selected ? colors.onAccent : colors.muted} size={28} />
+                      <DiaperIcon color={selected ? colors.onFill : colors.muted} size={28} />
                     ) : (
-                      <SleepIcon color={selected ? colors.onFill : colors.sleep} size={28} />
+                      <SleepIcon color={selected ? colors.onFill : colors.muted} size={28} />
                     )}
                     <Text
-                      style={[styles.tileLabel, { color: selected ? colors.onAccent : colors.muted }]}
+                      style={[styles.tileLabel, { color: selected ? colors.onFill : colors.muted }]}
                       numberOfLines={1}
                       adjustsFontSizeToFit
                       minimumFontScale={0.8}
@@ -400,7 +402,7 @@ export default function HomeScreen() {
               </View>
             ) : null}
             {tab === "feed" && !breast && !bottle ? (
-              <View style={styles.choices}>
+              <View style={[styles.choices, styles.sideRow]}>
                 <ChoiceButton label={t("left")} color={colors.feed} background="transparent" borderColor={colors.feed} onPress={() => void startSide("left")} />
                 <ChoiceButton label={t("right")} color={colors.feed} background="transparent" borderColor={colors.feed} onPress={() => void startSide("right")} />
                 <ChoiceButton label={t("bottle")} color={colors.feed} background="transparent" borderColor={colors.feed} onPress={() => void startBottle()} />
@@ -662,13 +664,14 @@ const styles = StyleSheet.create({
   miniText: { fontSize: 13, lineHeight: 16, fontWeight: "800", textAlign: "center" },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 8 },
   stack: { gap: 14 },
-  tabs: { flexDirection: "row", gap: 8 },
+  tabs: { flexDirection: "row", gap: 8, borderBottomWidth: 2 },
   tab: {
     flex: 1,
     minHeight: 84,
-    borderRadius: 18,
-    borderBottomLeftRadius: 6,
-    borderBottomRightRadius: 6,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
     borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
@@ -685,6 +688,7 @@ const styles = StyleSheet.create({
   compact: { minHeight: 40, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
   startText: { fontSize: 20, fontWeight: "800" },
   choices: { flexDirection: "row", gap: 8 },
+  sideRow: { marginTop: 10, marginBottom: 10 },
   choice: { flex: 1, minHeight: 56, borderRadius: 12, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   countStrip: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
   stat: { fontSize: 16, lineHeight: 24, fontWeight: "700" },
