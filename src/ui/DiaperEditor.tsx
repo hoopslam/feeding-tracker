@@ -7,10 +7,10 @@ import { createDiaper, POOP_COLORS, stoolColorAsksPediatrician } from "@/domain/
 import type { Diaper, DiaperKind, PoopColor } from "@/domain/types";
 import { translate, type Locale, type MessageKey } from "@/i18n";
 import { DateField } from "@/ui/datePicker";
-import { DirtyIcon, TrashIcon, WetIcon } from "@/ui/icons";
+import { DirtyIcon, WetIcon } from "@/ui/icons";
 import { TimeField } from "@/ui/timePicker";
 import { useColors, type Colors } from "@/ui/theme";
-import { BigButton, Choice, confirmAction, Disclaimer, FieldLabel, Text, TextField } from "@/ui/ui";
+import { BigButton, Choice, Disclaimer, FieldLabel, Text, TextField } from "@/ui/ui";
 
 const COLOR_KEY: Record<PoopColor, MessageKey> = {
   yellow: "colorYellow",
@@ -38,14 +38,12 @@ export function DiaperEditor({
   babyId,
   existing,
   onSave,
-  onDelete,
 }: {
   locale: Locale;
   householdId: string;
   babyId: string;
   existing: Diaper;
   onSave: (row: Diaper) => Promise<void>;
-  onDelete: (id: string) => Promise<void>;
 }) {
   const colors = useColors();
   const router = useRouter();
@@ -86,13 +84,6 @@ export function DiaperEditor({
     });
     row.createdBy = existing.createdBy;
     await onSave(row);
-    router.back();
-  };
-
-  const remove = async () => {
-    const ok = await confirmAction(t("deleteDiaperTitle"), t("deleteDiaperBody"), t("delete"), t("cancel"));
-    if (!ok) return;
-    await onDelete(existing.id);
     router.back();
   };
 
@@ -162,10 +153,6 @@ export function DiaperEditor({
       </View>
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
       <BigButton label={t("save")} onPress={() => void save()} background={colors.primary} color={colors.onPrimary} />
-      <Pressable accessibilityRole="button" onPress={() => void remove()} style={styles.delete}>
-        <TrashIcon color={colors.danger} size={18} />
-        <Text style={{ color: colors.danger, fontWeight: "700" }}>{t("delete")}</Text>
-      </Pressable>
       <Disclaimer text={t("disclaimerShort")} />
     </ScrollView>
   );

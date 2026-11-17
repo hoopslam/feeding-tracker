@@ -174,7 +174,7 @@ export default function FeedPickScreen() {
             { backgroundColor: colors.feed, borderColor: colors.line, opacity: pressed ? 0.88 : 1 },
           ]}
         >
-          <BottleIcon color={colors.onAccent} size={40} />
+          <BottleIcon color={colors.onFill} size={40} />
           <Text style={[styles.bottleText, { color: colors.onAccent }]}>{t("bottle")}</Text>
         </Pressable>
         <Pressable

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 
 import { createId } from "@/data/id";
@@ -10,10 +10,9 @@ import { formatTimer } from "@/i18n/format";
 import type { BottleContents, Feed, FeedKind, Side } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { DateField } from "@/ui/datePicker";
-import { TrashIcon } from "@/ui/icons";
 import { TimeField } from "@/ui/timePicker";
 import { useColors } from "@/ui/theme";
-import { BigButton, Choice, confirmAction, Disclaimer, FieldLabel, Text, TextField } from "@/ui/ui";
+import { BigButton, Choice, Disclaimer, FieldLabel, Text, TextField } from "@/ui/ui";
 
 export function FeedEditor({
   locale,
@@ -21,14 +20,12 @@ export function FeedEditor({
   babyId,
   existing,
   onSave,
-  onDelete,
 }: {
   locale: Locale;
   householdId: string;
   babyId: string;
   existing?: Feed | null;
   onSave: (feed: Feed) => Promise<void>;
-  onDelete?: (id: string) => Promise<void>;
 }) {
   const colors = useColors();
   const router = useRouter();
@@ -131,14 +128,6 @@ export function FeedEditor({
     }
   };
 
-  const remove = async () => {
-    if (!existing || !onDelete) return;
-    const ok = await confirmAction(t("deleteFeedTitle"), t("deleteFeedBody"), t("delete"), t("cancel"));
-    if (!ok) return;
-    await onDelete(existing.id);
-    router.back();
-  };
-
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Choice
@@ -156,11 +145,8 @@ export function FeedEditor({
               {formatTimer(Math.max(0, now - Date.parse(existing?.startedAt ?? "")))}
             </Text>
           ) : null}
-          <FieldLabel>{t("bottleStart")}</FieldLabel>
         </>
-      ) : (
-        <FieldLabel>{t("when")}</FieldLabel>
-      )}
+      ) : null}
       <DateField
         label={kind === "bottle" ? t("bottleStart") : t("feedDate")}
         value={date}
@@ -169,7 +155,13 @@ export function FeedEditor({
         previousLabel={t("dayBefore")}
         nextLabel={t("dayAfter")}
       />
-      <TimeField label={kind === "bottle" ? t("bottleStart") : t("when")} value={time} onChange={setTime} locale={locale} />
+      <TimeField
+        label={kind === "bottle" ? t("bottleStart") : t("when")}
+        showLabel={kind !== "bottle"}
+        value={time}
+        onChange={setTime}
+        locale={locale}
+      />
       {kind === "breast" ? (
         <>
           <View style={styles.block}>
@@ -208,7 +200,6 @@ export function FeedEditor({
           />
           {endEdited ? (
             <>
-              <FieldLabel>{t("bottleEnd")}</FieldLabel>
               <DateField
                 label={t("bottleEnd")}
                 value={endDate}
@@ -222,6 +213,7 @@ export function FeedEditor({
               />
               <TimeField
                 label={t("bottleEnd")}
+                showLabel={false}
                 value={endTime}
                 onChange={(value) => {
                   setEndEdited(true);
@@ -270,12 +262,6 @@ export function FeedEditor({
       </View>
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
       <BigButton label={t("save")} onPress={() => void save()} background={colors.primary} color={colors.onPrimary} />
-      {existing && onDelete ? (
-        <Pressable accessibilityRole="button" onPress={() => void remove()} style={styles.delete}>
-          <TrashIcon color={colors.danger} size={18} />
-          <Text style={{ color: colors.danger, fontWeight: "700" }}>{t("delete")}</Text>
-        </Pressable>
-      ) : null}
       <Disclaimer text={t("disclaimerShort")} />
     </ScrollView>
   );

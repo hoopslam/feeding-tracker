@@ -103,6 +103,8 @@ function build(spec: typeof daySpec | typeof nightSpec) {
     primary: spec.primaryButton,
     primaryStrong: ON_BUTTON,
     danger: spec.alert,
+    trash: "#D9776F",
+    onFill: "#FAF5EC",
     dangerSoft: spec.surfaceElevated,
     wash: spec.surfaceElevated,
     bandWide: spec.feeding,

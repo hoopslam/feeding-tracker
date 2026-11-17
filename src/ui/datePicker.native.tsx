@@ -15,6 +15,7 @@ export function DateField({
   locale,
   minimum,
   allowFuture = false,
+  showLabel = true,
 }: {
   label: string;
   value: string;
@@ -24,6 +25,7 @@ export function DateField({
   previousLabel: string;
   nextLabel: string;
   allowFuture?: boolean;
+  showLabel?: boolean;
 }) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
@@ -57,7 +59,7 @@ export function DateField({
 
   return (
     <View style={styles.block}>
-      <FieldLabel>{label}</FieldLabel>
+      {showLabel ? <FieldLabel>{label}</FieldLabel> : null}
       {Platform.OS === "android" ? (
         <Pressable
           accessibilityRole="button"

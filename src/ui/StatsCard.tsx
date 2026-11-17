@@ -8,6 +8,7 @@ import type { WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { formatAge, formatDay } from "@/i18n/format";
 import { formatWeight } from "@/domain/measure";
+import { PencilIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
 import { Card, Text } from "@/ui/ui";
 
@@ -24,6 +25,7 @@ export function StatsCard({
   now,
   onAddWeight,
   onAddHeight,
+  onEditBaby,
 }: {
   locale: Locale;
   babyName: string;
@@ -37,6 +39,7 @@ export function StatsCard({
   now: number;
   onAddWeight: () => void;
   onAddHeight: () => void;
+  onEditBaby: () => void;
 }) {
   const colors = useColors();
   const [stats, setStats] = useState<ActivityStats | null>(null);
@@ -97,7 +100,12 @@ export function StatsCard({
 
   return (
     <Card tone="alt">
-      <Text style={[styles.title, { color: colors.inkAlt }]}>{babyName.trim() || t("babyProfile")}</Text>
+      <View style={styles.titleRow}>
+        <Text style={[styles.title, { color: colors.inkAlt, flex: 1 }]}>{babyName.trim() || t("babyProfile")}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("editBaby")} hitSlop={8} onPress={onEditBaby}>
+          <PencilIcon color={colors.inkAlt} size={22} />
+        </Pressable>
+      </View>
       <Text style={{ color: colors.mutedAlt }}>
         {formatDay(birthDate, locale)} · {formatWeight(birthWeightG, weightUnit)}
       </Text>
@@ -191,6 +199,7 @@ function signedStatWeight(grams: number, unit: WeightUnit): string {
 }
 
 const styles = StyleSheet.create({
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   title: { fontSize: 18, fontWeight: "800" },
   section: { fontSize: 16, fontWeight: "800", marginTop: 8 },
   fact: { flexDirection: "row", alignItems: "center", gap: 8 },
