@@ -2,7 +2,7 @@
 
 Read [docs/HANDOFF.md](docs/HANDOFF.md) first, then [docs/PRODUCT.md](docs/PRODUCT.md), before changing Baby Log.
 
-Current APK: **v1.3.28-prototype**, `versionCode` 37. Branch from `main`. Open pull requests into `main`. Sleep migration `supabase/migrations/20261107084156_sleep_sessions.sql` and height migration `supabase/migrations/20261110233000_heights.sql` were applied on Seoul on 2026-11-11 with David's approval. Do not apply more SQL from the agent.
+Current APK: **v1.3.29-prototype**, `versionCode` 38. Branch from `main`. Open pull requests into `main`. Sleep migration `supabase/migrations/20261107084156_sleep_sessions.sql` and height migration `supabase/migrations/20261110233000_heights.sql` were applied on Seoul on 2026-11-11 with David's approval. Do not apply more SQL from the agent.
 
 ## Working rules
 

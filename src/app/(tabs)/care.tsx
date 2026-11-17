@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
-import { Pause, Play, Square } from "lucide-react-native";
+import { Pause, Play } from "lucide-react-native";
 
 import { translate } from "@/i18n";
 import { AUDIO, SOUNDS, type SoundId } from "@/soothe/sounds";
@@ -87,8 +87,12 @@ export default function CareScreen() {
         <View style={styles.row}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t("soothePlay")}
+            accessibilityLabel={status.playing ? t("soothePause") : t("soothePlay")}
             onPress={() => {
+              if (status.playing) {
+                player.pause();
+                return;
+              }
               player.volume = 1;
               player.loop = true;
               showOnLockScreen(t(selected.label));
@@ -96,27 +100,11 @@ export default function CareScreen() {
             }}
             style={[styles.control, { backgroundColor: colors.ink }]}
           >
-            <Play color={colors.bg} size={22} strokeWidth={2.4} fill={colors.bg} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("soothePause")}
-            onPress={() => player.pause()}
-            style={[styles.control, { backgroundColor: colors.ink }]}
-          >
-            <Pause color={colors.bg} size={22} strokeWidth={2.4} fill={colors.bg} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("sootheStop")}
-            onPress={() => {
-              player.pause();
-              void player.seekTo(0);
-              player.clearLockScreenControls();
-            }}
-            style={[styles.control, { backgroundColor: colors.ink }]}
-          >
-            <Square color={colors.bg} size={18} strokeWidth={2.4} fill={colors.bg} />
+            {status.playing ? (
+              <Pause color={colors.bg} size={22} strokeWidth={2.4} fill={colors.bg} />
+            ) : (
+              <Play color={colors.bg} size={22} strokeWidth={2.4} fill={colors.bg} />
+            )}
           </Pressable>
         </View>
         <Text style={[styles.title, { color: colors.ink, marginTop: 12 }]}>{t("sootheImages")}</Text>

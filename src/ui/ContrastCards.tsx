@@ -65,7 +65,7 @@ export function ContrastCards({
   const list = useRef<FlatList<CardKind>>(null);
   const animate = useRef(false);
   const [page, setPage] = useState(start + 1);
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(true);
   const [foreground, setForeground] = useState(AppState.currentState === "active");
 
   useEffect(() => {
