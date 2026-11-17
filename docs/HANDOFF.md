@@ -4,7 +4,7 @@ Start here. Product detail is in [PRODUCT.md](PRODUCT.md). Working rules are in 
 
 ## Current state
 
-v1.3.32, `versionCode` 41. Signed arm64 APK: [feeding-tracker-1.3.32.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.32-prototype/feeding-tracker-1.3.32.apk), prerelease `v1.3.32-prototype`. Package `com.hoopslam.feedingtracker`, scheme `feedinglog`. English default, Korean key-aligned in `src/i18n/index.ts`. Personal sideload, not a store app. PR #5 is merged to `main`. Day is Warm Cream. Night is Midnight Amber.
+v1.3.32, `versionCode` 41. Signed arm64 APK: [feeding-tracker-1.3.32.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.32-prototype/feeding-tracker-1.3.32.apk), prerelease `v1.3.32-prototype`. Package `com.hoopslam.feedingtracker`, scheme `feedinglog`. English default, Korean key-aligned in `src/i18n/index.ts`. Personal sideload, not a store app. PRs #5 and #6 are merged to `main` (PR #6 merge `6964f23`, Nov 17, 2026). Branch new work from `main`. Day is Warm Cream. Night is Midnight Amber.
 
 ## Architecture
 
