@@ -589,7 +589,7 @@ const en: { [K in keyof typeof ko]: string } = {
   weeksAxis: "Weeks",
   includesBreastfeeds: "Includes breastfeeds",
   statsTitle: "Stats",
-  statsLast7: "Last 7 days",
+  statsLast7: "Past 7 days",
   statsSinceBirth: "Since birth",
   statsAge: "Age",
   statsWeight: "Weight",

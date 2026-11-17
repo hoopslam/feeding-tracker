@@ -217,8 +217,8 @@ function formatClock(hours: number, locale: Locale): string {
 }
 
 function windowDates(range: Range, today: string, month: string, birthDate: string): string[] {
-  let start = range === "month" ? `${month}-01` : addDays(today, range === "7" ? -6 : -29);
-  let end = today;
+  let start = range === "month" ? `${month}-01` : addDays(today, range === "7" ? -7 : -29);
+  let end = range === "7" ? addDays(today, -1) : today;
   if (range === "month") {
     const [year, monthNumber] = month.split("-").map(Number);
     const last = new Date(Date.UTC(year ?? 2000, monthNumber ?? 1, 0)).getUTCDate();

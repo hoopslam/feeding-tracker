@@ -49,18 +49,19 @@ export function StatsCard({
   const weightG = latest?.weightG ?? birthWeightG;
   const gainG = latest ? latest.weightG - birthWeightG : null;
   const latestHeight = [...heights].sort((a, b) => a.measuredOn.localeCompare(b.measuredOn)).at(-1);
-  const start = addDays(today, -6) < birthDate ? birthDate : addDays(today, -6);
+  const end = addDays(today, -1);
+  const start = addDays(today, -7) < birthDate ? birthDate : addDays(today, -7);
 
   useEffect(() => {
     let cancelled = false;
     void getRepository().then(async (repository) => {
-      const next = await repository.activityStats(babyId, start, today, new Date(minute * 60_000).toISOString());
+      const next = await repository.activityStats(babyId, start, end, new Date(minute * 60_000).toISOString());
       if (!cancelled) setStats(next);
     });
     return () => {
       cancelled = true;
     };
-  }, [babyId, minute, refreshKey, start, today]);
+  }, [babyId, end, minute, refreshKey, start]);
 
   const lines: { label: string; value: string; action?: { label: string; onPress: () => void } }[] = [
     { label: t("statsAge"), value: formatAge(ageDays, locale) },
