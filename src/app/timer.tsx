@@ -33,6 +33,16 @@ export default function TimerScreen() {
     if (!feed && !sleep) router.back();
   }, [feed, sleep, router]);
 
+  useEffect(() => {
+    if (!bottle) return;
+    const amount = Math.round(Number(ml));
+    if (!Number.isFinite(amount) || amount < 1 || amount > 500 || amount === bottle.bottleMl) return;
+    const handle = setTimeout(() => {
+      void app.persistFeed({ ...bottle, bottleMl: amount, updatedAt: new Date().toISOString() });
+    }, 400);
+    return () => clearTimeout(handle);
+  }, [ml, bottle, app]);
+
   if (!feed && !sleep) return null;
   const elapsed = formatTimer(Math.max(0, now - Date.parse(startedAt ?? "")));
   const accent = sleep && !feed ? colors.sleep : colors.feed;
