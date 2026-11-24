@@ -11,12 +11,14 @@ export function TimeField({
   value,
   onChange,
   showLabel = true,
+  dense = false,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   locale: Locale;
   showLabel?: boolean;
+  dense?: boolean;
 }) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
@@ -26,6 +28,7 @@ export function TimeField({
       <TextField
         label={label}
         value={text}
+        dense={dense}
         placeholder="HH:mm"
         keyboard="numbers-and-punctuation"
         onChangeText={(next) => {

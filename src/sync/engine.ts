@@ -308,6 +308,18 @@ async function cycle(retriedJwt = false): Promise<void> {
     if (!retriedJwt && isJwtError(caught)) {
       const refreshed = await getSupabase().auth.refreshSession();
       if (!refreshed.error) return cycle(true);
+      if (isRetryableAuthError(refreshed.error)) {
+        failures += 1;
+        publish({
+          phase: "error",
+          email: snapshot.email,
+          members: snapshot.members,
+          message: refreshed.error.message,
+          lastSyncedAt,
+        });
+        scheduleRetry();
+        return;
+      }
     }
     failures += 1;
     const message = caught instanceof Error ? caught.message : "Sync failed";

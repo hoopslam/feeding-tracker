@@ -5,7 +5,6 @@ import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { createId } from "@/data/id";
 import { todayDateKey } from "@/domain/dates";
 import { createDiaper } from "@/domain/diapers";
-import { activeSleep } from "@/domain/sleep";
 import type { Diaper, DiaperKind } from "@/domain/types";
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
@@ -63,12 +62,7 @@ export default function DiaperPickScreen() {
         atIso: nowIso,
         nowIso,
       });
-      const sleeping = activeSleep(app.sleeps);
-      const ended =
-        sleeping && Date.parse(nowIso) >= Date.parse(sleeping.startedAt)
-          ? [{ kind: "sleep" as const, row: { ...sleeping, endedAt: nowIso, updatedAt: nowIso } }]
-          : [];
-      await app.persistBatch([...ended, { kind: "diaper", row }]);
+      await app.persistBatch([{ kind: "diaper", row }]);
       showDiaperToast(row.id);
       router.back();
     } finally {

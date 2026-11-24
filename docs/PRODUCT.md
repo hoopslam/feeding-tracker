@@ -2,7 +2,7 @@
 
 Personal log for two parents. Feeds, wet and dirty diapers, sleep, weight, and height. Weight and height charts use WHO percentile bands. Day charts do not draw typical-range bands. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
 
-The handoff is [HANDOFF.md](HANDOFF.md). Latest APK: **v1.3.32-prototype** (`versionCode` 41), [feeding-tracker-1.3.32.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.32-prototype/feeding-tracker-1.3.32.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
+The handoff is [HANDOFF.md](HANDOFF.md). Latest APK: **v1.3.35-prototype** (`versionCode` 44), [feeding-tracker-1.3.35.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.35-prototype/feeding-tracker-1.3.35.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
 
 ## Architecture
 
@@ -42,7 +42,7 @@ Home and Data use one Weight by Week component, `src/ui/WeightChart.tsx`, with t
 
 The clock defaults to today. Tapping the date opens a month calendar. Future days are not selectable. A dot marks a day that has a feed, a change, or sleep, including days a recorded feed or sleep interval overlaps. Days are marked from the logs already on the phone, not one query per day. A recorded feed or sleep with a real start and end is an arc on its ring, clipped to the selected day, including across midnight. A running feed or sleep extends to now. A point with no recorded length stays a dot. Diaper marks stay instants. Midnight is at the top, 06 on the right, noon at the bottom, 18 on the left.
 
-Starting a feed or logging a change ends a running sleep at that moment, then saves the new row. Starting sleep ends a running breast or bottle timer first. A bottle keeps the ml shown on the timer. A diaper change does not end a feed. Those pairs are one SQLite transaction, and the outbox keeps that order after the baby row. Switch side is unchanged. On launch, an extra open breast, bottle, or sleep is closed so only the newest of each stays open. Live timers share one one-second clock, which pauses when nothing is running and when the app is in the background. Elapsed time is the clock minus the saved start.
+Only one timer runs at a time, a feed or a sleep. Logging a change does not stop it. Starting the other kind asks before the current timer is stopped. A floating pill over the top of other screens shows the elapsed time and opens the timer. It does not reserve a row. The Home tab for the running timer shows that timer in the button row instead, and the pill stays hidden there. The latest ended feed or sleep can be set to Continue and runs again from its original start. Feed, sleep, and change editors put Delete on a full-width row at the bottom and leave out the disclaimer so the form fits on one screen. Switch side still ends the open breastfeed and starts the other side. On launch, an extra open feed or sleep of the same kind is closed so only the newest of that kind stays open. Live timers share one one-second clock, which pauses when nothing is running and when the app is in the background. Elapsed time is the clock minus the saved start.
 
 Sleep still starts a timer that survives restart. Start time can be changed. Stop or a past entry sets the end. Back does not discard a running timer. Edit and delete use the shared rows.
 
@@ -54,7 +54,7 @@ The Bottle control matches the side buttons and uses the Tabler baby-bottle icon
 
 The Sleep screen lists paged sleep history with the shared row, plus Start and Add a past sleep.
 
-Ranges stay descriptive. No “too much” or “not enough”. One-line disclaimer: not medical advice.
+Ranges stay descriptive. No “too much” or “not enough”. One-line disclaimer: not medical advice. It stays on Home, Data, and Settings. Edit screens leave it off.
 
 ## Release
 
