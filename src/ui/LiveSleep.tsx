@@ -9,7 +9,7 @@ import { formatTimer } from "@/i18n/format";
 import { useColors } from "@/ui/theme";
 import { DateField } from "@/ui/datePicker";
 import { TimeField } from "@/ui/timePicker";
-import { BigButton, Disclaimer, Text } from "@/ui/ui";
+import { BigButton, Text } from "@/ui/ui";
 import { useNow } from "@/ui/useNow";
 
 export function LiveSleep({
@@ -66,12 +66,11 @@ export function LiveSleep({
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
       <BigButton label={t("save")} background={colors.card} color={colors.ink} onPress={() => void adjust()} />
       <BigButton label={t("stopSleep")} background={colors.sleep} color={colors.onAccent} onPress={() => void stop()} />
-      <Disclaimer text={t("disclaimerShort")} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, gap: 12 },
-  timer: { fontSize: 48, lineHeight: 56, fontWeight: "800", textAlign: "center" },
+  content: { flex: 1, padding: 16, gap: 8 },
+  timer: { fontSize: 40, lineHeight: 48, fontWeight: "800", textAlign: "center" },
 });

@@ -17,7 +17,7 @@ export default function CareScreen() {
   const colors = useColors();
   const { width: screenWidth } = useWindowDimensions();
   const tile = Math.floor((screenWidth - 40 - 12) / 2);
-  const soundSide = Math.floor((screenWidth - 40 - 30) / 4);
+  const soundSide = Math.floor((screenWidth - 40 - 20) / 3);
   const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
   const [sound, setSound] = useState<SoundId>("heartbeat");
   const player = useAudioPlayer(AUDIO.heartbeat);

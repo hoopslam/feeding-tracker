@@ -15,7 +15,7 @@ INK = (250, 245, 236, 255)  # Cream #FAF5EC
 SCALE = 28
 ORIGIN = (1024 - 24 * SCALE) / 2
 STROKE = int(2 * SCALE)
-SAFE = int(1024 * 0.60)
+SAFE = int(1024 * 0.60 * 0.87)
 
 
 def pt(x: float, y: float) -> tuple[float, float]:
