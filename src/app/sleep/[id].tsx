@@ -1,13 +1,10 @@
-import { Pressable } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { activeFeed, openBottle, stopFeed } from "@/domain/feeds";
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
-import { TrashIcon } from "@/ui/icons";
 import { LiveSleep } from "@/ui/LiveSleep";
 import { SleepEditor } from "@/ui/SleepEditor";
-import { useColors } from "@/ui/theme";
 import { confirmAction, Muted, NavBar, Screen } from "@/ui/ui";
 
 export default function SleepScreen() {
@@ -15,7 +12,6 @@ export default function SleepScreen() {
   const sleepId = Array.isArray(id) ? id[0] : id;
   const app = useApp();
   const router = useRouter();
-  const colors = useColors();
   const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
   const sleep = app.sleeps.find((row) => row.id === sleepId);
   const baby = app.baby;
@@ -51,31 +47,17 @@ export default function SleepScreen() {
     return true;
   };
 
+  const remove = () => {
+    void confirmAction(t("deleteSleepTitle"), t("deleteSleepBody"), t("delete"), t("cancel")).then(async (ok) => {
+      if (!ok) return;
+      await app.removeSleep(sleep.id);
+      router.back();
+    });
+  };
+
   return (
     <Screen>
-      <NavBar
-        title={sleep.endedAt == null ? t("homeSleep") : t("edit")}
-        backLabel={t("back")}
-        onBack={() => router.back()}
-        trailing={
-          sleep.endedAt == null ? null : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("delete")}
-              hitSlop={8}
-              onPress={() => {
-                void confirmAction(t("deleteSleepTitle"), t("deleteSleepBody"), t("delete"), t("cancel")).then(async (ok) => {
-                  if (!ok) return;
-                  await app.removeSleep(sleep.id);
-                  router.back();
-                });
-              }}
-            >
-              <TrashIcon color={colors.trash} size={22} />
-            </Pressable>
-          )
-        }
-      />
+      <NavBar title={sleep.endedAt == null ? t("homeSleep") : t("edit")} backLabel={t("back")} onBack={() => router.back()} />
       {sleep.endedAt == null ? (
         <LiveSleep sleep={sleep} locale={app.locale} onSave={app.persistSleep} />
       ) : (
@@ -87,6 +69,7 @@ export default function SleepScreen() {
           canResume={latestSleep?.id === sleep.id}
           onPrepareResume={prepareResume}
           onSave={app.persistSleep}
+          onDelete={remove}
         />
       )}
     </Screen>

@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useRef } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { isoToLocalParts, localDateTimeToIso } from "@/domain/dates";
@@ -20,7 +20,7 @@ import { formatMinutes, formatTimer } from "@/i18n/format";
 import { translate, type Locale } from "@/i18n";
 import { useColors } from "@/ui/theme";
 import { TimeField } from "@/ui/timePicker";
-import { BigButton, Card, Disclaimer, Muted, Text } from "@/ui/ui";
+import { BigButton, Card, Muted, Text } from "@/ui/ui";
 import { useNow } from "@/ui/useNow";
 
 export function LiveFeed({
@@ -52,7 +52,7 @@ export function LiveFeed({
   };
 
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
+    <View style={styles.content}>
       <Text style={[styles.kicker, { color: colors.muted }]}>{paused ? t("paused") : t("inProgress")}</Text>
       <Text style={[styles.timer, { color: colors.ink }]}>{formatTimer(breastElapsedMs(feed, now))}</Text>
       <Text style={[styles.side, { color: colors.feed }]}>
@@ -137,15 +137,14 @@ export function LiveFeed({
           <Muted>{t("adjustHint")}</Muted>
         </View>
       ) : null}
-      <Disclaimer text={t("disclaimerShort")} />
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, gap: 16, paddingBottom: 40 },
+  content: { flex: 1, padding: 16, gap: 10 },
   kicker: { fontSize: 14, fontWeight: "700" },
-  timer: { fontSize: 64, lineHeight: 72, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  timer: { fontSize: 48, lineHeight: 56, fontWeight: "800", fontVariant: ["tabular-nums"] },
   side: { fontSize: 22, fontWeight: "800" },
   body: { fontSize: 18, fontWeight: "700" },
   actions: { gap: 10 },

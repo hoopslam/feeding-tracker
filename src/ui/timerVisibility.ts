@@ -1,20 +1,27 @@
 import { useSyncExternalStore } from "react";
 
-let inlineVisible = false;
+export type HomeTab = "feed" | "change" | "sleep";
+
+let homeTab: HomeTab = "feed";
 const listeners = new Set<() => void>();
 
-export function setInlineTimerVisible(value: boolean): void {
-  if (inlineVisible === value) return;
-  inlineVisible = value;
+/** Written before the render that shows the inline timer, so the pill can hide in that same render. */
+export function setHomeTab(tab: HomeTab): void {
+  if (homeTab === tab) return;
+  homeTab = tab;
   for (const listener of listeners) listener();
 }
 
-export function useInlineTimerVisible(): boolean {
+export function useHomeTab(): HomeTab {
   return useSyncExternalStore(
     (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    () => inlineVisible,
+    () => homeTab,
   );
+}
+
+export function isHomePath(path: string): boolean {
+  return path === "/" || path === "/index" || path === "/(tabs)" || path === "/(tabs)/index";
 }

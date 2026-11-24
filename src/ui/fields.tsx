@@ -12,6 +12,7 @@ export function DateStepper({
   previousLabel,
   nextLabel,
   max = todayDateKey(),
+  dense = false,
 }: {
   label: string;
   value: string;
@@ -19,6 +20,7 @@ export function DateStepper({
   previousLabel: string;
   nextLabel: string;
   max?: string;
+  dense?: boolean;
 }) {
   const colors = useColors();
   const [text, setText] = useState(value);
@@ -33,7 +35,7 @@ export function DateStepper({
           accessibilityRole="button"
           accessibilityLabel={previousLabel}
           onPress={() => isIsoDate(value) && onChange(addDays(value, -1))}
-          style={[styles.step, { borderColor: colors.line, backgroundColor: colors.card }]}
+          style={[styles.step, dense ? styles.stepDense : null, { borderColor: colors.line, backgroundColor: colors.card }]}
         >
           <Text style={[styles.stepText, { color: colors.ink }]}>−1</Text>
         </Pressable>
@@ -41,6 +43,7 @@ export function DateStepper({
           <TextField
             label={label}
             value={text}
+            dense={dense}
             keyboard="numbers-and-punctuation"
             onChangeText={(nextText) => {
               setText(nextText);
@@ -53,7 +56,7 @@ export function DateStepper({
           accessibilityLabel={nextLabel}
           disabled={!canNext}
           onPress={() => canNext && onChange(next)}
-          style={[styles.step, { borderColor: colors.line, backgroundColor: colors.card, opacity: canNext ? 1 : 0.35 }]}
+          style={[styles.step, dense ? styles.stepDense : null, { borderColor: colors.line, backgroundColor: colors.card, opacity: canNext ? 1 : 0.35 }]}
         >
           <Text style={[styles.stepText, { color: colors.ink }]}>+1</Text>
         </Pressable>
@@ -74,5 +77,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  stepDense: { minWidth: 44, minHeight: 40, borderRadius: 12 },
   stepText: { fontSize: 16, fontWeight: "800" },
 });
