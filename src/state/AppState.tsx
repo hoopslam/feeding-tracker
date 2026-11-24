@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { enableReminders, syncLocalReminders } from "@/care/notify";
+import { cancelVaccineReminders, syncLocalReminders } from "@/care/notify";
 import { reminderPlans } from "@/care/reminders";
 import { getRepository } from "@/data/sqliteRepository";
 import type { Baby, Diaper, Feed, HeightEntry, Sleep, Todo, VaccineRecord, WeightEntry, WeightUnit } from "@/domain/types";
@@ -45,8 +45,6 @@ type AppData = {
   weightUnit: WeightUnit;
   theme: ThemeChoice;
   setTheme: (theme: ThemeChoice) => Promise<void>;
-  remindersEnabled: boolean;
-  remindersDenied: boolean;
   persistBaby: (baby: Baby) => Promise<void>;
   persistFeed: (feed: Feed) => Promise<void>;
   persistBatch: (items: import("@/data/repository").SessionWrite[]) => Promise<void>;
@@ -63,7 +61,6 @@ type AppData = {
   removeVaccine: (id: string) => Promise<void>;
   persistTodo: (row: Todo) => Promise<void>;
   removeTodo: (id: string) => Promise<void>;
-  setRemindersEnabled: (enabled: boolean) => Promise<void>;
   setLocale: (locale: Locale) => Promise<void>;
   setWeightUnit: (unit: WeightUnit) => Promise<void>;
   getSetting: (key: string) => Promise<string | null>;
@@ -101,7 +98,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [weightUnit, setWeightUnitState] = useState<WeightUnit>("kg");
   const [theme, setThemeState] = useState<ThemeChoice>("night");
   const [remindersEnabled, setRemindersEnabledState] = useState(false);
-  const [remindersDenied, setRemindersDenied] = useState(false);
   const [authProblem, setAuthProblem] = useState<string | null>(null);
   const [account, setAccount] = useState<SyncSnapshot>({
     phase: "signed-out",
@@ -170,18 +166,17 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [ready, reload]);
 
   useEffect(() => {
+    if (!ready) return;
+    void cancelVaccineReminders();
+  }, [ready]);
+
+  useEffect(() => {
     if (!ready || !baby) return;
-    const plans = reminderPlans({
-      birthDate: baby.birthDate,
-      locale,
-      vaccines,
-      todos,
-      now: new Date(),
-    });
+    const plans = reminderPlans({ todos, now: new Date() });
     void syncLocalReminders(plans, remindersEnabled, (dueOn) =>
       translate(locale, "careReminderBody", { date: formatDay(dueOn, locale) }),
     );
-  }, [ready, baby, locale, vaccines, todos, remindersEnabled]);
+  }, [ready, baby, locale, todos, remindersEnabled]);
 
   const persistBaby = useCallback(
     async (next: Baby) => {
@@ -327,22 +322,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [reload],
   );
 
-  const setRemindersEnabled = useCallback(async (enabled: boolean) => {
-    const repository = await getRepository();
-    if (enabled) {
-      const allowed = await enableReminders();
-      if (!allowed) {
-        setRemindersDenied(true);
-        await repository.setSetting("remindersEnabled", "0");
-        setRemindersEnabledState(false);
-        return;
-      }
-    }
-    setRemindersDenied(false);
-    await repository.setSetting("remindersEnabled", enabled ? "1" : "0");
-    setRemindersEnabledState(enabled);
-  }, []);
-
   const setLocale = useCallback(
     async (next: Locale) => {
       const repository = await getRepository();
@@ -445,8 +424,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       todos,
       locale,
       weightUnit,
-      remindersEnabled,
-      remindersDenied,
       persistBaby,
       persistFeed,
       persistBatch,
@@ -463,7 +440,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       removeVaccine,
       persistTodo,
       removeTodo,
-      setRemindersEnabled,
       setLocale,
       setWeightUnit,
       theme,
@@ -498,8 +474,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       todos,
       locale,
       weightUnit,
-      remindersEnabled,
-      remindersDenied,
       persistBaby,
       persistFeed,
       persistBatch,
@@ -516,7 +490,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       removeVaccine,
       persistTodo,
       removeTodo,
-      setRemindersEnabled,
       setLocale,
       setWeightUnit,
       theme,
