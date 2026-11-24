@@ -3,15 +3,17 @@ import { Platform } from "react-native";
 import type { ReminderPlan } from "@/care/reminders";
 
 const CHANNEL = "care";
+const VACCINE_PREFIX = "care:vaccine:";
 
-export async function enableReminders(): Promise<boolean> {
-  if (Platform.OS === "web") return false;
+export async function cancelVaccineReminders(): Promise<void> {
+  if (Platform.OS === "web") return;
   const Notifications = await import("expo-notifications");
-  ensureHandler(Notifications);
-  const current = await Notifications.getPermissionsAsync();
-  if (current.granted) return true;
-  const asked = await Notifications.requestPermissionsAsync();
-  return asked.granted;
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    scheduled
+      .filter((item) => item.identifier.startsWith(VACCINE_PREFIX))
+      .map((item) => Notifications.cancelScheduledNotificationAsync(item.identifier)),
+  );
 }
 
 export async function syncLocalReminders(
