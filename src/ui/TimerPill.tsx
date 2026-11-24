@@ -8,7 +8,7 @@ import { activeSleep } from "@/domain/sleep";
 import { formatTimer } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { BottleIcon, SleepIcon } from "@/ui/icons";
-import { useColors, useThemeMode } from "@/ui/theme";
+import { useColors } from "@/ui/theme";
 import { useNow } from "@/ui/useNow";
 
 const TAB_BAR = 56;
@@ -21,7 +21,6 @@ export function TimerPill() {
   const app = useApp();
   const router = useRouter();
   const colors = useColors();
-  const night = useThemeMode() === "night";
   const insets = useSafeAreaInsets();
   const path = usePathname();
   const breast = activeFeed(app.feeds);
@@ -36,8 +35,8 @@ export function TimerPill() {
   const side = breast ? endingSide(breast) : null;
   const sleepTimer = Boolean(sleep && !feed);
   const hint = sleepTimer ? colors.sleep : colors.feed;
-  const background = night ? "rgba(232,223,211,0.88)" : "rgba(43,48,44,0.88)";
-  const foreground = night ? "#1A140C" : "#FAF5EC";
+  const background = "#2B302C";
+  const foreground = "#FAF5EC";
   const bottom = insets.bottom + (onTabScreen(path) ? TAB_BAR : 0) + 8;
   const stop = () => {
     const nowIso = new Date().toISOString();
