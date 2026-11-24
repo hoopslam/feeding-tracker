@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { isoToLocalParts, localDateTimeToIso, todayDateKey } from "@/domain/dates";
@@ -19,12 +19,16 @@ export function FeedEditor({
   babyId,
   existing,
   onSave,
+  canResume = false,
+  onPrepareResume,
 }: {
   locale: Locale;
   householdId: string;
   babyId: string;
   existing?: Feed | null;
   onSave: (feed: Feed) => Promise<void>;
+  canResume?: boolean;
+  onPrepareResume?: () => Promise<boolean>;
 }) {
   const colors = useColors();
   const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
@@ -48,6 +52,7 @@ export function FeedEditor({
   const [ml, setMl] = useState(existing?.bottleMl ? String(existing.bottleMl) : "90");
   const [contents, setContents] = useState<BottleContents>(existing?.bottleContents ?? "formula");
   const [note, setNote] = useState(existing?.note ?? "");
+  const [ongoing, setOngoing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const save = async (endOverride?: { date: string; time: string }) => {
@@ -69,6 +74,25 @@ export function FeedEditor({
       return;
     }
     const id = existing?.id ?? createId();
+    if (ongoing && existing) {
+      const segments = existing.segments.map((segment) => ({ ...segment }));
+      if (segments.length > 0) {
+        const last = segments[segments.length - 1];
+        if (last) segments[segments.length - 1] = { ...last, endedAt: null };
+      }
+      await onSave({
+        ...existing,
+        kind,
+        startedAt: atIso,
+        endedAt: null,
+        segments: kind === "breast" ? segments : existing.segments,
+        bottleMl: kind === "bottle" ? amount : null,
+        bottleContents: kind === "bottle" ? contents : null,
+        note: note.trim() || null,
+        updatedAt: nowIso,
+      });
+      return;
+    }
     let endIso: string | null | undefined;
     if (kind === "bottle") {
       if (!existing && !endEdited && !endOverride) {
@@ -133,7 +157,7 @@ export function FeedEditor({
     }
     const handle = setTimeout(() => void save(), 400);
     return () => clearTimeout(handle);
-  }, [kind, date, time, firstSide, leftMin, rightMin, endDate, endTime, endEdited, ml, contents, note]);
+  }, [kind, date, time, firstSide, leftMin, rightMin, endDate, endTime, endEdited, ml, contents, note, ongoing]);
 
   return (
     <View style={styles.content}>
@@ -190,6 +214,27 @@ export function FeedEditor({
             <FieldLabel>{t("rightMin")}</FieldLabel>
             <TextField label={t("rightMin")} value={rightMin} onChangeText={setRightMin} keyboard="number-pad" />
           </View>
+          {canResume ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: ongoing }}
+              onPress={() => {
+                void (async () => {
+                  if (!ongoing && onPrepareResume && !(await onPrepareResume())) return;
+                  if (ongoing) {
+                    const parts = isoToLocalParts(new Date().toISOString());
+                    setEndDate(parts.date);
+                    setEndTime(parts.time);
+                    setEndEdited(true);
+                  }
+                  setOngoing(!ongoing);
+                })();
+              }}
+              style={[styles.ongoing, { borderColor: colors.line, backgroundColor: ongoing ? colors.feed : colors.card }]}
+            >
+              <Text style={{ color: ongoing ? colors.onAccent : colors.ink, fontWeight: "800" }}>{t("ongoing")}</Text>
+            </Pressable>
+          ) : null}
         </>
       ) : (
         <>
@@ -205,7 +250,7 @@ export function FeedEditor({
               { value: "formula", label: t("formula") },
             ]}
           />
-          {endEdited ? (
+          {!ongoing && endEdited ? (
             <>
               <DateField
                 label={t("bottleEnd")}
@@ -229,7 +274,7 @@ export function FeedEditor({
                 locale={locale}
               />
             </>
-          ) : (
+          ) : !ongoing ? (
             <>
               <Text style={{ color: colors.muted }}>{t("durationUnavailable")}</Text>
               <BigButton
@@ -244,7 +289,28 @@ export function FeedEditor({
                 }}
               />
             </>
-          )}
+          ) : null}
+          {canResume ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: ongoing }}
+              onPress={() => {
+                void (async () => {
+                  if (!ongoing && onPrepareResume && !(await onPrepareResume())) return;
+                  if (ongoing) {
+                    const parts = isoToLocalParts(new Date().toISOString());
+                    setEndDate(parts.date);
+                    setEndTime(parts.time);
+                    setEndEdited(true);
+                  }
+                  setOngoing(!ongoing);
+                })();
+              }}
+              style={[styles.ongoing, { borderColor: colors.line, backgroundColor: ongoing ? colors.feed : colors.card }]}
+            >
+              <Text style={{ color: ongoing ? colors.onAccent : colors.ink, fontWeight: "800" }}>{t("ongoing")}</Text>
+            </Pressable>
+          ) : null}
           {openBottleSession ? (
             <BigButton
               label={t("stopBottle")}
@@ -276,5 +342,6 @@ export function FeedEditor({
 const styles = StyleSheet.create({
   content: { flex: 1, padding: 16, gap: 8, justifyContent: "center" },
   block: { gap: 6 },
+  ongoing: { minHeight: 44, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   delete: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
 });

@@ -2,6 +2,8 @@ import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 
+import { Square } from "lucide-react-native";
+
 import { createId } from "@/data/id";
 import { todayDateKey, calendarDaysBetween } from "@/domain/dates";
 import { createDiaper } from "@/domain/diapers";
@@ -21,13 +23,14 @@ import { formatWeight } from "@/domain/measure";
 import type { DiaperKind, Side, WeightUnit } from "@/domain/types";
 import { weightForAgeLms } from "@/domain/who";
 import { translate } from "@/i18n";
-import { formatAge, formatDay, percentileCopy } from "@/i18n/format";
+import { formatAge, formatDay, formatTimer, percentileCopy } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { clearDiaperToast, showDiaperToast, subscribeDiaperToast, type DiaperToast } from "@/ui/diaperToast";
 import { ActivityRow, activityLayouts } from "@/ui/ActivityRow";
 import { BottleIcon, DiaperIcon, SleepIcon } from "@/ui/icons";
 import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
+import { setInlineTimerVisible } from "@/ui/timerVisibility";
 import { Card, confirmAction, Disclaimer, Muted, Screen, Text } from "@/ui/ui";
 import { dataStamp, useRecentActivity, type ActivityItem } from "@/ui/useHomeLog";
 import { WeekChart } from "@/ui/WeekCharts";
@@ -54,6 +57,11 @@ export default function HomeScreen() {
   const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
     translate(app.locale, key, vars);
   const babyId = baby?.id ?? "";
+  const inlineTimer = (tab === "feed" && Boolean(runningFeed)) || (tab === "sleep" && Boolean(openSleep));
+  useEffect(() => {
+    setInlineTimerVisible(inlineTimer);
+    return () => setInlineTimerVisible(false);
+  }, [inlineTimer]);
   const stamp = `${dataStamp(app.feeds)}|${dataStamp(app.diapers)}|${dataStamp(app.sleeps)}`;
   const today = todayDateKey(new Date(now));
   const activity = useRecentActivity(babyId, tab, stamp);
@@ -224,6 +232,20 @@ export default function HomeScreen() {
     }
   };
 
+  const stopRunning = async () => {
+    const nowIso = new Date().toISOString();
+    if (active) await app.persistFeed(stopFeed(active, nowIso));
+    else if (bottle) {
+      await app.persistFeed({
+        ...bottle,
+        endedAt: nowIso,
+        bottleMl: bottle.bottleMl ?? latestBottleDefaults(app.feeds).ml,
+        bottleContents: bottle.bottleContents ?? "formula",
+        updatedAt: nowIso,
+      });
+    } else if (openSleep) await app.persistSleep({ ...openSleep, endedAt: nowIso, updatedAt: nowIso });
+  };
+
   const showTab = (value: "feed" | "change" | "sleep") => {
     tapHaptic();
     setChooser(false);
@@ -296,7 +318,17 @@ export default function HomeScreen() {
                 );
               })}
             </View>
-            {tab === "feed" ? (
+            {tab === "feed" && runningFeed ? (
+              <Pressable accessibilityRole="button" onPress={() => router.push("/timer")} style={[styles.live, { backgroundColor: colors.feed }]}>
+                <Text style={[styles.liveText, { color: colors.onAccent }]}>
+                  {active ? (endingSide(active) === "right" ? t("right") : t("left")) : t("bottle")} {formatTimer(Math.max(0, now - Date.parse(runningFeed.startedAt)))}
+                </Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={t("homeStop")} hitSlop={8} onPress={() => void stopRunning()}>
+                  <Square color={colors.onAccent} size={18} strokeWidth={2.4} fill={colors.onAccent} />
+                </Pressable>
+              </Pressable>
+            ) : null}
+            {tab === "feed" && !runningFeed ? (
               <View style={styles.choices}>
                 <ChoiceButton label={t("left")} color={colors.onAccent} background={colors.feed} onPress={() => void startSide("left")} />
                 <ChoiceButton label={t("right")} color={colors.onAccent} background={colors.feed} onPress={() => void startSide("right")} />
@@ -315,7 +347,17 @@ export default function HomeScreen() {
                 <Text style={[styles.startText, { color: colors.onAccent }]}>{t("homeLog")}</Text>
               </Pressable>
             ) : null}
-            {tab === "sleep" ? (
+            {tab === "sleep" && openSleep ? (
+              <Pressable accessibilityRole="button" onPress={() => router.push("/timer")} style={[styles.live, { backgroundColor: colors.sleep }]}>
+                <Text style={[styles.liveText, { color: colors.onAccent }]}>
+                  {formatTimer(Math.max(0, now - Date.parse(openSleep.startedAt)))}
+                </Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={t("homeStop")} hitSlop={8} onPress={() => void stopRunning()}>
+                  <Square color={colors.onAccent} size={18} strokeWidth={2.4} fill={colors.onAccent} />
+                </Pressable>
+              </Pressable>
+            ) : null}
+            {tab === "sleep" && !openSleep ? (
               <Pressable accessibilityRole="button" onPress={() => void startSleepNow()} style={[styles.start, { backgroundColor: colors.sleep }]}>
                 <Text style={[styles.startText, { color: colors.onAccent }]}>{t("homeStart")}</Text>
               </Pressable>
@@ -550,6 +592,8 @@ const styles = StyleSheet.create({
   },
   tileLabel: { fontSize: 16, fontWeight: "800", textAlign: "center" },
   start: { minHeight: 56, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  live: { minHeight: 56, borderRadius: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16 },
+  liveText: { fontSize: 20, fontWeight: "800" },
   timerBox: { borderRadius: 16, borderWidth: 2, padding: 12, gap: 10, alignItems: "center" },
   timerTap: { alignSelf: "stretch", alignItems: "center" },
   mlRow: { alignSelf: "stretch", flexDirection: "row", gap: 8, alignItems: "center" },
