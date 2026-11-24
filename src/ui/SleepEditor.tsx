@@ -106,9 +106,9 @@ export function SleepEditor({
                   setOngoing(!ongoing);
                 })();
               }}
-              style={[styles.ongoing, { borderColor: colors.line, backgroundColor: ongoing ? colors.sleep : colors.card }]}
+              style={[styles.ongoing, { backgroundColor: ongoing ? "#1A140C" : colors.sleep }]}
             >
-              <Text style={{ color: ongoing ? colors.onAccent : colors.ink, fontWeight: "800", fontSize: 14 }}>{t("ongoing")}</Text>
+              <Text style={{ color: ongoing ? colors.sleep : colors.onAccent, fontWeight: "800", fontSize: 15 }}>{t("ongoing")}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -132,7 +132,7 @@ export function SleepEditor({
 const styles = StyleSheet.create({
   content: { flex: 1, paddingHorizontal: 12, paddingTop: 8, gap: 6 },
   block: { gap: 6 },
-  endRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 32 },
-  ongoing: { minHeight: 32, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  endRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 48 },
+  ongoing: { minHeight: 48, paddingHorizontal: 16, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   delete: { marginTop: "auto", minHeight: 48, alignItems: "center", justifyContent: "center", marginHorizontal: -12 },
 });
