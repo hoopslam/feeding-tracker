@@ -15,7 +15,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ChevronLeftIcon } from "@/ui/icons";
 import { SyncBanner } from "@/ui/SyncBanner";
-import { TimerPill } from "@/ui/TimerPill";
 import { fontFamily, fontForWeight, SurfaceProvider, useColors, useThemeMode, type Colors } from "@/ui/theme";
 
 export function Text({ style, ...props }: TextProps) {
@@ -56,9 +55,6 @@ export function Screen({
         ) : (
           <View style={{ height: padBottom ? insets.bottom : 0 }} />
         )}
-      </View>
-      <View pointerEvents="box-none" style={[styles.timerOverlay, { top: insets.top + 6 }]}>
-        <TimerPill />
       </View>
     </View>
   );
@@ -332,7 +328,6 @@ export function useThemeColors(): Colors {
 const styles = StyleSheet.create({
   root: { flex: 1, alignItems: "center" },
   column: { flex: 1, width: "100%", maxWidth: 480 },
-  timerOverlay: { position: "absolute", left: 88, right: 88, alignItems: "center", zIndex: 20 },
   flex: { flex: 1 },
   footer: { borderTopWidth: 1, paddingHorizontal: 16, paddingTop: 12, gap: 8 },
   nav: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, minHeight: 48 },

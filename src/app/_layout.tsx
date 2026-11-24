@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { View } from "react-native";
 import { Stack } from "expo-router/stack";
 import { usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -16,6 +17,7 @@ import { AppStateProvider, useApp } from "@/state/AppState";
 import { authCallbackFromUrl } from "@/sync/authCallback";
 import { inviteCodeFromUrl } from "@/sync/config";
 import { useColors, useThemeMode } from "@/ui/theme";
+import { TimerPill } from "@/ui/TimerPill";
 import { Screen, Title, Muted } from "@/ui/ui";
 
 import "../global.css";
@@ -92,7 +94,7 @@ function RootNavigator() {
   }
 
   return (
-    <>
+    <View style={{ flex: 1 }}>
       <StatusBar style={mode === "night" ? "light" : "dark"} />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
@@ -114,6 +116,7 @@ function RootNavigator() {
         <Stack.Screen name="weight/new" />
         <Stack.Screen name="weight/[id]" />
       </Stack>
-    </>
+      <TimerPill />
+    </View>
   );
 }
