@@ -101,6 +101,7 @@ function RootNavigator() {
         <Stack.Screen name="baby" />
         <Stack.Screen name="sources" />
         <Stack.Screen name="contrast" options={{ presentation: "fullScreenModal", headerShown: false }} />
+        <Stack.Screen name="timer" options={{ presentation: "modal" }} />
         <Stack.Screen name="bottle" options={{ presentation: "modal" }} />
         <Stack.Screen name="feed/pick" options={{ presentation: "modal" }} />
         <Stack.Screen name="diaper/pick" options={{ presentation: "modal" }} />

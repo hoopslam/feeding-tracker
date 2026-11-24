@@ -1,6 +1,5 @@
-import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { isoToLocalParts, localDateTimeToIso, todayDateKey } from "@/domain/dates";
@@ -28,7 +27,6 @@ export function FeedEditor({
   onSave: (feed: Feed) => Promise<void>;
 }) {
   const colors = useColors();
-  const router = useRouter();
   const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
   const initialParts = existing ? isoToLocalParts(existing.startedAt) : null;
   const initialTotals = existing?.kind === "breast" ? sideTotalsMs(existing, Date.now()) : null;
@@ -122,14 +120,23 @@ export function FeedEditor({
               createdAt: existing?.createdAt,
             });
       await onSave(feed);
-      router.back();
     } catch {
       setError(kind === "bottle" ? t("invalidMl") : t("invalidDuration"));
     }
   };
 
+  const skipSave = useRef(true);
+  useEffect(() => {
+    if (skipSave.current) {
+      skipSave.current = false;
+      return;
+    }
+    const handle = setTimeout(() => void save(), 400);
+    return () => clearTimeout(handle);
+  }, [kind, date, time, firstSide, leftMin, rightMin, endDate, endTime, endEdited, ml, contents, note]);
+
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <View style={styles.content}>
       <Choice
         value={kind}
         onChange={(value) => setKind(value as FeedKind)}
@@ -261,14 +268,13 @@ export function FeedEditor({
         <TextField label={t("note")} value={note} onChangeText={setNote} />
       </View>
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-      <BigButton label={t("save")} onPress={() => void save()} background={colors.primary} color={colors.onPrimary} />
       <Disclaimer text={t("disclaimerShort")} />
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, gap: 16, paddingBottom: 48 },
+  content: { flex: 1, padding: 16, gap: 8, justifyContent: "center" },
   block: { gap: 6 },
   delete: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
 });
