@@ -30,7 +30,7 @@ import { ActivityRow, activityLayouts } from "@/ui/ActivityRow";
 import { BottleIcon, DiaperIcon, SleepIcon } from "@/ui/icons";
 import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
-import { setInlineTimerVisible } from "@/ui/timerVisibility";
+import { setHomeTab } from "@/ui/timerVisibility";
 import { Card, confirmAction, Disclaimer, Muted, Screen, Text } from "@/ui/ui";
 import { dataStamp, useRecentActivity, type ActivityItem } from "@/ui/useHomeLog";
 import { WeekChart } from "@/ui/WeekCharts";
@@ -57,11 +57,6 @@ export default function HomeScreen() {
   const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
     translate(app.locale, key, vars);
   const babyId = baby?.id ?? "";
-  const inlineTimer = (tab === "feed" && Boolean(runningFeed)) || (tab === "sleep" && Boolean(openSleep));
-  useEffect(() => {
-    setInlineTimerVisible(inlineTimer);
-    return () => setInlineTimerVisible(false);
-  }, [inlineTimer]);
   const stamp = `${dataStamp(app.feeds)}|${dataStamp(app.diapers)}|${dataStamp(app.sleeps)}`;
   const today = todayDateKey(new Date(now));
   const activity = useRecentActivity(babyId, tab, stamp);
@@ -86,7 +81,10 @@ export default function HomeScreen() {
   );
   useEffect(() => {
     void app.getSetting("homeTab").then((value) => {
-      if (value === "feed" || value === "change" || value === "sleep") setTab(value);
+      if (value === "feed" || value === "change" || value === "sleep") {
+        setHomeTab(value);
+        setTab(value);
+      }
     });
   }, [app]);
 
@@ -249,6 +247,7 @@ export default function HomeScreen() {
   const showTab = (value: "feed" | "change" | "sleep") => {
     tapHaptic();
     setChooser(false);
+    setHomeTab(value);
     setTab(value);
     void app.setSetting("homeTab", value);
   };

@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 import { Square } from "lucide-react-native";
 
 import { activeFeed, endingSide, latestBottleDefaults, openBottle, stopFeed } from "@/domain/feeds";
@@ -8,21 +8,24 @@ import { formatTimer } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { BottleIcon, SleepIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
-import { useInlineTimerVisible } from "@/ui/timerVisibility";
+import { isHomePath, useHomeTab } from "@/ui/timerVisibility";
 import { useNow } from "@/ui/useNow";
 
 export function TimerPill() {
   const app = useApp();
   const router = useRouter();
   const colors = useColors();
-  const hide = useInlineTimerVisible();
+  const tab = useHomeTab();
+  const onHome = isHomePath(usePathname());
   const breast = activeFeed(app.feeds);
   const bottle = openBottle(app.feeds);
   const sleep = activeSleep(app.sleeps);
   const feed = breast ?? bottle;
   const running = Boolean(feed || sleep);
   const now = useNow(running);
-  if (!running || hide) return null;
+  const inline =
+    onHome && ((tab === "feed" && Boolean(feed)) || (tab === "sleep" && Boolean(sleep) && !feed));
+  if (!running || inline) return null;
   const startedAt = feed?.startedAt ?? sleep?.startedAt ?? "";
   const elapsed = formatTimer(Math.max(0, now - Date.parse(startedAt)));
   const side = breast ? endingSide(breast) : null;
@@ -64,10 +67,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     minHeight: 48,
-    marginBottom: 6,
     paddingLeft: 16,
     paddingRight: 12,
     borderRadius: 24,
+    shadowColor: "#000",
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 4,
   },
   body: { flexDirection: "row", alignItems: "center", gap: 8 },
   label: { fontWeight: "800", fontSize: 21 },

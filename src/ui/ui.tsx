@@ -39,7 +39,6 @@ export function Screen({
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <View style={[styles.column, { paddingTop: insets.top }]}>
         <SyncBanner />
-        <TimerPill />
         <View style={styles.flex}>{children}</View>
         {footer ? (
           <View
@@ -57,6 +56,9 @@ export function Screen({
         ) : (
           <View style={{ height: padBottom ? insets.bottom : 0 }} />
         )}
+      </View>
+      <View pointerEvents="box-none" style={[styles.timerOverlay, { top: insets.top + 6 }]}>
+        <TimerPill />
       </View>
     </View>
   );
@@ -176,10 +178,12 @@ export function Choice({
   options,
   value,
   onChange,
+  dense = false,
 }: {
   options: { value: string; label: string; icon?: (color: string) => ReactNode }[];
   value: string;
   onChange: (value: string) => void;
+  dense?: boolean;
 }) {
   const colors = useColors();
   return (
@@ -194,6 +198,7 @@ export function Choice({
             onPress={() => onChange(option.value)}
             style={[
               styles.choiceItem,
+              dense ? styles.choiceDense : null,
               {
                 backgroundColor: selected ? colors.primary : "transparent",
                 flexDirection: option.icon ? "column" : "row",
@@ -207,7 +212,7 @@ export function Choice({
               style={{
                 color: selected ? colors.onAccent : colors.ink,
                 fontWeight: "700",
-                fontSize: option.icon ? 13 : 16,
+                fontSize: dense ? 15 : option.icon ? 13 : 16,
                 textAlign: "center",
               }}
             >
@@ -228,6 +233,7 @@ export function TextField({
   autoCapitalize,
   maxLength,
   label,
+  dense = false,
 }: {
   value: string;
   onChangeText: (value: string) => void;
@@ -236,6 +242,7 @@ export function TextField({
   autoCapitalize?: "none" | "characters";
   maxLength?: number;
   label: string;
+  dense?: boolean;
 }) {
   const colors = useColors();
   return (
@@ -251,6 +258,7 @@ export function TextField({
       autoCorrect={false}
       style={[
         styles.input,
+        dense ? styles.inputDense : null,
         { color: colors.ink, borderColor: colors.line, backgroundColor: colors.card },
       ]}
     />
@@ -324,6 +332,7 @@ export function useThemeColors(): Colors {
 const styles = StyleSheet.create({
   root: { flex: 1, alignItems: "center" },
   column: { flex: 1, width: "100%", maxWidth: 480 },
+  timerOverlay: { position: "absolute", left: 88, right: 88, alignItems: "center", zIndex: 20 },
   flex: { flex: 1 },
   footer: { borderTopWidth: 1, paddingHorizontal: 16, paddingTop: 12, gap: 8 },
   nav: { flexDirection: "row", alignItems: "center", paddingHorizontal: 8, minHeight: 48 },
@@ -338,6 +347,8 @@ const styles = StyleSheet.create({
   bigText: { fontSize: 20, fontWeight: "800", fontFamily: fontFamily.bold },
   choice: { flexDirection: "row", borderWidth: 1, borderRadius: 12, overflow: "hidden" },
   choiceItem: { flex: 1, minHeight: 64, alignItems: "center", justifyContent: "center", paddingVertical: 6 },
+  choiceDense: { minHeight: 40, paddingVertical: 2 },
   input: { minHeight: 52, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, fontSize: 18, fontFamily: fontFamily.regular },
+  inputDense: { minHeight: 40, fontSize: 16, paddingHorizontal: 12 },
   disclaimer: { fontSize: 13, lineHeight: 19, fontFamily: fontFamily.regular },
 });

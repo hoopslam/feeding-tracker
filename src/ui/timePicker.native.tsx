@@ -14,12 +14,14 @@ export function TimeField({
   onChange,
   locale,
   showLabel = true,
+  dense = false,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   locale: Locale;
   showLabel?: boolean;
+  dense?: boolean;
 }) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
@@ -40,9 +42,9 @@ export function TimeField({
         accessibilityRole="button"
         accessibilityLabel={label}
         onPress={() => setOpen(true)}
-        style={[styles.button, { borderColor: colors.line, backgroundColor: colors.card }]}
+        style={[styles.button, dense ? styles.dense : null, { borderColor: colors.line, backgroundColor: colors.card }]}
       >
-        <Text style={[styles.value, { color: colors.ink }]}>{formatClock(localDateTimeToIso("2026-06-15", safe), locale)}</Text>
+        <Text style={[styles.value, dense ? styles.denseText : null, { color: colors.ink }]}>{formatClock(localDateTimeToIso("2026-06-15", safe), locale)}</Text>
       </Pressable>
       {open ? (
         <DateTimePicker
@@ -76,6 +78,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     justifyContent: "center",
   },
+  dense: { minHeight: 40, borderRadius: 12, paddingHorizontal: 12 },
   value: { fontSize: 18, fontWeight: "700" },
+  denseText: { fontSize: 16 },
   done: { minHeight: 44, alignItems: "center", justifyContent: "center" },
 });

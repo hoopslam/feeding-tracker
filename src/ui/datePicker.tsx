@@ -12,6 +12,7 @@ export function DateField({
   nextLabel,
   allowFuture = false,
   showLabel = true,
+  dense = false,
 }: {
   label: string;
   value: string;
@@ -22,6 +23,7 @@ export function DateField({
   nextLabel: string;
   allowFuture?: boolean;
   showLabel?: boolean;
+  dense?: boolean;
 }) {
   const max = allowFuture ? "9999-12-31" : todayDateKey();
   return (
@@ -29,6 +31,7 @@ export function DateField({
       label={showLabel ? label : ""}
       value={value}
       max={max}
+      dense={dense}
       previousLabel={previousLabel}
       nextLabel={nextLabel}
       onChange={(next) => {
