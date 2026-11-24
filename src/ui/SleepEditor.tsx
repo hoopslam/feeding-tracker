@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { isoToLocalParts, localDateTimeToIso } from "@/domain/dates";
@@ -17,12 +17,16 @@ export function SleepEditor({
   babyId,
   existing,
   onSave,
+  canResume = false,
+  onPrepareResume,
 }: {
   locale: Locale;
   householdId: string;
   babyId: string;
   existing: Sleep | null;
   onSave: (row: Sleep) => Promise<void>;
+  canResume?: boolean;
+  onPrepareResume?: () => Promise<boolean>;
 }) {
   const colors = useColors();
   const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
@@ -33,15 +37,16 @@ export function SleepEditor({
   const [startTime, setStartTime] = useState(startParts.time);
   const [endDate, setEndDate] = useState(endParts.date);
   const [endTime, setEndTime] = useState(endParts.time);
+  const [ongoing, setOngoing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const save = async () => {
     const nowIso = new Date().toISOString();
     let startedAt: string;
-    let endedAt: string;
+    let endedAt: string | null;
     try {
       startedAt = localDateTimeToIso(startDate, startTime);
-      endedAt = localDateTimeToIso(endDate, endTime);
+      endedAt = ongoing ? null : localDateTimeToIso(endDate, endTime);
     } catch {
       setError(t("invalidDate"));
       return;
@@ -73,7 +78,7 @@ export function SleepEditor({
     }
     const handle = setTimeout(() => void save(), 400);
     return () => clearTimeout(handle);
-  }, [startDate, startTime, endDate, endTime]);
+  }, [startDate, startTime, endDate, endTime, ongoing]);
 
   return (
     <View style={styles.content}>
@@ -82,8 +87,32 @@ export function SleepEditor({
         <TimeField label={t("sleepStart")} showLabel={false} value={startTime} onChange={setStartTime} locale={locale} />
       </View>
       <View style={styles.block}>
-        <DateField label={t("sleepEnd")} value={endDate} onChange={setEndDate} locale={locale} previousLabel={t("dayBefore")} nextLabel={t("dayAfter")} />
-        <TimeField label={t("sleepEnd")} showLabel={false} value={endTime} onChange={setEndTime} locale={locale} />
+        {ongoing ? null : (
+          <>
+            <DateField label={t("sleepEnd")} value={endDate} onChange={setEndDate} locale={locale} previousLabel={t("dayBefore")} nextLabel={t("dayAfter")} />
+            <TimeField label={t("sleepEnd")} showLabel={false} value={endTime} onChange={setEndTime} locale={locale} />
+          </>
+        )}
+        {canResume ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: ongoing }}
+            onPress={() => {
+              void (async () => {
+                if (!ongoing && onPrepareResume && !(await onPrepareResume())) return;
+                if (ongoing) {
+                  const parts = isoToLocalParts(new Date().toISOString());
+                  setEndDate(parts.date);
+                  setEndTime(parts.time);
+                }
+                setOngoing(!ongoing);
+              })();
+            }}
+            style={[styles.ongoing, { borderColor: colors.line, backgroundColor: ongoing ? colors.sleep : colors.card }]}
+          >
+            <Text style={{ color: ongoing ? colors.onAccent : colors.ink, fontWeight: "800" }}>{t("ongoing")}</Text>
+          </Pressable>
+        ) : null}
       </View>
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
       <Disclaimer text={t("disclaimerShort")} />
@@ -94,5 +123,6 @@ export function SleepEditor({
 const styles = StyleSheet.create({
   content: { flex: 1, padding: 16, gap: 8, justifyContent: "center" },
   block: { gap: 8 },
+  ongoing: { minHeight: 44, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
   delete: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
 });

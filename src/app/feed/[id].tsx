@@ -1,7 +1,8 @@
 import { Pressable } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { isBreastOpen } from "@/domain/feeds";
+import { isBreastOpen, stopFeed } from "@/domain/feeds";
+import { activeSleep } from "@/domain/sleep";
 import { translate } from "@/i18n";
 import { useApp } from "@/state/AppState";
 import { FeedEditor } from "@/ui/FeedEditor";
@@ -29,6 +30,28 @@ export default function FeedScreen() {
       </Screen>
     );
   }
+
+  const latestFeed = [...app.feeds].sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+  const prepareResume = async () => {
+    const nowIso = new Date().toISOString();
+    const sleep = activeSleep(app.sleeps);
+    const other = app.feeds.find((item) => item.id !== feed.id && item.endedAt == null);
+    if (!sleep && !other) return true;
+    const ok = await confirmAction(t("replaceTimerTitle"), t("replaceTimerBody"), t("replaceTimerYes"), t("cancel"));
+    if (!ok) return false;
+    if (sleep) await app.persistSleep({ ...sleep, endedAt: nowIso, updatedAt: nowIso });
+    if (other?.kind === "breast") await app.persistFeed(stopFeed(other, nowIso));
+    else if (other) {
+      await app.persistFeed({
+        ...other,
+        endedAt: nowIso,
+        bottleMl: other.bottleMl ?? 90,
+        bottleContents: other.bottleContents ?? "formula",
+        updatedAt: nowIso,
+      });
+    }
+    return true;
+  };
 
   return (
     <Screen>
@@ -68,6 +91,8 @@ export default function FeedScreen() {
           householdId={app.householdId}
           babyId={baby.id}
           existing={feed}
+          canResume={latestFeed?.id === feed.id && feed.endedAt != null}
+          onPrepareResume={prepareResume}
           onSave={app.persistFeed}
         />
       )}

@@ -1,4 +1,4 @@
-import { Activity, Bug, CloudRain, Droplets, Heart, TrainFront, Waves } from "lucide-react-native";
+import { Activity, Bug, CloudRain, Droplets, Heart, TrainFront } from "lucide-react-native";
 
 /**
  * One row per Care sound.
@@ -8,7 +8,6 @@ export const AUDIO = {
   brown: require("../../assets/audio/brown.m4a"),
   heartbeat: require("../../assets/audio/heartbeat.m4a"),
   rain: require("../../assets/audio/rain.m4a"),
-  waves: require("../../assets/audio/waves.m4a"),
   waterflow: require("../../assets/audio/waterflow.m4a"),
   train: require("../../assets/audio/train.m4a"),
   crickets: require("../../assets/audio/crickets.m4a"),
@@ -19,7 +18,6 @@ export type SoundAsset = keyof typeof AUDIO;
 export const SOUNDS = [
   { id: "heartbeat", label: "sootheHeart", Icon: Heart, asset: "heartbeat" },
   { id: "brown", label: "sootheBrown", Icon: Activity, asset: "brown" },
-  { id: "waves", label: "sootheWaves", Icon: Waves, asset: "waves" },
   { id: "rain", label: "sootheRain", Icon: CloudRain, asset: "rain" },
   { id: "waterflow", label: "sootheWater", Icon: Droplets, asset: "waterflow" },
   { id: "train", label: "sootheTrain", Icon: TrainFront, asset: "train" },
