@@ -2,7 +2,7 @@
 
 Personal log for David Cho and his wife in Seoul. Feeds, wet and dirty diapers, sleep, weight, and height. Weight and height charts use WHO percentile bands. Day charts do not draw typical-range bands. One baby per household in the UI. English default, Korean key-aligned in `src/i18n/index.ts`. Not a store product.
 
-The handoff is [HANDOFF.md](HANDOFF.md). Latest APK: **v1.3.37-prototype** (`versionCode` 46), [feeding-tracker-1.3.37.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.37-prototype/feeding-tracker-1.3.37.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
+The handoff is [HANDOFF.md](HANDOFF.md). Latest APK: **v1.3.38-prototype** (`versionCode` 47), [feeding-tracker-1.3.38.apk](https://github.com/hoopslam/feeding-tracker/releases/download/v1.3.38-prototype/feeding-tracker-1.3.38.apk). Branch from `main` and open pull requests into `main`. Rules: [AGENTS.md](../AGENTS.md).
 
 ## Architecture
 
@@ -54,7 +54,7 @@ The Bottle control matches the side buttons and uses the Tabler baby-bottle icon
 
 The Sleep screen lists paged sleep history with the shared row, plus Start and Add a past sleep.
 
-Ranges stay descriptive. No “too much” or “not enough”. One-line disclaimer: not medical advice. It stays on Home, Data, and Settings. Edit screens leave it off.
+Ranges stay descriptive. No “too much” or “not enough”. One-line disclaimer: not medical advice. It stays on Home and Data. Settings and the edit screens leave it off.
 
 ## Release
 

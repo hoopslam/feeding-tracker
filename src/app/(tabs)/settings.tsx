@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import type { WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
@@ -9,7 +9,7 @@ import { AccountPanel } from "@/ui/AccountPanel";
 import { ThemeToggle } from "@/ui/ThemeToggle";
 import { PencilIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
-import { BigButton, Choice, Disclaimer, FieldLabel, InfoLine, Muted, Screen, Text, TextField, Title } from "@/ui/ui";
+import { BigButton, Choice, FieldLabel, Muted, Screen, Text, TextField, Title } from "@/ui/ui";
 import type { HouseholdChoice } from "@/sync/engine";
 
 export default function SettingsScreen() {
@@ -112,22 +112,6 @@ export default function SettingsScreen() {
           />
         </View>
         <View style={styles.block}>
-          <View style={styles.reminder}>
-            <View style={styles.grow}>
-              <FieldLabel>{t("careReminders")}</FieldLabel>
-              <Muted>{t("careRemindersHint")}</Muted>
-            </View>
-            <Switch
-              accessibilityLabel={t("careReminders")}
-              value={app.remindersEnabled}
-              onValueChange={(value) => void app.setRemindersEnabled(value)}
-              trackColor={{ true: colors.primary, false: colors.line }}
-              thumbColor={colors.onAccent}
-            />
-          </View>
-          {app.remindersDenied ? <Muted>{t("careRemindersDenied")}</Muted> : null}
-        </View>
-        <View style={styles.block}>
           <FieldLabel>{t("weightUnit")}</FieldLabel>
           <Choice
             value={app.weightUnit}
@@ -138,8 +122,6 @@ export default function SettingsScreen() {
             ]}
           />
         </View>
-        <InfoLine summary={t("aboutDeferred")} detail={t("deferredBody")} />
-        <Disclaimer text={t("disclaimerFull")} />
       </ScrollView>
     </Screen>
   );
@@ -151,6 +133,4 @@ const styles = StyleSheet.create({
   babyRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
   content: { padding: 20, gap: 16, paddingBottom: 40 },
   block: { gap: 6 },
-  reminder: { flexDirection: "row", alignItems: "center", gap: 12 },
-  grow: { flex: 1, gap: 4 },
 });

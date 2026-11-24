@@ -1,7 +1,5 @@
-import { doseDueOn, doseTitle, VACCINE_SCHEDULE } from "@/care/schedule";
 import { isIsoDate, localNoonFromDateKey } from "@/domain/dates";
-import type { Todo, VaccineRecord } from "@/domain/types";
-import type { Locale } from "@/i18n";
+import type { Todo } from "@/domain/types";
 
 export type ReminderPlan = {
   id: string;
@@ -19,24 +17,8 @@ export function reminderInstant(dueOn: string, now: Date): Date | null {
   return when;
 }
 
-export function reminderPlans(input: {
-  birthDate: string;
-  locale: Locale;
-  vaccines: readonly VaccineRecord[];
-  todos: readonly Todo[];
-  now: Date;
-}): ReminderPlan[] {
-  const doneCodes = new Set(
-    input.vaccines.filter((row) => row.deletedAt == null && row.doneOn).map((row) => row.code),
-  );
+export function reminderPlans(input: { todos: readonly Todo[]; now: Date }): ReminderPlan[] {
   const plans: ReminderPlan[] = [];
-  for (const item of VACCINE_SCHEDULE) {
-    if (doneCodes.has(item.code)) continue;
-    const dueOn = doseDueOn(input.birthDate, item);
-    const at = reminderInstant(dueOn, input.now);
-    if (!at) continue;
-    plans.push({ id: `vaccine:${item.code}`, title: doseTitle(item, input.locale), dueOn, at });
-  }
   for (const todo of input.todos) {
     if (todo.deletedAt != null || todo.doneOn || !todo.dueOn) continue;
     const at = reminderInstant(todo.dueOn, input.now);
