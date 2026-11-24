@@ -1,13 +1,12 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Pressable, RefreshControl, StyleSheet, TextInput, View } from "react-native";
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { todayDateKey, calendarDaysBetween } from "@/domain/dates";
 import { createDiaper } from "@/domain/diapers";
 import {
   activeFeed,
-  breastElapsedMs,
   endingSide,
   latestBottleDefaults,
   openBottle,
@@ -19,17 +18,17 @@ import { latestWeightDelta } from "@/domain/growth";
 import { activeSleep, startSleep } from "@/domain/sleep";
 import { describePercentile, zScore } from "@/domain/lms";
 import { formatWeight } from "@/domain/measure";
-import type { BottleContents, DiaperKind, Side, WeightUnit } from "@/domain/types";
+import type { DiaperKind, Side, WeightUnit } from "@/domain/types";
 import { weightForAgeLms } from "@/domain/who";
 import { translate } from "@/i18n";
-import { formatAge, formatDay, formatTimer, percentileCopy } from "@/i18n/format";
+import { formatAge, formatDay, percentileCopy } from "@/i18n/format";
 import { useApp } from "@/state/AppState";
 import { clearDiaperToast, showDiaperToast, subscribeDiaperToast, type DiaperToast } from "@/ui/diaperToast";
 import { ActivityRow, activityLayouts } from "@/ui/ActivityRow";
 import { BottleIcon, DiaperIcon, SleepIcon } from "@/ui/icons";
 import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
-import { Card, Disclaimer, Muted, Screen, Text } from "@/ui/ui";
+import { Card, confirmAction, Disclaimer, Muted, Screen, Text } from "@/ui/ui";
 import { dataStamp, useRecentActivity, type ActivityItem } from "@/ui/useHomeLog";
 import { WeekChart } from "@/ui/WeekCharts";
 import { useCoarseNow, useNow } from "@/ui/useNow";
@@ -43,28 +42,18 @@ export default function HomeScreen() {
   const [toast, setToast] = useState<DiaperToast | null>(null);
   const [tab, setTab] = useState<"feed" | "change" | "sleep">("feed");
   const [chooser, setChooser] = useState(false);
-  const [mlDraft, setMlDraft] = useState("");
-  const [breastHold, setBreastHold] = useState<ReturnType<typeof startBreastFeed> | null>(null);
   const busy = useRef(false);
   const baby = app.baby;
   const active = activeFeed(app.feeds);
-  const breast = breastHold ?? active;
   const bottle = openBottle(app.feeds);
   const openSleep = activeSleep(app.sleeps);
-  const ticking = useNow(breast != null || openSleep != null || bottle != null);
+  const runningFeed = active ?? bottle;
+  const ticking = useNow(runningFeed != null || openSleep != null);
   const coarse = useCoarseNow();
-  const now = breast != null || openSleep != null || bottle != null ? ticking : coarse;
+  const now = runningFeed != null || openSleep != null ? ticking : coarse;
   const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
     translate(app.locale, key, vars);
   const babyId = baby?.id ?? "";
-  useEffect(() => {
-    if (breastHold && active?.id === breastHold.id) setBreastHold(null);
-  }, [active, breastHold]);
-  const bottleId = bottle?.id ?? "";
-  useEffect(() => {
-    if (!bottleId) return;
-    setMlDraft(String(latestBottleDefaults(app.feeds).ml));
-  }, [bottleId]);
   const stamp = `${dataStamp(app.feeds)}|${dataStamp(app.diapers)}|${dataStamp(app.sleeps)}`;
   const today = todayDateKey(new Date(now));
   const activity = useRecentActivity(babyId, tab, stamp);
@@ -108,16 +97,61 @@ export default function HomeScreen() {
   const lms = weightAge >= 0 && weightAge <= 730 ? weightForAgeLms(baby.sex, weightAge) : null;
   const percentile = lms ? describePercentile(zScore(lms, weight.latestG / 1000)) : null;
   const signed = signedWeight(weight.deltaG, app.weightUnit);
-  const endedSleep = (nowIso: string) => {
-    if (!openSleep || Date.parse(nowIso) < Date.parse(openSleep.startedAt)) return [];
-    return [{ kind: "sleep" as const, row: { ...openSleep, endedAt: nowIso, updatedAt: nowIso } }];
+  const confirmReplace = async () => {
+    if (!runningFeed && !openSleep) return true;
+    return confirmAction(t("replaceTimerTitle"), t("replaceTimerBody"), t("replaceTimerYes"), t("cancel"));
+  };
+
+  const stoppedTimer = (nowIso: string) => {
+    const items: import("@/data/repository").SessionWrite[] = [];
+    if (openSleep && Date.parse(nowIso) >= Date.parse(openSleep.startedAt)) {
+      items.push({ kind: "sleep", row: { ...openSleep, endedAt: nowIso, updatedAt: nowIso } });
+    }
+    if (active) {
+      const stopped = stopFeed(active, nowIso);
+      if (stopped.endedAt) items.push({ kind: "feed", row: stopped });
+    } else if (bottle && Date.parse(nowIso) >= Date.parse(bottle.startedAt)) {
+      items.push({
+        kind: "feed",
+        row: {
+          ...bottle,
+          endedAt: nowIso,
+          bottleMl: bottle.bottleMl ?? latestBottleDefaults(app.feeds).ml,
+          bottleContents: bottle.bottleContents ?? "formula",
+          updatedAt: nowIso,
+        },
+      });
+    }
+    return items;
   };
 
   const startSide = async (side: Side) => {
-    if (busy.current || active) return;
+    if (busy.current) return;
+    if (active?.kind === "breast" && endingSide(active) === side) return;
+    if (active?.kind === "breast") {
+      busy.current = true;
+      tapHaptic();
+      try {
+        const nowIso = new Date().toISOString();
+        const next = startBreastFeed({
+          id: createId(),
+          householdId: app.householdId,
+          babyId: baby.id,
+          side,
+          nowIso,
+        });
+        await app.persistBatch([
+          { kind: "feed", row: stopFeed(active, nowIso) },
+          { kind: "feed", row: next },
+        ]);
+      } finally {
+        busy.current = false;
+      }
+      return;
+    }
+    if (!(await confirmReplace())) return;
     busy.current = true;
     tapHaptic();
-    setChooser(false);
     try {
       const nowIso = new Date().toISOString();
       const feed = startBreastFeed({
@@ -127,19 +161,18 @@ export default function HomeScreen() {
         side,
         nowIso,
       });
-      await app.persistBatch([...endedSleep(nowIso), { kind: "feed", row: feed }]);
+      await app.persistBatch([...stoppedTimer(nowIso), { kind: "feed", row: feed }]);
     } finally {
       busy.current = false;
     }
   };
 
   const startBottle = async () => {
-    if (busy.current) return;
+    if (busy.current || bottle) return;
+    if (!(await confirmReplace())) return;
     busy.current = true;
     tapHaptic();
-    setChooser(false);
     try {
-      if (openBottle(app.feeds)) return;
       const nowIso = new Date().toISOString();
       const feed = startBottleFeed({
         id: createId(),
@@ -147,9 +180,9 @@ export default function HomeScreen() {
         babyId: baby.id,
         nowIso,
         ml: latestBottleDefaults(app.feeds).ml,
-        contents: "formula",
+        contents: latestBottleDefaults(app.feeds).contents,
       });
-      await app.persistBatch([...endedSleep(nowIso), { kind: "feed", row: feed }]);
+      await app.persistBatch([...stoppedTimer(nowIso), { kind: "feed", row: feed }]);
     } finally {
       busy.current = false;
     }
@@ -170,89 +203,22 @@ export default function HomeScreen() {
         atIso: nowIso,
         nowIso,
       });
-      await app.persistBatch([...endedSleep(nowIso), { kind: "diaper", row }]);
+      await app.persistBatch([{ kind: "diaper", row }]);
       showDiaperToast(row.id);
     } finally {
       busy.current = false;
     }
   };
 
-  const setBottleContents = async (contents: BottleContents) => {
-    const bottle = openBottle(app.feeds);
-    if (!bottle || bottle.bottleContents === contents) return;
-    const nowIso = new Date().toISOString();
-    await app.persistFeed({ ...bottle, bottleContents: contents, updatedAt: nowIso });
-  };
-
-  const saveBottle = async () => {
-    const bottle = openBottle(app.feeds);
-    const ml = Math.round(Number(mlDraft));
-    if (!bottle || !Number.isFinite(ml) || ml < 1 || ml > 500) return;
-    const nowIso = new Date().toISOString();
-    if (Date.parse(nowIso) < Date.parse(bottle.startedAt)) return;
-    tapHaptic();
-    await app.persistFeed({
-      ...bottle,
-      endedAt: nowIso,
-      bottleMl: ml,
-      bottleContents: bottle.bottleContents ?? "formula",
-      updatedAt: nowIso,
-    });
-  };
-
-  const switchBreast = async () => {
-    if (busy.current || !active) return;
-    const side = endingSide(active);
-    if (side == null) return;
-    busy.current = true;
-    tapHaptic();
-    try {
-      const nowIso = new Date().toISOString();
-      if (Date.parse(nowIso) < Date.parse(active.startedAt)) return;
-      const next = startBreastFeed({
-        id: createId(),
-        householdId: app.householdId,
-        babyId: baby.id,
-        side: side === "left" ? "right" : "left",
-        nowIso,
-      });
-      setBreastHold(next);
-      await app.persistFeed(stopFeed(active, nowIso));
-      await app.persistFeed(next);
-    } finally {
-      busy.current = false;
-    }
-  };
-
-  const stopSleepNow = async () => {
-    if (!openSleep) return;
-    const nowIso = new Date().toISOString();
-    if (Date.parse(nowIso) < Date.parse(openSleep.startedAt)) return;
-    tapHaptic();
-    await app.persistSleep({ ...openSleep, endedAt: nowIso, updatedAt: nowIso });
-  };
-
   const startSleepNow = async () => {
     if (busy.current || openSleep) return;
+    if (runningFeed && !(await confirmReplace())) return;
     busy.current = true;
     tapHaptic();
     try {
       const nowIso = new Date().toISOString();
       const row = startSleep({ id: createId(), householdId: app.householdId, babyId: baby.id, nowIso });
-      const ended: import("@/data/repository").SessionWrite[] = [];
-      if (active) {
-        const stopped = stopFeed(active, nowIso);
-        if (stopped.endedAt) ended.push({ kind: "feed", row: stopped });
-      }
-      if (bottle && Date.parse(nowIso) >= Date.parse(bottle.startedAt)) {
-        const typed = Math.round(Number(mlDraft));
-        const ml = typed >= 1 && typed <= 500 ? typed : bottle.bottleMl ?? 90;
-        ended.push({
-          kind: "feed",
-          row: { ...bottle, endedAt: nowIso, bottleMl: ml, bottleContents: bottle.bottleContents ?? "formula", updatedAt: nowIso },
-        });
-      }
-      await app.persistBatch([...ended, { kind: "sleep", row }]);
+      await app.persistBatch([...stoppedTimer(nowIso), { kind: "sleep", row }]);
     } finally {
       busy.current = false;
     }
@@ -330,88 +296,12 @@ export default function HomeScreen() {
                 );
               })}
             </View>
-            {tab === "feed" && breast ? (
-              <View key="breast-active" style={[styles.timerBox, { backgroundColor: colors.bg, borderColor: colors.feed }]}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    if (active) router.push(`/feed/${active.id}`);
-                  }}
-                  style={styles.timerTap}
-                >
-                  <Text style={[styles.timer, { color: colors.ink }]}>{formatTimer(breastElapsedMs(breast, now))}</Text>
-                  <Text style={{ color: colors.ink, fontWeight: "800", textAlign: "center" }}>
-                    {endingSide(breast) === "right" ? t("right") : t("left")}
-                  </Text>
-                </Pressable>
-                <View style={styles.choices}>
-                  <ChoiceButton label={t("switchSide")} color={colors.onAccent} background={colors.feed} onPress={() => void switchBreast()} />
-                  <ChoiceButton
-                    label={t("homeStop")}
-                    color={colors.onAccent}
-                    background={colors.feed}
-                    onPress={() => {
-                      if (!active || busy.current) return;
-                      void app.persistFeed(stopFeed(active, new Date().toISOString()));
-                    }}
-                  />
-                </View>
-              </View>
-            ) : null}
-            {tab === "feed" && bottle ? (
-              <View style={[styles.timerBox, { backgroundColor: colors.bg, borderColor: colors.feed }]}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    const ml = Math.round(Number(mlDraft));
-                    if (ml >= 1 && ml <= 500 && ml !== bottle.bottleMl) {
-                      void app.persistFeed({ ...bottle, bottleMl: ml, updatedAt: new Date().toISOString() });
-                    }
-                    router.push(`/feed/${bottle.id}`);
-                  }}
-                  style={styles.timerTap}
-                >
-                  <Text style={[styles.timer, { color: colors.ink }]}>
-                    {formatTimer(Math.max(0, now - Date.parse(bottle.startedAt)))}
-                  </Text>
-                </Pressable>
-                <View style={styles.choices}>
-                  <ChoiceButton
-                    label={t("formula")}
-                    color={(bottle.bottleContents ?? "formula") === "formula" ? colors.onAccent : colors.ink}
-                    background={(bottle.bottleContents ?? "formula") === "formula" ? colors.feed : colors.card}
-                    onPress={() => void setBottleContents("formula")}
-                  />
-                  <ChoiceButton
-                    label={t("breastMilk")}
-                    color={bottle.bottleContents === "breast_milk" ? colors.onAccent : colors.ink}
-                    background={bottle.bottleContents === "breast_milk" ? colors.feed : colors.card}
-                    onPress={() => void setBottleContents("breast_milk")}
-                  />
-                </View>
-                <View style={styles.mlRow}>
-                  <TextInput
-                    accessibilityLabel={t("bottleAmount")}
-                    value={mlDraft}
-                    onChangeText={setMlDraft}
-                    keyboardType="number-pad"
-                    style={[styles.mlInput, { color: colors.ink, borderColor: colors.line, backgroundColor: colors.card }]}
-                  />
-                  <ChoiceButton label={t("homeStop")} color={colors.onAccent} background={colors.feed} onPress={() => void saveBottle()} />
-                </View>
-              </View>
-            ) : null}
-            {tab === "feed" && !breast && !bottle && chooser ? (
+            {tab === "feed" ? (
               <View style={styles.choices}>
                 <ChoiceButton label={t("left")} color={colors.onAccent} background={colors.feed} onPress={() => void startSide("left")} />
                 <ChoiceButton label={t("right")} color={colors.onAccent} background={colors.feed} onPress={() => void startSide("right")} />
                 <ChoiceButton label={t("bottle")} color={colors.onAccent} background={colors.feed} onPress={() => void startBottle()} />
               </View>
-            ) : null}
-            {tab === "feed" && !breast && !bottle && !chooser ? (
-              <Pressable accessibilityRole="button" onPress={() => { tapHaptic(); setChooser(true); }} style={[styles.start, { backgroundColor: colors.feed }]}>
-                <Text style={[styles.startText, { color: colors.onAccent }]}>{t("homeStart")}</Text>
-              </Pressable>
             ) : null}
             {tab === "change" && chooser ? (
               <View style={styles.choices}>
@@ -425,35 +315,9 @@ export default function HomeScreen() {
                 <Text style={[styles.startText, { color: colors.onAccent }]}>{t("homeLog")}</Text>
               </Pressable>
             ) : null}
-            {tab === "sleep" && openSleep ? (
-              <View style={[styles.timerBox, { backgroundColor: colors.bg, borderColor: colors.sleep }]}>
-                <Pressable accessibilityRole="button" onPress={() => router.push(`/sleep/${openSleep.id}`)} style={styles.timerTap}>
-                  <Text style={[styles.timer, { color: colors.ink }]}>
-                    {formatTimer(Math.max(0, now - Date.parse(openSleep.startedAt)))}
-                  </Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={() => void stopSleepNow()} style={[styles.start, { backgroundColor: colors.sleep, alignSelf: "stretch" }]}>
-                  <Text style={[styles.startText, { color: colors.onAccent }]}>{t("homeStop")}</Text>
-                </Pressable>
-              </View>
-            ) : null}
-            {tab === "sleep" && !openSleep ? (
+            {tab === "sleep" ? (
               <Pressable accessibilityRole="button" onPress={() => void startSleepNow()} style={[styles.start, { backgroundColor: colors.sleep }]}>
                 <Text style={[styles.startText, { color: colors.onAccent }]}>{t("homeStart")}</Text>
-              </Pressable>
-            ) : null}
-            {tab !== "feed" && breast ? (
-              <Pressable accessibilityRole="button" onPress={() => showTab("feed")} style={[styles.compact, { borderColor: colors.line }]}>
-                <Text style={{ color: colors.ink, fontWeight: "800" }}>
-                  {t("homeFeed")} {formatTimer(breastElapsedMs(breast, now))}
-                </Text>
-              </Pressable>
-            ) : null}
-            {tab !== "sleep" && openSleep ? (
-              <Pressable accessibilityRole="button" onPress={() => showTab("sleep")} style={[styles.compact, { borderColor: colors.line }]}>
-                <Text style={{ color: colors.ink, fontWeight: "800" }}>
-                  {t("homeSleep")} {formatTimer(Math.max(0, now - Date.parse(openSleep.startedAt)))}
-                </Text>
               </Pressable>
             ) : null}
             {activity.length === 0 ? <Muted>{tab === "sleep" ? t("sleepEmpty") : tab === "change" ? t("changeEmpty") : t("noFeedsYet")}</Muted> : null}

@@ -31,6 +31,7 @@ const daySpec = {
   diaper: "#6BA37C",
   sleep: "#6B9AC4",
   growth: "#E6B85C",
+  contrastPaper: "#E8E0D0",
 } as const;
 
 const nightSpec = {
@@ -56,6 +57,7 @@ const nightSpec = {
   diaper: "#6BA37C",
   sleep: "#6B9AC4",
   growth: "#E6B85C",
+  contrastPaper: "#C4B8A4",
 } as const;
 
 const ON_BUTTON = "#1A140C";
@@ -99,6 +101,7 @@ function build(spec: typeof daySpec | typeof nightSpec) {
     change: spec.diaper,
     changeStrong: ON_BUTTON,
     growth: spec.growth,
+    contrastPaper: spec.contrastPaper,
     growthStrong: ON_BUTTON,
     primary: spec.primaryButton,
     primaryStrong: ON_BUTTON,

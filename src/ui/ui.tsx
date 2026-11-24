@@ -14,6 +14,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ChevronLeftIcon } from "@/ui/icons";
+import { SyncBanner } from "@/ui/SyncBanner";
+import { TimerPill } from "@/ui/TimerPill";
 import { fontFamily, fontForWeight, SurfaceProvider, useColors, useThemeMode, type Colors } from "@/ui/theme";
 
 export function Text({ style, ...props }: TextProps) {
@@ -36,6 +38,8 @@ export function Screen({
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
       <View style={[styles.column, { paddingTop: insets.top }]}>
+        <SyncBanner />
+        <TimerPill />
         <View style={styles.flex}>{children}</View>
         {footer ? (
           <View

@@ -13,7 +13,7 @@ import { ActivityRow, activityLayouts } from "@/ui/ActivityRow";
 import { tapHaptic } from "@/ui/haptics";
 import { SleepIcon } from "@/ui/icons";
 import { useColors } from "@/ui/theme";
-import { Muted, NavBar, Screen, Text } from "@/ui/ui";
+import { confirmAction, Muted, NavBar, Screen, Text } from "@/ui/ui";
 import { dataStamp, usePagedSleeps } from "@/ui/useHomeLog";
 import { useCoarseNow } from "@/ui/useNow";
 
@@ -49,6 +49,11 @@ export default function SleepPickScreen() {
 
   const begin = async () => {
     if (busy.current) return;
+    const feeding = activeFeed(app.feeds) ?? openBottle(app.feeds);
+    if (feeding) {
+      const ok = await confirmAction(t("replaceTimerTitle"), t("replaceTimerBody"), t("replaceTimerYes"), t("cancel"));
+      if (!ok) return;
+    }
     busy.current = true;
     tapHaptic();
     try {
@@ -71,7 +76,7 @@ export default function SleepPickScreen() {
         if (stopped.endedAt) ended.push({ kind: "feed", row: stopped });
       }
       const bottle = openBottle(app.feeds);
-      if (bottle && Date.parse(nowIso) >= Date.parse(bottle.startedAt)) {
+      if (bottle && !breast && Date.parse(nowIso) >= Date.parse(bottle.startedAt)) {
         ended.push({
           kind: "feed",
           row: {

@@ -1,6 +1,5 @@
-import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { StyleSheet, View } from "react-native";
 
 import { createId } from "@/data/id";
 import { isoToLocalParts, localDateTimeToIso } from "@/domain/dates";
@@ -9,7 +8,7 @@ import type { Sleep } from "@/domain/types";
 import { translate, type Locale } from "@/i18n";
 import { DateField } from "@/ui/datePicker";
 import { TimeField } from "@/ui/timePicker";
-import { BigButton, Disclaimer, Text } from "@/ui/ui";
+import { Disclaimer, Text } from "@/ui/ui";
 import { useColors } from "@/ui/theme";
 
 export function SleepEditor({
@@ -26,7 +25,6 @@ export function SleepEditor({
   onSave: (row: Sleep) => Promise<void>;
 }) {
   const colors = useColors();
-  const router = useRouter();
   const t = (key: Parameters<typeof translate>[1]) => translate(locale, key);
   const nowParts = isoToLocalParts(new Date().toISOString());
   const startParts = existing ? isoToLocalParts(existing.startedAt) : nowParts;
@@ -65,11 +63,20 @@ export function SleepEditor({
       return;
     }
     await onSave(next);
-    router.back();
   };
 
+  const skipSave = useRef(true);
+  useEffect(() => {
+    if (skipSave.current) {
+      skipSave.current = false;
+      return;
+    }
+    const handle = setTimeout(() => void save(), 400);
+    return () => clearTimeout(handle);
+  }, [startDate, startTime, endDate, endTime]);
+
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <View style={styles.content}>
       <View style={styles.block}>
         <DateField label={t("sleepStart")} value={startDate} onChange={setStartDate} locale={locale} previousLabel={t("dayBefore")} nextLabel={t("dayAfter")} />
         <TimeField label={t("sleepStart")} showLabel={false} value={startTime} onChange={setStartTime} locale={locale} />
@@ -79,14 +86,13 @@ export function SleepEditor({
         <TimeField label={t("sleepEnd")} showLabel={false} value={endTime} onChange={setEndTime} locale={locale} />
       </View>
       {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-      <BigButton label={t("save")} background={colors.sleep} color={colors.onAccent} onPress={() => void save()} />
       <Disclaimer text={t("disclaimerShort")} />
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, gap: 16, paddingBottom: 48 },
+  content: { flex: 1, padding: 16, gap: 8, justifyContent: "center" },
   block: { gap: 8 },
   delete: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
 });

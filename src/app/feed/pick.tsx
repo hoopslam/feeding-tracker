@@ -19,7 +19,7 @@ import { useApp } from "@/state/AppState";
 import { BottleIcon } from "@/ui/icons";
 import { tapHaptic } from "@/ui/haptics";
 import { useColors } from "@/ui/theme";
-import { Muted, NavBar, Screen, Text } from "@/ui/ui";
+import { confirmAction, Muted, NavBar, Screen, Text } from "@/ui/ui";
 import { dataStamp, usePagedFeeds } from "@/ui/useHomeLog";
 import { ActivityRow, activityLayouts } from "@/ui/ActivityRow";
 import { useCoarseNow } from "@/ui/useNow";
@@ -67,6 +67,11 @@ export default function FeedPickScreen() {
 
   const startBottle = async () => {
     if (busy.current) return;
+    const sleeping = activeSleep(app.sleeps);
+    if (sleeping) {
+      const ok = await confirmAction(t("replaceTimerTitle"), t("replaceTimerBody"), t("replaceTimerYes"), t("cancel"));
+      if (!ok) return;
+    }
     busy.current = true;
     tapHaptic();
     try {
@@ -85,13 +90,11 @@ export default function FeedPickScreen() {
         ml: defaults.ml,
         contents: defaults.contents,
       });
-      const sleeping = activeSleep(app.sleeps);
-      const ended =
-        sleeping && Date.parse(nowIso) >= Date.parse(sleeping.startedAt)
-          ? [{ kind: "sleep" as const, row: { ...sleeping, endedAt: nowIso, updatedAt: nowIso } }]
-          : [];
+      const nowStop = new Date().toISOString();
+      const sleepingNow = activeSleep(app.sleeps);
+      const ended = sleepingNow ? [{ kind: "sleep" as const, row: { ...sleepingNow, endedAt: nowStop, updatedAt: nowStop } }] : [];
       await app.persistBatch([...ended, { kind: "feed", row: feed }]);
-      router.replace(`/feed/${feed.id}`);
+      router.replace(`/timer`);
     } finally {
       busy.current = false;
     }
@@ -99,6 +102,11 @@ export default function FeedPickScreen() {
 
   const start = async (side: Side) => {
     if (busy.current) return;
+    const sleeping = activeSleep(app.sleeps);
+    if (sleeping) {
+      const ok = await confirmAction(t("replaceTimerTitle"), t("replaceTimerBody"), t("replaceTimerYes"), t("cancel"));
+      if (!ok) return;
+    }
     busy.current = true;
     tapHaptic();
     try {
@@ -115,11 +123,9 @@ export default function FeedPickScreen() {
         side,
         nowIso,
       });
-      const sleeping = activeSleep(app.sleeps);
-      const ended =
-        sleeping && Date.parse(nowIso) >= Date.parse(sleeping.startedAt)
-          ? [{ kind: "sleep" as const, row: { ...sleeping, endedAt: nowIso, updatedAt: nowIso } }]
-          : [];
+      const nowStop = new Date().toISOString();
+      const sleepingNow = activeSleep(app.sleeps);
+      const ended = sleepingNow ? [{ kind: "sleep" as const, row: { ...sleepingNow, endedAt: nowStop, updatedAt: nowStop } }] : [];
       await app.persistBatch([...ended, { kind: "feed", row: feed }]);
       router.back();
     } finally {
