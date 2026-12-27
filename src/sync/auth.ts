@@ -1,7 +1,7 @@
 import { authCallbackFromUrl } from "@/sync/authCallback";
 import { getSupabase } from "@/sync/client";
 
-export const EMAIL_REDIRECT_TO = "feedinglog://auth-callback";
+const EMAIL_REDIRECT_TO = "feedinglog://auth-callback";
 
 export async function sendEmailCode(email: string): Promise<void> {
   const { error } = await getSupabase().auth.signInWithOtp({
@@ -25,18 +25,9 @@ export async function verifyEmailCode(email: string, code: string): Promise<void
 
 /** Finish the email link. Returns false when the URL is not an auth callback. */
 export async function completeAuthFromUrl(url: string | null): Promise<boolean> {
-  const callback = authCallbackFromUrl(url);
-  if (!callback) return false;
-  const supabase = getSupabase();
-  if (callback.kind === "code") {
-    const { error } = await supabase.auth.exchangeCodeForSession(callback.code);
-    if (error) throw error;
-    return true;
-  }
-  const { error } = await supabase.auth.setSession({
-    access_token: callback.accessToken,
-    refresh_token: callback.refreshToken,
-  });
+  const code = authCallbackFromUrl(url);
+  if (!code) return false;
+  const { error } = await getSupabase().auth.exchangeCodeForSession(code);
   if (error) throw error;
   return true;
 }
