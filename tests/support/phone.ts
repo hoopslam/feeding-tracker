@@ -16,7 +16,7 @@ import type { TestServer } from "./server";
 type Call = keyof Remote;
 type Hook = (call: Call, args: readonly unknown[]) => void | Promise<void>;
 
-export class NetworkError extends Error {
+class NetworkError extends Error {
   constructor() {
     super("Network request failed");
   }

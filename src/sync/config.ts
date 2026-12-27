@@ -17,7 +17,7 @@ export function inviteLink(code: string): string {
   return `feedinglog://join?code=${code}`;
 }
 
-/** Eight characters, or six from an app build before 1.4. */
+/** Eight characters, or six from an app build up to 1.3.38. */
 export function normalizeInviteCode(code: string): string | null {
   const normalized = code.trim().toUpperCase();
   return /^([A-Z0-9]{6}|[A-Z0-9]{8})$/.test(normalized) ? normalized : null;
