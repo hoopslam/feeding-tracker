@@ -1,20 +1,41 @@
 # Supabase schema
 
-Apply this file on the Seoul project `feed tracker` (`https://mzcywfgoueflqorpaoil.supabase.co`):
+The phone keeps SQLite as the screen source of truth and syncs here while someone is signed in. The publishable key ships in the app. There is no service-role key in the repo.
 
-`migrations/20261025180000_household_sync.sql`
+## Migrations
 
-Then apply `migrations/20261025190000_harden_function_grants.sql`. It locks the household functions to signed-in users.
+Apply each file in `migrations/` once, in name order.
 
-Then apply `migrations/20261025200000_care_and_realtime.sql`. It adds `vaccine_records`, `todos`, and `diapers`, with the same membership policies, and makes sure babies, feeds, weights, diapers, household members, vaccine records, and todos are in the `supabase_realtime` publication.
+| File | What it adds |
+| --- | --- |
+| `20261025180000_household_sync` | Households, members, invites, babies, feeds, weights, and row level security |
+| `20261025190000_harden_function_grants` | Household functions for signed-in users only |
+| `20261025200000_care_and_realtime` | Diapers, vaccine records, to-dos, and the realtime publication |
+| `20261107084156_sleep_sessions` | Sleeps |
+| `20261110233000_heights` | Heights |
+| `20261227090000_sync_revisions` | A revision per household, which the app pulls by |
+| `20261227100000_household_security` | Stronger invites, leaving and removing members, tighter grants, same-household baby references |
+| `20261227110000_partner_notifications` | Push tokens and the notification job queue |
 
-The first file is the whole schema. Both are safe to run again. Do not apply an older init migration; that file was removed so it is not run twice.
+Apply `20261227090000` and `20261227100000` before installing an app build that needs them. Without them the new app shows a sync error, keeps every edit in its queue, and catches up once they are applied. Older app builds keep working after all three.
 
-The SQL creates households, members, invites, babies, feeds, weights, diapers, vaccine records, and todos. Row level security uses `is_member`. Invites are created with `create_invite()` and accepted with `accept_invite(code)`, both `SECURITY DEFINER`. Rows are soft-deleted. `updated_at` is set by the database. Realtime is enabled for babies, feeds, weights, diapers, household members, vaccine records, and todos.
+`20261227090000` takes a short exclusive lock on the synced tables while it numbers existing rows. `20261227100000` prints a warning if an existing row points at a baby in another household; the rest of the migration still applies.
 
-The phone keeps SQLite as the screen source of truth and syncs when someone is signed in. The publishable key ships in the app. There is no service-role key in the repo.
+`vaccine_records` and `todos` are no longer used by the app. Their rows are kept.
 
-Dashboard steps after the SQL is applied:
+## How it works
+
+- **Access.** Every table has row level security through `is_member`. Changes to membership and invites go only through functions. Rows are soft-deleted; clients cannot hard-delete.
+- **Revisions.** Each write to a synced table takes the next number from its household row and holds that lock until it commits, so revision order is commit order within a household. `updated_at` cannot give that, because it is the time the transaction began.
+- **Invites.** `create_invite(household)` makes an eight-character code that lasts seven days and works once. `create_invite()` without an argument makes six characters, for app builds up to 1.3.38. Ten wrong codes in 15 minutes lock an account out of `accept_invite` until the window passes. Its failures are returned as an HTTP 400 body instead of raised, because raising would roll back the recorded attempt.
+- **Members.** The owner can remove others. When the owner leaves, the caregiver who joined first becomes owner. The last member cannot leave.
+- **Notifications.** See [worker/README.md](../worker/README.md).
+
+## Tests
+
+`npm test` applies every migration to PGlite, which is Postgres in WebAssembly, and tests access, invites, revisions, and notifications in `tests/server`. `tests/sync` runs two simulated phones against it. PGlite has one connection, so the tests do not exercise two transactions competing for a lock.
+
+## Dashboard
 
 1. Authentication → Providers → Email: on. OTP length 6.
 2. Authentication → URL configuration: Site URL `feedinglog://`, redirect allow list `feedinglog://**`. The app sends email links to `feedinglog://auth-callback`. A 6-digit code still works if a later template shows `{{ .Token }}`.
