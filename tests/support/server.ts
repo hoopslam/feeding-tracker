@@ -27,7 +27,7 @@ const SUPABASE_SHIM = `
   create publication supabase_realtime;
 `;
 
-export function migrationFiles(): string[] {
+function migrationFiles(): string[] {
   return readdirSync(MIGRATIONS)
     .filter((name) => name.endsWith(".sql"))
     .sort();
@@ -79,9 +79,6 @@ export async function startServer(options: { until?: string } = {}) {
     close: () => db.close(),
   };
 }
-
-export const row = async <T>(tx: Transaction, sql: string, params: unknown[] = []): Promise<T> =>
-  (await tx.query<T>(sql, params)).rows[0]!;
 
 /** The value of a single-column, single-row query, such as an RPC call. */
 export async function value<T>(tx: Transaction, sql: string, params: unknown[] = []): Promise<T> {
