@@ -68,6 +68,20 @@ describe("uploading", () => {
     expect(await onServer("diapers", id)).toMatchObject({ note: "during" });
   });
 
+  it("keeps an undo that lands while the delete is uploading", async () => {
+    const { mom, dad } = await createPair(server);
+    const { id } = await mom.addDiaper();
+    await mom.sync();
+    await mom.editDiaper(id, { deletedAt: mom.nowIso() });
+    mom.network.after = once("updateRow", () => mom.editDiaper(id, { deletedAt: null }));
+    await mom.sync();
+    await mom.sync();
+    await dad.sync();
+    expect(await mom.repository.getDiaperById(id)).toMatchObject({ deletedAt: null });
+    expect(await onServer("diapers", id)).toMatchObject({ deleted_at: null });
+    expect(await dad.repository.getDiaperById(id)).toMatchObject({ deletedAt: null });
+  });
+
   it("keeps a partner's merged change when an edit lands during the merge", async () => {
     const { mom, dad } = await createPair(server);
     const { id } = await mom.addDiaper();

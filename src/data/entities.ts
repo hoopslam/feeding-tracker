@@ -225,7 +225,7 @@ export function sameContent<E extends SyncEntity>(entity: E, left: EntityRows[E]
 /**
  * Three-way merge of a row edited on this phone and on the server since `base`.
  *
- * - A delete on either side wins.
+ * - A delete on either side wins, unless this phone undid the delete it started from.
  * - A field changed on one side keeps that change.
  * - A field changed on both sides takes this phone's value: it reaches the server last.
  *
@@ -238,7 +238,8 @@ export function mergeRows<E extends SyncEntity>(
   local: EntityRows[E],
   remote: EntityRows[E],
 ): EntityRows[E] {
-  if (remote.deletedAt) return remote;
+  const restored = Boolean(base?.deletedAt) && !local.deletedAt;
+  if (remote.deletedAt && !restored) return remote;
   if (local.deletedAt) return { ...remote, deletedAt: local.deletedAt };
 
   const { fields, mergeTogether, isValid } = descriptorOf(entity);
@@ -247,7 +248,7 @@ export function mergeRows<E extends SyncEntity>(
   const take = (names: string[]) =>
     Object.fromEntries(names.map((field) => [field, (local as unknown as Record<string, unknown>)[field]]));
 
-  let merged = { ...remote };
+  let merged = restored ? { ...remote, deletedAt: null } : { ...remote };
   for (const group of [together, ...alone.map((field) => [field])]) {
     if (!base || group.some((field) => !sameField(entity, field, base, local))) {
       merged = { ...merged, ...take(group) };
