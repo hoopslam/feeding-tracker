@@ -1,73 +1,59 @@
-import { Pressable } from "react-native";
 import { Tabs } from "expo-router/js-tabs";
+import { Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { translate } from "@/i18n";
-import { useApp } from "@/state/AppState";
-import { TabIcon } from "@/ui/icons";
-import { useColors } from "@/ui/theme";
+import type { MessageKey } from "@/i18n";
+import { useT } from "@/state/settings";
+import { TAB_ICONS } from "@/ui/icons";
+import { TAB_BAR_HEIGHT } from "@/ui/tabs";
+import { fontFamily, useColors } from "@/ui/theme";
+
+const TABS: readonly { name: string; title: MessageKey; icon: keyof typeof TAB_ICONS }[] = [
+  { name: "index", title: "tabHome", icon: "home" },
+  { name: "history", title: "tabLogs", icon: "history" },
+  { name: "growth", title: "tabData", icon: "growth" },
+  { name: "care", title: "tabCare", icon: "care" },
+  { name: "settings", title: "settings", icon: "settings" },
+];
 
 export default function TabLayout() {
-  const { locale } = useApp();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const bottom = insets.bottom;
+  const t = useT();
   return (
     <Tabs
       safeAreaInsets={{ bottom: 0 }}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.ink,
-        tabBarInactiveTintColor: colors.muted,
+        tabBarActiveTintColor: colors.feedText,
+        tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
-          backgroundColor: colors.bg,
-          borderTopColor: colors.line,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: 56 + bottom,
-          paddingBottom: bottom,
+          height: TAB_BAR_HEIGHT + insets.bottom,
+          paddingBottom: insets.bottom,
           paddingTop: 4,
         },
-        tabBarLabelStyle: { fontSize: 13, fontWeight: "700", fontFamily: "PlusJakartaSans_700Bold" },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: "600", fontFamily: fontFamily.semibold },
         tabBarButton: ({ ref: _ref, ...props }) => (
           <Pressable {...props} android_ripple={{ color: "transparent", borderless: false, radius: 0 }} />
         ),
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: translate(locale, "tabLog"),
-          tabBarIcon: ({ color, size }) => <TabIcon name="home" color={String(color)} size={size} />,
-        }}
-      />
-      <Tabs.Screen
-        name="history"
-        options={{
-          title: translate(locale, "tabHistory"),
-          tabBarIcon: ({ color, size }) => <TabIcon name="history" color={String(color)} size={size} />,
-        }}
-      />
-      <Tabs.Screen
-        name="growth"
-        options={{
-          title: translate(locale, "tabGrowth"),
-          tabBarIcon: ({ color, size }) => <TabIcon name="growth" color={String(color)} size={size} />,
-        }}
-      />
-      <Tabs.Screen
-        name="care"
-        options={{
-          title: translate(locale, "tabCare"),
-          tabBarIcon: ({ color, size }) => <TabIcon name="care" color={String(color)} size={size} />,
-        }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: translate(locale, "settings"),
-          tabBarIcon: ({ color, size }) => <TabIcon name="settings" color={String(color)} size={size} />,
-        }}
-      />
+      {TABS.map(({ name, title, icon }) => {
+        const Icon = TAB_ICONS[icon];
+        return (
+          <Tabs.Screen
+            key={name}
+            name={name}
+            options={{
+              title: t(title),
+              tabBarIcon: ({ color, size }) => <Icon color={String(color)} size={size} />,
+            }}
+          />
+        );
+      })}
     </Tabs>
   );
 }

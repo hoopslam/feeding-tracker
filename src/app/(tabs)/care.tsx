@@ -1,137 +1,146 @@
-import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, type AudioPlayer } from "expo-audio";
 import { useRouter } from "expo-router";
-import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
-import { Pause, Play } from "lucide-react-native";
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 
-import { translate } from "@/i18n";
 import { AUDIO, SOUNDS, type SoundId } from "@/soothe/sounds";
-import { useApp } from "@/state/AppState";
+import { useT } from "@/state/settings";
 import { CARD_KINDS, ContrastThumb } from "@/ui/ContrastCards";
-import { useColors } from "@/ui/theme";
-import { Screen, Text } from "@/ui/ui";
+import { Button } from "@/ui/controls";
+import { PauseIcon, PlayIcon } from "@/ui/icons";
+import { Body, MAX_WIDTH, Screen, Section, TabHeader } from "@/ui/layout";
+import { Text } from "@/ui/text";
+import { radius, space, useColors } from "@/ui/theme";
 
 export default function CareScreen() {
-  const app = useApp();
-  const router = useRouter();
+  const t = useT();
+  return (
+    <Screen inTabs>
+      <TabHeader title={t("tabCare")} />
+      <Body>
+        <Section title={t("soothingSounds")}>
+          <Sounds />
+        </Section>
+        <Section title={t("sensoryCards")}>
+          <Cards />
+        </Section>
+      </Body>
+    </Screen>
+  );
+}
+
+/** One looping sound at a time. It keeps playing with the screen off, controlled from the lock screen. */
+function Sounds() {
   const colors = useColors();
-  const { width: screenWidth } = useWindowDimensions();
-  const tile = Math.floor((screenWidth - 40 - 12) / 2);
-  const soundSide = Math.floor((screenWidth - 40 - 20) / 3);
-  const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
-  const [sound, setSound] = useState<SoundId>("heartbeat");
+  const t = useT();
+  const [selectedId, setSelectedId] = useState<SoundId>("heartbeat");
   const player = useAudioPlayer(AUDIO.heartbeat);
-  const status = useAudioPlayerStatus(player);
+  const { playing } = useAudioPlayerStatus(player);
+  const selected = SOUNDS.find((sound) => sound.id === selectedId) ?? SOUNDS[0];
 
   useEffect(() => {
-    player.loop = true;
-    player.volume = 1;
-    void setAudioModeAsync({
+    setAudioModeAsync({
       playsInSilentMode: true,
       shouldPlayInBackground: true,
       interruptionMode: "doNotMixPersistent",
       allowsRecording: false,
       shouldRouteThroughEarpiece: false,
-    });
-  }, [player]);
+    })
+      // The sound still plays, but may stop on silent or when the phone locks.
+      .catch(() => undefined);
+  }, []);
 
-  const selected = SOUNDS.find((item) => item.id === sound) ?? SOUNDS[0];
+  const play = (sound: (typeof SOUNDS)[number]) => playLoop(player, t(sound.label), t("appName"));
 
-  const showOnLockScreen = (title: string) => {
-    player.setActiveForLockScreen(
-      true,
-      { title, artist: t("sootheTitle") },
-      { showSeekForward: false, showSeekBackward: false, showNextTrack: false, showPreviousTrack: false },
-    );
-  };
-
-  const choose = (id: SoundId) => {
-    const next = SOUNDS.find((item) => item.id === id);
-    if (!next) return;
-    const playing = status.playing;
-    setSound(id);
-    player.replace(AUDIO[next.asset]);
-    player.loop = true;
-    player.volume = 1;
-    if (playing) {
-      player.play();
-      player.updateLockScreenMetadata({ title: t(next.label), artist: t("sootheTitle") });
-    }
+  const choose = (sound: (typeof SOUNDS)[number]) => {
+    setSelectedId(sound.id);
+    player.replace(AUDIO[sound.id]);
+    if (playing) play(sound);
   };
 
   return (
-    <Screen padBottom={false}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={[styles.title, { color: colors.ink }]}>{t("sootheSounds")}</Text>
-        <View style={styles.grid}>
-          {SOUNDS.map((item) => {
-            const active = item.id === sound;
-            const Icon = item.Icon;
-            return (
-              <Pressable
-                key={item.id}
-                accessibilityRole="button"
-                accessibilityLabel={t(item.label)}
-                accessibilityState={{ selected: active }}
-                onPress={() => choose(item.id)}
-                style={[
-                  styles.square,
-                  { width: soundSide, height: soundSide, backgroundColor: active ? colors.primary : colors.card, borderColor: colors.line },
-                ]}
-              >
-                <Icon color={active ? colors.onPrimary : colors.ink} size={28} strokeWidth={2} />
-              </Pressable>
-            );
-          })}
-        </View>
-        <View style={styles.row}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={status.playing ? t("soothePause") : t("soothePlay")}
-            onPress={() => {
-              if (status.playing) {
-                player.pause();
-                return;
-              }
-              player.volume = 1;
-              player.loop = true;
-              showOnLockScreen(t(selected.label));
-              player.play();
-            }}
-            style={[styles.control, { backgroundColor: colors.ink }]}
-          >
-            {status.playing ? (
-              <Pause color={colors.bg} size={22} strokeWidth={2.4} fill={colors.bg} />
-            ) : (
-              <Play color={colors.bg} size={22} strokeWidth={2.4} fill={colors.bg} />
-            )}
-          </Pressable>
-        </View>
-        <Text style={[styles.title, { color: colors.ink, marginTop: 12 }]}>{t("sootheImages")}</Text>
-        <View style={styles.imageGrid}>
-          {CARD_KINDS.map((kind, index) => (
+    <>
+      <View accessibilityRole="radiogroup" accessibilityLabel={t("soothingSounds")} style={styles.sounds}>
+        {SOUNDS.map((sound) => {
+          const active = sound.id === selectedId;
+          const tone = active ? "onAccent" : "text";
+          return (
             <Pressable
-              key={kind}
-              accessibilityRole="button"
-              onPress={() => router.push({ pathname: "/contrast", params: { index: String(index) } })}
-              style={[styles.imageCell, { width: tile, height: tile }]}
+              key={sound.id}
+              accessibilityRole="radio"
+              accessibilityLabel={t(sound.label)}
+              accessibilityState={{ selected: active, checked: active }}
+              onPress={() => choose(sound)}
+              style={[
+                styles.sound,
+                { backgroundColor: active ? colors.feed : colors.surface, borderColor: active ? colors.feed : colors.border },
+              ]}
             >
-              <ContrastThumb kind={kind} size={tile} />
+              <sound.Icon color={colors[tone]} size={26} />
+              <Text variant="label" tone={tone} style={styles.soundName}>
+                {t(sound.label)}
+              </Text>
             </Pressable>
-          ))}
-        </View>
-      </ScrollView>
-    </Screen>
+          );
+        })}
+      </View>
+      <Button
+        label={t(playing ? "pause" : "play")}
+        icon={(color) => (playing ? <PauseIcon color={color} size={20} /> : <PlayIcon color={color} size={20} />)}
+        onPress={() => (playing ? player.pause() : play(selected))}
+      />
+    </>
+  );
+}
+
+function playLoop(player: AudioPlayer, title: string, artist: string): void {
+  player.loop = true;
+  player.setActiveForLockScreen(
+    true,
+    { title, artist },
+    { showSeekForward: false, showSeekBackward: false, showNextTrack: false, showPreviousTrack: false },
+  );
+  player.play();
+}
+
+function Cards() {
+  const router = useRouter();
+  const colors = useColors();
+  const t = useT();
+  const { width } = useWindowDimensions();
+  // Two columns, less the one-pixel border on each side of a card.
+  const size = Math.floor((Math.min(width, MAX_WIDTH) - space.xl * 2 - space.m) / 2) - 2;
+  return (
+    <View style={styles.cards}>
+      {CARD_KINDS.map((kind, index) => (
+        <Pressable
+          key={kind}
+          accessibilityRole="button"
+          accessibilityLabel={t("cardNumber", { number: index + 1 })}
+          onPress={() => router.push(`/contrast?index=${index}`)}
+          style={[styles.card, { borderColor: colors.outline }]}
+        >
+          <ContrastThumb kind={kind} size={size} />
+        </Pressable>
+      ))}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, gap: 10, paddingBottom: 24 },
-  title: { fontSize: 22, fontWeight: "800" },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  square: { borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  row: { flexDirection: "row", gap: 16, marginTop: 4, justifyContent: "center" },
-  control: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
-  imageGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  imageCell: { borderWidth: 1, borderColor: "black", overflow: "hidden" },
+  sounds: { flexDirection: "row", flexWrap: "wrap", gap: space.s },
+  sound: {
+    flexGrow: 1,
+    flexBasis: "30%",
+    minHeight: 88,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.xs,
+    padding: space.xs,
+  },
+  soundName: { textAlign: "center" },
+  cards: { flexDirection: "row", flexWrap: "wrap", gap: space.m },
+  card: { borderWidth: 1, borderRadius: radius.control, overflow: "hidden" },
 });

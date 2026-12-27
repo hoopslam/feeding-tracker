@@ -1,158 +1,80 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  bottleDurationMs,
   breastElapsedMs,
-  buildBottleFeed,
-  buildPastBreastFeed,
-  feedsOnDate,
-  nudgeOpenSegment,
-  setOpenSegmentStart,
+  latestBottleDefaults,
   pauseFeed,
   resumeFeed,
   sideTotalsMs,
+  startBottleFeed,
   startBreastFeed,
   stopFeed,
   suggestedNextSide,
-  summarizeFeeds,
-  switchSide,
 } from "@/domain/feeds";
-const ids = {
-  id: "feed-1",
-  householdId: "house-1",
-  babyId: "baby-1",
-};
+import type { Side } from "@/domain/types";
 
-describe("breastfeed timer", () => {
-  it("counts elapsed time from timestamps and skips a paused gap", () => {
+const ids = { id: "feed-1", householdId: "house-1", babyId: "baby-1" };
+const minutes = (count: number) => count * 60_000;
+
+describe("breastfeed time", () => {
+  it("comes from timestamps and skips a paused gap", () => {
     let feed = startBreastFeed({ ...ids, side: "left", nowIso: "2026-10-25T00:00:00.000Z" });
     feed = pauseFeed(feed, "2026-10-25T00:10:00.000Z");
     feed = resumeFeed(feed, "right", "2026-10-25T00:30:00.000Z");
-    const elapsed = breastElapsedMs(feed, Date.parse("2026-10-25T00:40:00.000Z"));
-    expect(elapsed).toBe(20 * 60_000);
-    expect(sideTotalsMs(feed, Date.parse("2026-10-25T00:40:00.000Z"))).toEqual({
-      left: 10 * 60_000,
-      right: 10 * 60_000,
-    });
+    const now = Date.parse("2026-10-25T00:40:00.000Z");
+    expect(breastElapsedMs(feed, now)).toBe(minutes(20));
+    expect(sideTotalsMs(feed, now)).toEqual({ left: minutes(10), right: minutes(10) });
   });
 
-  it("splits a session when the side changes", () => {
-    let feed = startBreastFeed({ ...ids, side: "left", nowIso: "2026-10-25T00:00:00.000Z" });
-    feed = switchSide(feed, "2026-10-25T00:05:00.000Z");
-    const totals = sideTotalsMs(feed, Date.parse("2026-10-25T00:12:00.000Z"));
-    expect(totals).toEqual({ left: 5 * 60_000, right: 7 * 60_000 });
-    feed = stopFeed(feed, "2026-10-25T00:12:00.000Z");
-    expect(feed.endedAt).toBe("2026-10-25T00:12:00.000Z");
-    expect(feed.segments.every((segment) => segment.endedAt)).toBe(true);
-  });
-
-  it("changes the open segment start instead of ticking", () => {
-    const feed = startBreastFeed({ ...ids, side: "right", nowIso: "2026-10-25T03:00:00.000Z" });
-    const nudged = nudgeOpenSegment(feed, -2, "2026-10-25T03:04:00.000Z");
-    expect(nudged.startedAt).toBe("2026-10-25T02:58:00.000Z");
-    expect(breastElapsedMs(nudged, Date.parse("2026-10-25T03:04:00.000Z"))).toBe(6 * 60_000);
-  });
-
-  it("sets the open start from a picked time and refuses an impossible one", () => {
-    let feed = startBreastFeed({ ...ids, side: "left", nowIso: "2026-10-25T03:00:00.000Z" });
-    feed = switchSide(feed, "2026-10-25T03:10:00.000Z");
-    const moved = setOpenSegmentStart(feed, "2026-10-25T03:12:00.000Z", "2026-10-25T03:20:00.000Z");
-    expect(moved.startedAt).toBe("2026-10-25T03:00:00.000Z");
-    expect(moved.segments[1]?.startedAt).toBe("2026-10-25T03:12:00.000Z");
-    const future = setOpenSegmentStart(feed, "2026-10-25T03:30:00.000Z", "2026-10-25T03:20:00.000Z");
-    expect(future).toBe(feed);
-    const overlap = setOpenSegmentStart(feed, "2026-10-25T03:05:00.000Z", "2026-10-25T03:20:00.000Z");
-    expect(overlap).toBe(feed);
-  });
-
-  it("ends a paused feed at the pause time", () => {
+  it("ends a paused feed at the pause", () => {
     let feed = startBreastFeed({ ...ids, side: "left", nowIso: "2026-10-25T00:00:00.000Z" });
     feed = pauseFeed(feed, "2026-10-25T00:08:00.000Z");
     feed = stopFeed(feed, "2026-10-25T00:20:00.000Z");
     expect(feed.endedAt).toBe("2026-10-25T00:08:00.000Z");
-    expect(breastElapsedMs(feed, Date.parse("2026-10-25T00:20:00.000Z"))).toBe(8 * 60_000);
+    expect(breastElapsedMs(feed, Date.parse("2026-10-25T00:20:00.000Z"))).toBe(minutes(8));
   });
 });
 
-describe("daily feed summary", () => {
-  it("totals bottles, side minutes, and the mean interval", () => {
-    const start = new Date(2026, 9, 25, 8, 0, 0, 0).toISOString();
-    const second = new Date(2026, 9, 25, 11, 30, 0, 0).toISOString();
-    const third = new Date(2026, 9, 25, 14, 0, 0, 0).toISOString();
-    const breast = buildPastBreastFeed({
-      ...ids,
-      nowIso: start,
-      startIso: start,
-      leftMinutes: 8,
-      rightMinutes: 6,
-      firstSide: "left",
-      note: null,
-    });
-    const bottleA = {
-      ...breast,
-      id: "b1",
-      kind: "bottle" as const,
-      startedAt: second,
-      endedAt: second,
-      segments: [],
-      bottleMl: 90,
-      bottleContents: "formula" as const,
-    };
-    const bottleB = { ...bottleA, id: "b2", startedAt: third, endedAt: third, bottleMl: 60 };
-    const summary = summarizeFeeds([bottleB, breast, bottleA], Date.parse(third));
-    expect(summary.feedCount).toBe(3);
-    expect(summary.bottleMl).toBe(150);
-    expect(summary.leftMinutes).toBe(8);
-    expect(summary.rightMinutes).toBe(6);
-    expect(summary.averageIntervalMinutes).toBe(180);
-    expect(feedsOnDate([breast, bottleA], "2026-10-25")).toHaveLength(2);
+describe("bottles", () => {
+  const start = "2026-10-27T08:00:00.000Z";
+  const bottle = (id: string, ml: number, endedAt: string | null) => ({
+    ...startBottleFeed({ ...ids, id, nowIso: start, ml, contents: "breast_milk" }),
+    endedAt,
+  });
+
+  it("starts from the latest finished bottle", () => {
+    expect(latestBottleDefaults([])).toEqual({ ml: 90, contents: "formula" });
+    const feeds = [bottle("old", 60, "2026-10-27T09:00:00.000Z"), bottle("new", 110, "2026-10-27T12:00:00.000Z"), bottle("open", 200, null)];
+    expect(latestBottleDefaults(feeds)).toEqual({ ml: 110, contents: "breast_milk" });
+  });
+
+  it("has no duration when the end equals the start", () => {
+    expect(bottleDurationMs(bottle("point", 90, start), 0)).toBeNull();
+    expect(bottleDurationMs(bottle("timed", 90, "2026-10-27T08:12:00.000Z"), 0)).toBe(minutes(12));
+    expect(bottleDurationMs(bottle("open", 90, null), Date.parse(start) + minutes(3))).toBe(minutes(3));
   });
 });
 
 describe("suggested next side", () => {
-  const at = "2026-10-27T08:00:00.000Z";
+  const breast = (id: string, side: Side, endedAt: string) =>
+    stopFeed(startBreastFeed({ ...ids, id, side, nowIso: "2026-10-27T08:00:00.000Z" }), endedAt);
 
-  function breast(id: string, firstSide: "left" | "right", endedAt: string, deletedAt: string | null = null) {
-    const feed = buildPastBreastFeed({
-      id,
-      householdId: ids.householdId,
-      babyId: ids.babyId,
-      nowIso: endedAt,
-      startIso: at,
-      leftMinutes: firstSide === "left" ? 5 : 0,
-      rightMinutes: firstSide === "right" ? 5 : 0,
-      firstSide,
-      note: null,
-    });
-    return deletedAt ? { ...feed, deletedAt, endedAt } : { ...feed, endedAt };
-  }
-
-  it("suggests the opposite of the side the last breastfeed ended on", () => {
-    expect(suggestedNextSide([breast("left-end", "left", "2026-10-27T09:00:00.000Z")])).toBe("right");
-    expect(suggestedNextSide([breast("right-end", "right", "2026-10-27T09:00:00.000Z")])).toBe("left");
-  });
-
-  it("uses the latest completed breastfeed when a bottle is newer", () => {
-    const bottle = buildBottleFeed({
-      id: "bottle",
-      householdId: ids.householdId,
-      babyId: ids.babyId,
-      nowIso: "2026-10-27T12:00:00.000Z",
-      ml: 90,
-      contents: "formula",
-      atIso: "2026-10-27T12:00:00.000Z",
-      note: null,
-    });
-    const older = breast("older", "left", "2026-10-27T08:00:00.000Z");
+  it("is the opposite of the side the latest breastfeed ended on, even after a bottle", () => {
+    const bottle = {
+      ...startBottleFeed({ ...ids, id: "bottle", nowIso: "2026-10-27T12:00:00.000Z", ml: 90, contents: "formula" }),
+      endedAt: "2026-10-27T12:10:00.000Z",
+    };
+    const older = breast("older", "left", "2026-10-27T08:10:00.000Z");
     const newer = breast("newer", "right", "2026-10-27T10:00:00.000Z");
+    expect(suggestedNextSide([older])).toBe("right");
     expect(suggestedNextSide([bottle, older, newer])).toBe("left");
   });
 
-  it("ignores an open timer and a deleted breastfeed", () => {
+  it("ignores a running timer and a deleted feed", () => {
     const open = startBreastFeed({ ...ids, side: "left", nowIso: "2026-10-27T12:00:00.000Z" });
-    const deleted = breast("gone", "right", "2026-10-27T11:00:00.000Z", "2026-10-27T11:30:00.000Z");
-    const kept = breast("kept", "left", "2026-10-27T09:00:00.000Z");
-    expect(suggestedNextSide([open, deleted, kept])).toBe("right");
+    const deleted = { ...breast("gone", "right", "2026-10-27T11:00:00.000Z"), deletedAt: "2026-10-27T11:30:00.000Z" };
+    expect(suggestedNextSide([open, deleted, breast("kept", "left", "2026-10-27T09:00:00.000Z")])).toBe("right");
     expect(suggestedNextSide([open])).toBeNull();
-    expect(suggestedNextSide([])).toBeNull();
   });
 });

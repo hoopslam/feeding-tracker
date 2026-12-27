@@ -1,140 +1,72 @@
-import { createContext, createElement, useContext, useSyncExternalStore, type ReactNode } from "react";
+import { useSyncExternalStore } from "react";
+import type { TextStyle } from "react-native";
 
 /**
- * Day is Warm Cream. Night is Midnight Amber.
- * Older names (bg, card, ink, feed, change, primary) point at these
- * so every screen follows the active theme.
- * Saved "light" and "system" migrate to day. Saved "dark" and "amber" migrate to night.
- * Category buttons use dark labels. Primary actions use onPrimary.
- * Every card uses the surface color. Night elevation is that surface plus a 1px border.
+ * Day is Warm Cream and Night is Midnight Amber. Every color in the app is named here.
+ *
+ * `feed`, `change`, and `sleep` are fills and marks; `onAccent` is the label on them.
+ * Yellow, green, and blue are too light to read as text on cream, so colored text uses the
+ * `*Text` pair. `theme.test.ts` checks the contrast of every pair the screens draw.
  */
-const daySpec = {
-  bgPrimary: "#F3ECE1",
-  surface: "#FAF5EC",
-  surfaceAlt: "#FAF5EC",
-  surfaceElevated: "#FAF5EC",
-  textPrimary: "#2B302C",
-  textSecondary: "#5F6962",
-  textOnAlt: "#2B302C",
-  mutedOnAlt: "#5F6962",
-  textInverse: "#FAF5EC",
-  borderDefault: "rgba(43,48,44,0.09)",
-  borderAlt: "rgba(43,48,44,0.09)",
-  borderSubtle: "rgba(43,48,44,0.09)",
-  primaryButton: "#E6B85C",
-  onPrimary: "#1A140C",
-  link: "#1A140C",
-  secondary: "#E6B85C",
-  success: "#6BA37C",
-  alert: "#8E3030",
-  feeding: "#E6B85C",
-  diaper: "#6BA37C",
+const shared = {
+  feed: "#E6B85C",
+  change: "#6BA37C",
   sleep: "#6B9AC4",
-  growth: "#E6B85C",
+  onAccent: "#1A140C",
+  pill: "#2B302C",
+  onPill: "#FAF5EC",
+  shadow: "#000000",
+  stoolYellow: "#E2B340",
+  stoolGreen: "#7A8F3A",
+  stoolBrown: "#8D5A32",
+  stoolBlack: "#241F1C",
+  stoolRed: "#C44536",
+  stoolWhite: "#F4F1E8",
+} as const;
+
+const day = {
+  ...shared,
+  bg: "#F3ECE1",
+  surface: "#FAF5EC",
+  text: "#2B302C",
+  textMuted: "#5F6962",
+  border: "rgba(43,48,44,0.09)",
+  outline: "rgba(43,48,44,0.32)",
+  feedText: "#7A5410",
+  changeText: "#37664A",
+  sleepText: "#315C85",
+  changeDirty: "#37664A",
+  danger: "#8E3030",
   contrastPaper: "#E8E0D0",
 } as const;
 
-const nightSpec = {
-  bgPrimary: "#13101D",
+const night: Colors = {
+  ...shared,
+  bg: "#13101D",
   surface: "#1D182B",
-  surfaceAlt: "#1D182B",
-  surfaceElevated: "#1D182B",
-  textPrimary: "#E8DFD3",
-  textSecondary: "#A39BB2",
-  textOnAlt: "#E8DFD3",
-  mutedOnAlt: "#A39BB2",
-  textInverse: "#1A140C",
-  borderDefault: "rgba(232,223,211,0.08)",
-  borderAlt: "rgba(232,223,211,0.08)",
-  borderSubtle: "rgba(232,223,211,0.08)",
-  primaryButton: "#E6B85C",
-  onPrimary: "#1A140C",
-  link: "#E6B85C",
-  secondary: "#8DA9C4",
-  success: "#749E82",
-  alert: "#E7A3A8",
-  feeding: "#E6B85C",
-  diaper: "#6BA37C",
-  sleep: "#6B9AC4",
-  growth: "#E6B85C",
+  text: "#E8DFD3",
+  textMuted: "#A39BB2",
+  border: "rgba(232,223,211,0.08)",
+  outline: "rgba(232,223,211,0.28)",
+  feedText: "#E6B85C",
+  changeText: "#6BA37C",
+  sleepText: "#6B9AC4",
+  changeDirty: "#B9D8C2",
+  danger: "#E7A3A8",
   contrastPaper: "#C4B8A4",
-} as const;
+};
 
-const ON_BUTTON = "#1A140C";
-
-function build(spec: typeof daySpec | typeof nightSpec) {
-  return {
-    bgPrimary: spec.bgPrimary,
-    surface: spec.surface,
-    surfaceElevated: spec.surfaceElevated,
-    textPrimary: spec.textPrimary,
-    textSecondary: spec.textSecondary,
-    textInverse: spec.textInverse,
-    borderDefault: spec.borderDefault,
-    borderSubtle: spec.borderSubtle,
-    primaryButton: spec.primaryButton,
-    onPrimary: spec.onPrimary,
-    link: spec.link,
-    secondary: spec.secondary,
-    success: spec.success,
-    feeding: spec.feeding,
-    diaper: spec.diaper,
-    sleep: spec.sleep,
-    bg: spec.bgPrimary,
-    card: spec.surface,
-    cardAlt: spec.surfaceAlt,
-    line: spec.borderDefault,
-    lineAlt: spec.borderAlt,
-    ink: spec.textPrimary,
-    inkAlt: spec.textOnAlt,
-    muted: spec.textSecondary,
-    mutedAlt: spec.mutedOnAlt,
-    pageCard: spec.surface,
-    pageLine: spec.borderDefault,
-    pageInk: spec.textPrimary,
-    pageMuted: spec.textSecondary,
-    onAccent: ON_BUTTON,
-    feed: spec.feeding,
-    feedStrong: ON_BUTTON,
-    bottle: spec.feeding,
-    bottleStrong: ON_BUTTON,
-    change: spec.diaper,
-    changeStrong: ON_BUTTON,
-    growth: spec.growth,
-    contrastPaper: spec.contrastPaper,
-    growthStrong: ON_BUTTON,
-    primary: spec.primaryButton,
-    primaryStrong: ON_BUTTON,
-    danger: spec.alert,
-    trash: "#D9776F",
-    onFill: "#FAF5EC",
-    dangerSoft: spec.surfaceElevated,
-    wash: spec.surfaceElevated,
-    bandWide: spec.feeding,
-    bandMid: spec.diaper,
-    bandWideStroke: spec.feeding,
-    bandMidStroke: spec.diaper,
-    stoolYellow: "#E2B340",
-    stoolGreen: "#7A8F3A",
-    stoolBrown: "#8D5A32",
-    stoolBlack: "#241F1C",
-    stoolRed: "#C44536",
-    stoolWhite: "#F4F1E8",
-  };
-}
-
-const day = build(daySpec);
-const night = build(nightSpec);
-
-export const palette = {
-  day,
-  night,
-  /** @deprecated Alias so older checks still compile. Day is the light theme. */
-  light: day,
-} as const;
-
-export type Colors = { [Key in keyof typeof palette.day]: string };
+export type Colors = { readonly [Key in keyof typeof day]: string };
 export type ThemeChoice = "day" | "night";
+
+export const palette: Record<ThemeChoice, Colors> = { day, night };
+
+export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 20, xxl: 32 } as const;
+
+export const radius = { control: 12, card: 16, round: 999 } as const;
+
+/** Smallest touch target, in dp. */
+export const TOUCH = 44;
 
 export const fontFamily = {
   regular: "PlusJakartaSans_400Regular",
@@ -143,23 +75,23 @@ export const fontFamily = {
   bold: "PlusJakartaSans_700Bold",
 } as const;
 
-export function fontForWeight(weight: unknown): string {
-  const value = String(weight ?? "400");
-  if (value === "700" || value === "800" || value === "900" || value === "bold") return fontFamily.bold;
-  if (value === "600" || value === "semibold") return fontFamily.semibold;
-  if (value === "500" || value === "medium") return fontFamily.medium;
-  return fontFamily.regular;
-}
+/** The weight is kept beside the family because Hangul falls back to the system font. */
+export const type = {
+  display: { fontFamily: fontFamily.bold, fontWeight: "700", fontSize: 56, lineHeight: 64, letterSpacing: -1.5 },
+  hero: { fontFamily: fontFamily.bold, fontWeight: "700", fontSize: 40, lineHeight: 48, letterSpacing: -1 },
+  title: { fontFamily: fontFamily.bold, fontWeight: "700", fontSize: 26, lineHeight: 32, letterSpacing: -0.4 },
+  heading: { fontFamily: fontFamily.bold, fontWeight: "700", fontSize: 18, lineHeight: 24 },
+  body: { fontFamily: fontFamily.regular, fontWeight: "400", fontSize: 16, lineHeight: 23 },
+  strong: { fontFamily: fontFamily.semibold, fontWeight: "600", fontSize: 16, lineHeight: 23 },
+  small: { fontFamily: fontFamily.regular, fontWeight: "400", fontSize: 14, lineHeight: 20 },
+  label: { fontFamily: fontFamily.semibold, fontWeight: "600", fontSize: 13, lineHeight: 18 },
+} as const satisfies Record<string, TextStyle>;
 
-/**
- * A saved choice stays. `day` and legacy `light` or `system` stay Day.
- * `night` and legacy `dark` or `amber` stay Night.
- * A missing setting is Night, the default for a new install.
- */
+export type TypeVariant = keyof typeof type;
+
+/** Night is the default for a new install. Older builds saved light, system, dark, and amber. */
 export function migrateTheme(saved: string | null | undefined): ThemeChoice {
-  if (saved === "day" || saved === "light" || saved === "system") return "day";
-  if (saved === "night" || saved === "dark" || saved === "amber") return "night";
-  return "night";
+  return saved === "day" || saved === "light" || saved === "system" ? "day" : "night";
 }
 
 let choice: ThemeChoice = "night";
@@ -179,33 +111,6 @@ export function useThemeChoice(): ThemeChoice {
   return useSyncExternalStore(subscribe, () => choice, () => choice);
 }
 
-export function useThemeMode(): ThemeChoice {
-  return useThemeChoice();
-}
-
-const SurfaceContext = createContext<"primary" | "alt">("primary");
-
-export function SurfaceProvider({ tone, children }: { tone: "primary" | "alt"; children: ReactNode }) {
-  return createElement(SurfaceContext.Provider, { value: tone }, children);
-}
-
 export function useColors(): Colors {
-  const base = palette[useThemeMode()];
-  if (useContext(SurfaceContext) !== "alt") return base;
-  return { ...base, ink: base.inkAlt, muted: base.mutedAlt, line: base.lineAlt, card: base.cardAlt };
-}
-
-export function contrastRatio(left: string, right: string): number {
-  const lighter = Math.max(relativeLuminance(left), relativeLuminance(right));
-  const darker = Math.min(relativeLuminance(left), relativeLuminance(right));
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-function relativeLuminance(hex: string): number {
-  const value = Number.parseInt(hex.slice(1), 16);
-  const channels = [(value >> 16) & 255, (value >> 8) & 255, value & 255].map((channel) => {
-    const srgb = channel / 255;
-    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  return palette[useThemeChoice()];
 }

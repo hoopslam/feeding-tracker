@@ -1,0 +1,243 @@
+import { useState, type ReactNode } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
+
+import { InfoIcon } from "@/ui/icons";
+import { Muted, Text } from "@/ui/text";
+import { radius, space, TOUCH, type, useColors } from "@/ui/theme";
+
+type ButtonKind = "primary" | "feed" | "change" | "sleep" | "secondary" | "danger";
+
+export function Button({
+  label,
+  onPress,
+  kind = "secondary",
+  icon,
+  busy = false,
+  disabled = false,
+  small = false,
+}: {
+  label: string;
+  onPress: () => void;
+  kind?: ButtonKind;
+  icon?: (color: string) => ReactNode;
+  /** Shows progress in place of the label and ignores taps. */
+  busy?: boolean;
+  disabled?: boolean;
+  small?: boolean;
+}) {
+  const colors = useColors();
+  const filled = kind !== "secondary" && kind !== "danger";
+  const fill = kind === "primary" ? colors.feed : filled ? colors[kind] : "transparent";
+  const tone = filled ? "onAccent" : kind === "danger" ? "danger" : "text";
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: disabled || busy, busy }}
+      disabled={disabled || busy}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.button,
+        small ? styles.small : null,
+        { backgroundColor: fill, borderColor: filled ? fill : colors.outline, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 },
+      ]}
+    >
+      {busy ? (
+        <ActivityIndicator color={colors[tone]} />
+      ) : (
+        <>
+          {icon?.(colors[tone])}
+          <Text variant="strong" tone={tone} style={styles.center}>
+            {label}
+          </Text>
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+export function IconButton({
+  label,
+  onPress,
+  children,
+  bordered = false,
+  disabled = false,
+}: {
+  label: string;
+  onPress: () => void;
+  children: ReactNode;
+  bordered?: boolean;
+  disabled?: boolean;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.icon,
+        bordered ? { borderWidth: 1, borderColor: colors.outline } : null,
+        { opacity: disabled ? 0.3 : pressed ? 0.6 : 1 },
+      ]}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+export function Choice<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  /** What is being chosen, for screen readers. */
+  label: string;
+  options: readonly { value: T; label: string; icon?: (color: string) => ReactNode }[];
+  /** Null while nothing has been chosen. */
+  value: T | null;
+  onChange: (value: T) => void;
+}) {
+  const colors = useColors();
+  return (
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      style={[styles.choice, { borderColor: colors.outline }]}
+    >
+      {options.map((option) => {
+        const selected = option.value === value;
+        const tone = selected ? "onAccent" : "text";
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="radio"
+            accessibilityLabel={option.label}
+            accessibilityState={{ selected, checked: selected }}
+            onPress={() => onChange(option.value)}
+            style={[styles.choiceItem, { backgroundColor: selected ? colors.feed : "transparent" }]}
+          >
+            {option.icon?.(colors[tone])}
+            <Text variant="strong" tone={tone} style={[styles.center, styles.choiceText]}>
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A visible label over one control. */
+export function Field({ label, hint, children }: { label: string; hint?: string | null; children: ReactNode }) {
+  return (
+    <View style={styles.field}>
+      <Text variant="label" tone="textMuted">
+        {label}
+      </Text>
+      {children}
+      {hint ? <Muted>{hint}</Muted> : null}
+    </View>
+  );
+}
+
+export function TextField({
+  label,
+  hint,
+  ...props
+}: Pick<
+  TextInputProps,
+  "value" | "onChangeText" | "placeholder" | "keyboardType" | "autoCapitalize" | "maxLength" | "autoComplete"
+> & { label: string; hint?: string | null }) {
+  const colors = useColors();
+  return (
+    <Field label={label} hint={hint}>
+      <TextInput
+        accessibilityLabel={label}
+        autoCorrect={false}
+        placeholderTextColor={colors.textMuted}
+        {...props}
+        style={[styles.input, { color: colors.text, borderColor: colors.outline, backgroundColor: colors.surface }]}
+      />
+    </Field>
+  );
+}
+
+/** A problem with what was entered or saved. Read out as soon as it appears. */
+export function Problem({ text }: { text: string | null }) {
+  if (!text) return null;
+  return (
+    <Text variant="strong" tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
+      {text}
+    </Text>
+  );
+}
+
+export function InfoLine({ summary, detail }: { summary: string; detail: string }) {
+  const colors = useColors();
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={summary}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        style={styles.info}
+      >
+        <InfoIcon color={colors.textMuted} size={18} />
+        <Muted style={styles.fill}>{summary}</Muted>
+      </Pressable>
+      {open ? <Muted>{detail}</Muted> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    minHeight: 52,
+    borderRadius: radius.control,
+    borderWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s,
+    paddingHorizontal: space.l,
+    paddingVertical: space.s,
+  },
+  small: { minHeight: TOUCH, paddingHorizontal: space.m },
+  icon: {
+    minWidth: TOUCH,
+    minHeight: TOUCH,
+    borderRadius: radius.round,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  center: { textAlign: "center", flexShrink: 1 },
+  fill: { flex: 1 },
+  choice: { flexDirection: "row", borderWidth: 1, borderRadius: radius.control, overflow: "hidden" },
+  choiceItem: {
+    flex: 1,
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2,
+    paddingHorizontal: space.xs,
+    paddingVertical: space.s,
+  },
+  choiceText: { fontSize: 15, lineHeight: 20 },
+  field: { gap: space.xs },
+  input: {
+    ...type.body,
+    lineHeight: undefined,
+    minHeight: 48,
+    borderWidth: 1,
+    borderRadius: radius.control,
+    paddingHorizontal: space.m,
+    paddingVertical: space.s,
+  },
+  info: { minHeight: TOUCH, flexDirection: "row", alignItems: "center", gap: space.s },
+});

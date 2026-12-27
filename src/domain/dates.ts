@@ -35,21 +35,6 @@ export function calendarDaysBetween(startDate: string, endDate: string): number 
   return Math.round((parseIsoDate(endDate) - parseIsoDate(startDate)) / 86_400_000);
 }
 
-/** Adds calendar months, clamping the day when the target month is shorter. */
-export function addMonths(iso: string, months: number): string {
-  if (!isIsoDate(iso)) throw new Error(`Invalid date: ${iso}`);
-  const match = DATE.exec(iso);
-  if (!match) throw new Error(`Invalid date: ${iso}`);
-  const year = Number(match[1]);
-  const monthIndex = Number(match[2]) - 1 + months;
-  const day = Number(match[3]);
-  const targetYear = year + Math.floor(monthIndex / 12);
-  const normalizedMonth = ((monthIndex % 12) + 12) % 12;
-  const lastDay = new Date(Date.UTC(targetYear, normalizedMonth + 1, 0)).getUTCDate();
-  const clamped = Math.min(day, lastDay);
-  return `${targetYear}-${String(normalizedMonth + 1).padStart(2, "0")}-${String(clamped).padStart(2, "0")}`;
-}
-
 export function addDays(iso: string, days: number): string {
   const utc = parseIsoDate(iso) + days * 86_400_000;
   const date = new Date(utc);
@@ -60,20 +45,16 @@ export function addDays(iso: string, days: number): string {
 }
 
 /** Local calendar date for an instant, using the device timezone. */
-export function localDateKey(iso: string, now: Date = new Date(iso)): string {
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+export function localDateKey(iso: string): string {
+  return dateKeyFromLocalDate(new Date(iso));
 }
 
 export function todayDateKey(now: Date = new Date()): string {
-  return localDateKey(now.toISOString(), now);
+  return dateKeyFromLocalDate(now);
 }
 
 /**
  * Local midnight inclusive through the next local midnight exclusive, as ISO instants.
- * Home uses this window so today's counts stay in SQL instead of scanning the log.
  */
 export function localDayIsoRange(dateKey: string): { startIso: string; endIso: string } {
   if (!isIsoDate(dateKey)) throw new Error(`Invalid date: ${dateKey}`);
@@ -112,16 +93,20 @@ export function localDateTimeToIso(date: string, time: string): string {
   return new Date(year, month - 1, day, hour, minute, 0, 0).toISOString();
 }
 
-export function isoToLocalParts(iso: string): { date: string; time: string } {
-  const date = new Date(iso);
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  const hh = String(date.getHours()).padStart(2, "0");
-  const mm = String(date.getMinutes()).padStart(2, "0");
-  return { date: `${y}-${m}-${d}`, time: `${hh}:${mm}` };
+/**
+ * The instant for a picked start. A time later than now on today's date means yesterday,
+ * so choosing 23:50 at 00:10 moves the start back across midnight.
+ */
+export function pickedStartIso(date: string, time: string, nowIso: string): string {
+  const picked = localDateTimeToIso(date, time);
+  const sameDay = date === localDateKey(nowIso);
+  if (!sameDay || Date.parse(picked) <= Date.parse(nowIso)) return picked;
+  return localDateTimeToIso(addDays(date, -1), time);
 }
 
-export function shiftMinutes(iso: string, minutes: number): string {
-  return new Date(Date.parse(iso) + minutes * 60_000).toISOString();
+export function isoToLocalParts(iso: string): { date: string; time: string } {
+  const date = new Date(iso);
+  const hh = String(date.getHours()).padStart(2, "0");
+  const mm = String(date.getMinutes()).padStart(2, "0");
+  return { date: dateKeyFromLocalDate(date), time: `${hh}:${mm}` };
 }

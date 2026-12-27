@@ -1,42 +1,85 @@
+import { View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import {
   ChartLine,
   ChevronLeft,
+  ChevronRight,
   Cloud,
+  CloudAlert,
+  CloudCheck,
+  CloudUpload,
   Droplet,
-  EllipsisVertical,
   HandHeart,
   History,
   House,
+  Info,
   Moon,
-  Pencil,
+  Pause,
+  Play,
+  Plus,
   Settings,
+  Smartphone,
+  Square,
   Sun,
-  Trash2,
   X,
+  type LucideIcon,
 } from "lucide-react-native";
 
+import type { DiaperKind } from "@/domain/types";
+
 /**
- * One icon set: Lucide, drawn with react-native-svg.
- * Change, bottle, and sleep use Tabler outlines (MIT): `diaper`, `baby-bottle`, and `zzz`.
- * The dirty mark uses `cloud`. Wet uses `droplet`.
+ * Lucide, plus three Tabler outlines (MIT, https://github.com/tabler/tabler-icons)
+ * drawn inline: `diaper`, `baby-bottle`, and `zzz`.
  */
 
 type IconProps = { color: string; size?: number };
 
-function glyph(Icon: typeof Sun, { color, size = 24 }: IconProps) {
-  return <Icon color={color} size={size} strokeWidth={2} />;
+function lucide(Icon: LucideIcon) {
+  return function Glyph({ color, size = 24 }: IconProps) {
+    return <Icon color={color} size={size} strokeWidth={2} />;
+  };
 }
 
-export function SunIcon(props: IconProps) {
-  return glyph(Sun, props);
+export const SunIcon = lucide(Sun);
+export const MoonIcon = lucide(Moon);
+export const PlayIcon = lucide(Play);
+export const PauseIcon = lucide(Pause);
+export const PlusIcon = lucide(Plus);
+export const InfoIcon = lucide(Info);
+export const ChevronLeftIcon = lucide(ChevronLeft);
+export const ChevronRightIcon = lucide(ChevronRight);
+export const CloseIcon = lucide(X);
+const WetIcon = lucide(Droplet);
+const DirtyIcon = lucide(Cloud);
+export const PhoneOnlyIcon = lucide(Smartphone);
+export const WaitingIcon = lucide(CloudUpload);
+export const SyncedIcon = lucide(CloudCheck);
+export const AttentionIcon = lucide(CloudAlert);
+
+export const TAB_ICONS = {
+  home: lucide(House),
+  history: lucide(History),
+  growth: lucide(ChartLine),
+  care: lucide(HandHeart),
+  settings: lucide(Settings),
+};
+
+export function StopIcon({ color, size = 18 }: IconProps) {
+  return <Square color={color} fill={color} size={size} strokeWidth={2} />;
 }
 
-export function MoonIcon(props: IconProps) {
-  return glyph(Moon, props);
+export function ChangeKindIcon({ kind, color, size = 24 }: IconProps & { kind: DiaperKind }) {
+  if (kind === "pee") return <WetIcon color={color} size={size} />;
+  if (kind === "poop") return <DirtyIcon color={color} size={size} />;
+  return (
+    <View style={{ flexDirection: "row" }}>
+      <WetIcon color={color} size={size * 0.75} />
+      <DirtyIcon color={color} size={size * 0.75} />
+    </View>
+  );
 }
 
-/** Tabler Icons `zzz`, MIT. https://github.com/tabler/tabler-icons */
+/** Tabler Icons `zzz`, MIT. */
 export function SleepIcon({ color, size = 24 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -46,15 +89,7 @@ export function SleepIcon({ color, size = 24 }: IconProps) {
   );
 }
 
-export function EllipsisIcon(props: IconProps) {
-  return glyph(EllipsisVertical, { size: 22, ...props });
-}
-
-export function GearIcon(props: IconProps) {
-  return glyph(Settings, props);
-}
-
-/** Tabler Icons `baby-bottle`, MIT. https://github.com/tabler/tabler-icons */
+/** Tabler Icons `baby-bottle`, MIT. */
 export function BottleIcon({ color, size = 24 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -65,66 +100,7 @@ export function BottleIcon({ color, size = 24 }: IconProps) {
   );
 }
 
-export function PencilIcon(props: IconProps) {
-  return glyph(Pencil, props);
-}
-
-export function ChevronLeftIcon(props: IconProps) {
-  return glyph(ChevronLeft, props);
-}
-
-export function TrashIcon(props: IconProps) {
-  return glyph(Trash2, props);
-}
-
-export function CloseIcon(props: IconProps) {
-  return glyph(X, props);
-}
-
-export function TabIcon({
-  name,
-  color,
-  size = 24,
-}: {
-  name: "home" | "history" | "growth" | "care" | "settings";
-  color: string;
-  size?: number;
-}) {
-  const Icon =
-    name === "home" ? House : name === "history" ? History : name === "growth" ? ChartLine : name === "settings" ? Settings : HandHeart;
-  return <Icon color={color} size={size} strokeWidth={2} />;
-}
-
-export function WetIcon(props: IconProps) {
-  return glyph(Droplet, props);
-}
-
-export function DirtyIcon(props: IconProps) {
-  return glyph(Cloud, props);
-}
-
-export function DiaperKindMarks({
-  kind,
-  color,
-  size = 22,
-}: {
-  kind: "pee" | "poop" | "both";
-  color: string;
-  size?: number;
-}) {
-  if (kind === "both") {
-    return (
-      <>
-        <WetIcon color={color} size={size} />
-        <DirtyIcon color={color} size={size} />
-      </>
-    );
-  }
-  if (kind === "pee") return <WetIcon color={color} size={size} />;
-  return <DirtyIcon color={color} size={size} />;
-}
-
-/** Tabler Icons `diaper`, MIT. https://github.com/tabler/tabler-icons */
+/** Tabler Icons `diaper`, MIT. */
 export function DiaperIcon({ color, size = 24 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">

@@ -3,65 +3,82 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { contrastRatio, palette } from "@/ui/theme";
+import { migrateTheme, palette, type Colors } from "@/ui/theme";
 
-const colors = palette.light;
+type Pair = [foreground: keyof Colors, background: keyof Colors];
 
-const surfaces = ["bg", "card", "dangerSoft", "wash"] as const;
-const pastels = ["feed", "bottle", "change", "growth", "primary"] as const;
-const pairs: [keyof typeof colors, keyof typeof colors][] = [
-  ["feedStrong", "feed"],
-  ["bottleStrong", "bottle"],
-  ["changeStrong", "change"],
-  ["growthStrong", "growth"],
-  ["primaryStrong", "primary"],
+const TEXT: Pair[] = [
+  ...(["text", "textMuted", "feedText", "changeText", "sleepText", "danger"] as const).flatMap(
+    (foreground): Pair[] => [
+      [foreground, "bg"],
+      [foreground, "surface"],
+    ],
+  ),
+  ["onAccent", "feed"],
+  ["onAccent", "change"],
+  ["onAccent", "sleep"],
+  ["onPill", "pill"],
 ];
 
-describe("light theme contrast", () => {
-  it("keeps ink and muted text at WCAG AA on night surfaces", () => {
-    for (const background of surfaces) {
-      expect(contrastRatio(colors.ink, colors[background]), `ink on ${background}`).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(colors.muted, colors[background]), `muted on ${background}`).toBeGreaterThanOrEqual(4.5);
-    }
+/** Icons and chart marks that carry meaning without a label beside them. */
+const GRAPHICS: Pair[] = [
+  ["feed", "pill"],
+  ["sleep", "pill"],
+  ["changeDirty", "surface"],
+];
+
+describe.each(["day", "night"] as const)("%s contrast", (theme) => {
+  const colors = palette[theme];
+
+  it.each(TEXT)("%s on %s is at least 4.5:1", (foreground, background) => {
+    expect(contrastRatio(colors[foreground], colors[background])).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("keeps dark labels and deep shades at WCAG AA on pastel fills", () => {
-    for (const fill of pastels) {
-      expect(contrastRatio(colors.onAccent, colors[fill]), `onAccent on ${fill}`).toBeGreaterThanOrEqual(4.5);
-    }
-    for (const [foreground, background] of pairs) {
-      expect(contrastRatio(colors[foreground], colors[background]), `${foreground} on ${background}`).toBeGreaterThanOrEqual(
-        4.5,
-      );
-    }
+  it.each(GRAPHICS)("%s on %s is at least 3:1", (foreground, background) => {
+    expect(contrastRatio(colors[foreground], colors[background])).toBeGreaterThanOrEqual(3);
   });
 
-  it("keeps danger text readable on the page, cards, and wash", () => {
-    expect(contrastRatio(colors.danger, colors.bg)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(colors.danger, colors.card)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(colors.danger, colors.wash)).toBeGreaterThanOrEqual(4.5);
+  it("draws wet and dirty in two different colors", () => {
+    expect(contrastRatio(colors.change, colors.changeDirty)).toBeGreaterThanOrEqual(1.8);
   });
 });
 
-describe("theme tokens are the only colors", () => {
-  it("keeps hex colors out of screens and components", () => {
-    const root = path.resolve(import.meta.dirname, "..");
-    const offenders: string[] = [];
-    const color = /["']#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})["']/g;
-    const walk = (dir: string) => {
-      for (const entry of readdirSync(dir)) {
-        const full = path.join(dir, entry);
-        if (statSync(full).isDirectory()) {
-          walk(full);
-          continue;
-        }
-        if (!/\.(ts|tsx)$/.test(entry) || full.endsWith(`${path.sep}theme.ts`)) continue;
-        const text = readFileSync(full, "utf8");
-        const found = text.match(color);
-        if (found) offenders.push(`${path.relative(root, full)}: ${found.join(", ")}`);
+it("keeps a saved theme and starts new installs on night", () => {
+  expect(["day", "light", "system"].map(migrateTheme)).toEqual(["day", "day", "day"]);
+  expect(["night", "dark", "amber", null, undefined].map(migrateTheme)).toEqual(Array(5).fill("night"));
+});
+
+it("keeps hex colors out of screens and components", () => {
+  const root = path.resolve(import.meta.dirname, "..");
+  const offenders: string[] = [];
+  const color = /["']#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3})["']/g;
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir)) {
+      const full = path.join(dir, entry);
+      if (statSync(full).isDirectory()) {
+        walk(full);
+        continue;
       }
-    };
-    walk(root);
-    expect(offenders).toEqual([]);
-  });
+      if (!/\.(ts|tsx)$/.test(entry) || full.endsWith(`${path.sep}theme.ts`)) continue;
+      const found = readFileSync(full, "utf8").match(color);
+      if (found) offenders.push(`${path.relative(root, full)}: ${found.join(", ")}`);
+    }
+  };
+  walk(root);
+  expect(offenders).toEqual([]);
 });
+
+/** WCAG 2 contrast ratio of two `#rrggbb` colors. */
+function contrastRatio(left: string, right: string): number {
+  const [lighter = 0, darker = 0] = [luminance(left), luminance(right)].sort((a, b) => b - a);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function luminance(hex: string): number {
+  const value = Number.parseInt(hex.slice(1), 16);
+  const [red = 0, green = 0, blue = 0] = [value >> 16, (value >> 8) & 255, value & 255].map((channel) => {
+    const srgb = channel / 255;
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}

@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from "react";
-import { AppState, FlatList, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
-import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
+import { useKeepAwake } from "expo-keep-awake";
+import { useRef } from "react";
+import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Ellipse, Line, Path, Rect } from "react-native-svg";
 
+import { useT } from "@/state/settings";
 import { CloseIcon } from "@/ui/icons";
-import { useColors } from "@/ui/theme";
+import { space, TOUCH, useColors } from "@/ui/theme";
 
+/** The cards are pure black on paper in both themes, for the strongest contrast. */
 const INK = "black";
-let paper = "black";
-const AWAKE = "engaging-images";
 
 export const CARD_KINDS = [
   "panda",
@@ -33,75 +34,28 @@ export const CARD_KINDS = [
   "flower",
 ] as const;
 
-export type CardKind = (typeof CARD_KINDS)[number];
+type CardKind = (typeof CARD_KINDS)[number];
 
 const LOOPED: CardKind[] = [CARD_KINDS[CARD_KINDS.length - 1], ...CARD_KINDS, CARD_KINDS[0]];
 
 export function ContrastThumb({ kind, size }: { kind: CardKind; size: number }) {
-  const colors = useColors();
-  return (
-    <View style={{ width: size, height: size, backgroundColor: colors.contrastPaper }}>
-      <CardArt kind={kind} width={size} height={size} />
-    </View>
-  );
+  return <CardArt kind={kind} width={size} height={size} />;
 }
 
-export function ContrastCards({
-  initialIndex,
-  onClose,
-  closeLabel,
-  playLabel,
-  pauseLabel,
-}: {
-  initialIndex: number;
-  onClose: () => void;
-  closeLabel: string;
-  playLabel: string;
-  pauseLabel: string;
-}) {
+/** One card per screen, swiped by hand. The last card leads back to the first. */
+export function ContrastCards({ initialIndex, onClose }: { initialIndex: number; onClose: () => void }) {
   const { width, height } = useWindowDimensions();
-  const count = CARD_KINDS.length;
-  const start = Math.min(Math.max(initialIndex, 0), count - 1);
-  const list = useRef<FlatList<CardKind>>(null);
+  const insets = useSafeAreaInsets();
   const colors = useColors();
-  const animate = useRef(false);
-  const [page, setPage] = useState(start + 1);
-  const [foreground, setForeground] = useState(AppState.currentState === "active");
+  const t = useT();
+  const list = useRef<FlatList<CardKind>>(null);
+  const count = CARD_KINDS.length;
+  useKeepAwake();
 
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (next) => setForeground(next === "active"));
-    return () => sub.remove();
-  }, []);
-
-  useEffect(() => {
-    if (!foreground) {
-      void deactivateKeepAwake(AWAKE);
-      return;
-    }
-    void activateKeepAwakeAsync(AWAKE);
-    return () => {
-      void deactivateKeepAwake(AWAKE);
-    };
-  }, [foreground]);
-
-  useEffect(() => {
-    const animated = animate.current;
-    animate.current = true;
-    list.current?.scrollToIndex({ index: page, animated });
-  }, [page]);
-
-  const land = (raw: number) => {
-    if (raw <= 0) {
-      animate.current = false;
-      setPage(count);
-      return;
-    }
-    if (raw >= count + 1) {
-      animate.current = false;
-      setPage(1);
-      return;
-    }
-    if (raw !== page) setPage(raw);
+  /** The copies at both ends of the list make it a loop: landing on one jumps to the real card. */
+  const land = (page: number) => {
+    if (page <= 0) list.current?.scrollToIndex({ index: count, animated: false });
+    if (page > count) list.current?.scrollToIndex({ index: 1, animated: false });
   };
 
   return (
@@ -111,20 +65,19 @@ export function ContrastCards({
         data={LOOPED}
         horizontal
         pagingEnabled
-        initialScrollIndex={start + 1}
-        getItemLayout={(_data, itemIndex) => ({ length: width, offset: width * itemIndex, index: itemIndex })}
-        keyExtractor={(_item, itemIndex) => String(itemIndex)}
-        onMomentumScrollEnd={(event) => {
-          if (width <= 0) return;
-          land(Math.round(event.nativeEvent.contentOffset.x / width));
-        }}
-        renderItem={({ item }) => (
-          <View style={{ width, height, backgroundColor: colors.contrastPaper }}>
-            <CardArt kind={item} width={width} height={height} />
-          </View>
-        )}
+        showsHorizontalScrollIndicator={false}
+        initialScrollIndex={Math.min(Math.max(initialIndex, 0), count - 1) + 1}
+        getItemLayout={(_data, index) => ({ length: width, offset: width * index, index })}
+        keyExtractor={(_item, index) => String(index)}
+        onMomentumScrollEnd={(event) => land(Math.round(event.nativeEvent.contentOffset.x / width))}
+        renderItem={({ item }) => <CardArt kind={item} width={width} height={height} />}
       />
-      <Pressable accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={styles.close}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("close")}
+        onPress={onClose}
+        style={[styles.close, { top: insets.top + space.s }]}
+      >
         <CloseIcon color={colors.contrastPaper} size={22} />
       </Pressable>
     </View>
@@ -133,18 +86,18 @@ export function ContrastCards({
 
 function CardArt({ kind, width, height }: { kind: CardKind; width: number; height: number }) {
   const colors = useColors();
-  paper = colors.contrastPaper;
+  const paper = colors.contrastPaper;
   const side = Math.min(width, height) * 0.84;
   return (
     <View style={{ width, height, backgroundColor: paper, alignItems: "center", justifyContent: "center" }}>
       <Svg width={side} height={side} viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
-        <Scene kind={kind} />
+        <Scene kind={kind} paper={paper} />
       </Svg>
     </View>
   );
 }
 
-function Scene({ kind }: { kind: CardKind }) {
+function Scene({ kind, paper }: { kind: CardKind; paper: string }) {
   if (kind === "panda") {
     return (
       <>
@@ -410,25 +363,13 @@ function Scene({ kind }: { kind: CardKind }) {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: paper },
+  fill: { flex: 1 },
   close: {
     position: "absolute",
-    top: 48,
-    right: 16,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: INK,
-  },
-  play: {
-    position: "absolute",
-    top: 48,
-    left: 16,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    right: space.l,
+    width: TOUCH,
+    height: TOUCH,
+    borderRadius: TOUCH / 2,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: INK,

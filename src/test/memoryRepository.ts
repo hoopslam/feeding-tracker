@@ -1,0 +1,83 @@
+import type { SessionWrite } from "@/data/repository";
+import type { Baby, Diaper, Feed, HeightEntry, Sleep, WeightEntry } from "@/domain/types";
+
+type Saved = { id: string; deletedAt: string | null };
+
+function table<T extends Saved>() {
+  const rows = new Map<string, T>();
+  return {
+    rows,
+    save: (row: T) => void rows.set(row.id, row),
+    list: () => [...rows.values()].filter((row) => row.deletedAt == null),
+  };
+}
+
+const feeds = table<Feed>();
+const sleeps = table<Sleep>();
+const diapers = table<Diaper>();
+const weights = table<WeightEntry>();
+const heights = table<HeightEntry>();
+let baby: Baby | null = null;
+let failures = 0;
+
+/** Every write waits a tick, as SQLite does, and can be told to fail. */
+async function write(save: () => void): Promise<void> {
+  await Promise.resolve();
+  if (failures > 0) {
+    failures -= 1;
+    throw new Error("disk full");
+  }
+  save();
+}
+
+/** The parts of the repository that the tested screens use. */
+export const memoryRepository = {
+  getHouseholdId: async () => "house",
+  getSetting: async () => null,
+  setSetting: async () => undefined,
+  getBaby: async () => baby,
+  listFeeds: async () => feeds.list(),
+  listSleeps: async () => sleeps.list(),
+  listDiapers: async () => diapers.list(),
+  listWeights: async () => weights.list(),
+  listHeights: async () => heights.list(),
+  saveWeight: (row: WeightEntry) => write(() => weights.save(row)),
+  commitBatch: (writes: readonly SessionWrite[]) =>
+    write(() => {
+      for (const item of writes) {
+        if (item.kind === "feed") feeds.save(item.row);
+        else if (item.kind === "sleep") sleeps.save(item.row);
+        else diapers.save(item.row);
+      }
+    }),
+};
+
+export const saved = {
+  feeds: feeds.list,
+  sleeps: sleeps.list,
+  diapers: diapers.list,
+  weights: weights.list,
+};
+
+export function failNextWrite(): void {
+  failures = 1;
+}
+
+/** An empty log for an invented baby. */
+export function resetRepository(): void {
+  for (const each of [feeds, sleeps, diapers, weights, heights]) each.rows.clear();
+  failures = 0;
+  const createdAt = "2026-10-20T12:00:00.000Z";
+  baby = {
+    id: "baby",
+    householdId: "house",
+    name: "Mina",
+    sex: "female",
+    birthDate: "2026-10-20",
+    birthTime: null,
+    birthWeightG: 3300,
+    createdAt,
+    updatedAt: createdAt,
+    deletedAt: null,
+  };
+}

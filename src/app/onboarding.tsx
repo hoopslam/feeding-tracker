@@ -1,65 +1,100 @@
 import { useRouter } from "expo-router";
-import { Pressable } from "react-native";
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 
 import { createId } from "@/data/id";
-import type { Baby, WeightEntry } from "@/domain/types";
-import { translate } from "@/i18n";
-import { useApp } from "@/state/AppState";
+import { useActions } from "@/state/actions";
+import { useLogStore } from "@/state/log";
+import { useT } from "@/state/settings";
 import { BabyForm, type BabyDraft } from "@/ui/BabyForm";
-import { useColors } from "@/ui/theme";
-import { Screen, Text } from "@/ui/ui";
+import { Button } from "@/ui/controls";
+import { BottleIcon } from "@/ui/icons";
+import { Body, Card, NavBar, Screen } from "@/ui/layout";
+import { Muted, Text } from "@/ui/text";
+import { radius, space, useColors } from "@/ui/theme";
+import { WEIGHT } from "@/ui/measureKinds";
 
 export default function OnboardingScreen() {
-  const app = useApp();
+  const [starting, setStarting] = useState(false);
+  return starting ? <NewLog onBack={() => setStarting(false)} /> : <Welcome onStart={() => setStarting(true)} />;
+}
+
+function Welcome({ onStart }: { onStart: () => void }) {
   const router = useRouter();
   const colors = useColors();
-  const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
+  const t = useT();
+  return (
+    <Screen>
+      <Body>
+        <View style={styles.intro}>
+          <View style={[styles.mark, { backgroundColor: colors.change }]}>
+            <BottleIcon color={colors.onAccent} size={40} />
+          </View>
+          <Text variant="hero" accessibilityRole="header">
+            {t("appName")}
+          </Text>
+          <Text tone="textMuted">{t("welcome")}</Text>
+        </View>
+        <Card>
+          <Text variant="heading">{t("startLog")}</Text>
+          <Muted>{t("startLogHint")}</Muted>
+          <Button kind="primary" label={t("startLog")} onPress={onStart} />
+        </Card>
+        <Card>
+          <Text variant="heading">{t("joinPartner")}</Text>
+          <Muted>{t("joinPartnerHint")}</Muted>
+          <Button kind="primary" label={t("enterCode")} onPress={() => router.push("/join")} />
+        </Card>
+        <Button label={t("haveLog")} onPress={() => router.push("/sharing")} />
+      </Body>
+    </Screen>
+  );
+}
 
-  const save = async (draft: BabyDraft) => {
-    const now = new Date().toISOString();
-    const baby: Baby = {
-      id: createId(),
-      householdId: app.householdId,
-      name: draft.name,
-      sex: draft.sex,
-      birthDate: draft.birthDate,
+function NewLog({ onBack }: { onBack: () => void }) {
+  const store = useLogStore();
+  const actions = useActions();
+  const t = useT();
+  // Kept between attempts, so saving again after a failure cannot add a second baby.
+  const [ids] = useState(() => ({ baby: createId(), weight: createId() }));
+
+  const save = async ({ currentWeight, ...draft }: BabyDraft) => {
+    const nowIso = new Date().toISOString();
+    const { householdId } = store.current();
+    await store.saveBaby({
+      ...draft,
+      id: ids.baby,
+      householdId,
       birthTime: null,
-      birthWeightG: draft.birthWeightG,
-      createdAt: now,
-      updatedAt: now,
+      createdAt: nowIso,
+      updatedAt: nowIso,
       deletedAt: null,
-    };
-    await app.persistBaby(baby);
-    if (draft.currentWeightG != null && draft.currentWeightOn) {
-      const entry: WeightEntry = {
-        id: createId(),
-        householdId: app.householdId,
-        babyId: baby.id,
-        measuredOn: draft.currentWeightOn,
-        weightG: draft.currentWeightG,
-        note: null,
-        createdAt: now,
-        updatedAt: now,
-        deletedAt: null,
-      };
-      await app.persistWeight(entry);
-    }
+    });
+    if (!currentWeight) return;
+    const seed = { id: ids.weight, householdId, babyId: ids.baby, nowIso };
+    const weight = WEIGHT.create(seed, currentWeight.measuredOn, currentWeight.grams);
+    // Home is already open by now, so a failure is reported there.
+    await actions.attempt(() => store.saveWeight(weight));
   };
 
   return (
     <Screen>
-      <BabyForm
-        locale={app.locale}
-        weightUnit={app.weightUnit}
-        submitLabel={t("startLog")}
-        askCurrentWeight
-        onSubmit={save}
-        footer={
-          <Pressable accessibilityRole="button" onPress={() => router.push("/settings")}>
-            <Text style={{ color: colors.link, fontSize: 16, fontWeight: "700" }}>{t("haveHousehold")}</Text>
-          </Pressable>
-        }
-      />
+      <NavBar title={t("startLog")} onBack={onBack} />
+      <Body>
+        <BabyForm baby={null} latestWeightG={null} submitLabel={t("startLog")} onSubmit={save} />
+      </Body>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  intro: { gap: space.s, paddingVertical: space.xl },
+  mark: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.round,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: space.s,
+  },
+});

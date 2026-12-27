@@ -1,0 +1,37 @@
+import { Text as NativeText, type TextProps } from "react-native";
+
+import { type, useColors, type Colors, type TypeVariant } from "@/ui/theme";
+
+type Tone = Extract<
+  keyof Colors,
+  "text" | "textMuted" | "onAccent" | "onPill" | "danger" | "feedText" | "changeText" | "sleepText"
+>;
+
+/** The large numerals stop growing before they push the controls beside them off screen. */
+const MAX_SCALE: Partial<Record<TypeVariant, number>> = { display: 1.25, hero: 1.4, title: 1.6 };
+
+export function Text({
+  variant = "body",
+  tone = "text",
+  tabular = false,
+  style,
+  ...props
+}: TextProps & {
+  variant?: TypeVariant;
+  tone?: Tone;
+  /** Equal-width digits, for times and amounts that change in place. */
+  tabular?: boolean;
+}) {
+  const colors = useColors();
+  return (
+    <NativeText
+      maxFontSizeMultiplier={MAX_SCALE[variant]}
+      {...props}
+      style={[type[variant], { color: colors[tone] }, tabular ? { fontVariant: ["tabular-nums"] } : null, style]}
+    />
+  );
+}
+
+export function Muted({ style, ...props }: TextProps) {
+  return <Text variant="small" tone="textMuted" {...props} style={style} />;
+}
