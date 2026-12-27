@@ -8,13 +8,10 @@ import {
   type ReactNode,
 } from "react";
 
-import { cancelVaccineReminders, syncLocalReminders } from "@/care/notify";
-import { reminderPlans } from "@/care/reminders";
 import { getRepository } from "@/data/sqliteRepository";
-import type { Baby, Diaper, Feed, HeightEntry, Sleep, Todo, VaccineRecord, WeightEntry, WeightUnit } from "@/domain/types";
-import { translate, type Locale } from "@/i18n";
+import type { Baby, Diaper, Feed, HeightEntry, Sleep, WeightEntry, WeightUnit } from "@/domain/types";
+import type { Locale } from "@/i18n";
 import { migrateTheme, setThemeChoice, type ThemeChoice } from "@/ui/theme";
-import { formatDay } from "@/i18n/format";
 import { completeAuthFromUrl, sendEmailCode, signOutAccount, verifyEmailCode } from "@/sync/auth";
 import { signInWithGoogle, signOutGoogle } from "@/sync/google";
 import {
@@ -39,8 +36,6 @@ type AppData = {
   heights: HeightEntry[];
   diapers: Diaper[];
   sleeps: Sleep[];
-  vaccines: VaccineRecord[];
-  todos: Todo[];
   locale: Locale;
   weightUnit: WeightUnit;
   theme: ThemeChoice;
@@ -57,10 +52,6 @@ type AppData = {
   removeDiaper: (id: string) => Promise<void>;
   persistSleep: (row: Sleep) => Promise<void>;
   removeSleep: (id: string) => Promise<void>;
-  persistVaccine: (row: VaccineRecord) => Promise<void>;
-  removeVaccine: (id: string) => Promise<void>;
-  persistTodo: (row: Todo) => Promise<void>;
-  removeTodo: (id: string) => Promise<void>;
   setLocale: (locale: Locale) => Promise<void>;
   setWeightUnit: (unit: WeightUnit) => Promise<void>;
   getSetting: (key: string) => Promise<string | null>;
@@ -92,12 +83,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [heights, setHeights] = useState<HeightEntry[]>([]);
   const [diapers, setDiapers] = useState<Diaper[]>([]);
   const [sleeps, setSleeps] = useState<Sleep[]>([]);
-  const [vaccines, setVaccines] = useState<VaccineRecord[]>([]);
-  const [todos, setTodos] = useState<Todo[]>([]);
   const [locale, setLocaleState] = useState<Locale>("en");
   const [weightUnit, setWeightUnitState] = useState<WeightUnit>("kg");
   const [theme, setThemeState] = useState<ThemeChoice>("night");
-  const [remindersEnabled, setRemindersEnabledState] = useState(false);
   const [authProblem, setAuthProblem] = useState<string | null>(null);
   const [account, setAccount] = useState<SyncSnapshot>({
     phase: "signed-out",
@@ -110,13 +98,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const reload = useCallback(async () => {
     const repository = await getRepository();
-    const [nextHousehold, nextBaby, language, unit, savedTheme, reminders] = await Promise.all([
+    const [nextHousehold, nextBaby, language, unit, savedTheme] = await Promise.all([
       repository.getHouseholdId(),
       repository.getBaby(),
       repository.getSetting("locale"),
       repository.getSetting("weightUnit"),
       repository.getSetting("theme"),
-      repository.getSetting("remindersEnabled"),
     ]);
     if (nextBaby) await repository.keepNewestOpen(nextBaby.id, new Date().toISOString());
     const nextFeeds = nextBaby ? await repository.listFeeds(nextBaby.id) : [];
@@ -124,8 +111,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const nextHeights = nextBaby ? await repository.listHeights(nextBaby.id) : [];
     const nextDiapers = nextBaby ? await repository.listDiapers(nextBaby.id) : [];
     const nextSleeps = nextBaby ? await repository.listSleeps(nextBaby.id) : [];
-    const nextVaccines = nextBaby ? await repository.listVaccines(nextBaby.id) : [];
-    const nextTodos = nextBaby ? await repository.listTodos(nextBaby.id) : [];
     setHouseholdId(nextHousehold);
     setBaby(nextBaby);
     setFeeds(nextFeeds);
@@ -133,15 +118,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setHeights(nextHeights);
     setDiapers(nextDiapers);
     setSleeps(nextSleeps);
-    setVaccines(nextVaccines);
-    setTodos(nextTodos);
     setLocaleState(language === "ko" || language === "en" ? language : "en");
     setWeightUnitState(unit === "lbs" ? "lbs" : "kg");
     const nextTheme = migrateTheme(savedTheme);
     setThemeState(nextTheme);
     setThemeChoice(nextTheme);
     if (savedTheme !== nextTheme) void repository.setSetting("theme", nextTheme);
-    setRemindersEnabledState(reminders === "1");
   }, []);
 
   useEffect(() => {
@@ -164,19 +146,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     if (!ready) return;
     return startSync({ reload, onStatus: setAccount });
   }, [ready, reload]);
-
-  useEffect(() => {
-    if (!ready) return;
-    void cancelVaccineReminders();
-  }, [ready]);
-
-  useEffect(() => {
-    if (!ready || !baby) return;
-    const plans = reminderPlans({ todos, now: new Date() });
-    void syncLocalReminders(plans, remindersEnabled, (dueOn) =>
-      translate(locale, "careReminderBody", { date: formatDay(dueOn, locale) }),
-    );
-  }, [ready, baby, locale, todos, remindersEnabled]);
 
   const persistBaby = useCallback(
     async (next: Baby) => {
@@ -286,42 +255,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     [reload],
   );
 
-  const persistVaccine = useCallback(
-    async (row: VaccineRecord) => {
-      const repository = await getRepository();
-      await repository.saveVaccine(row);
-      await reload();
-    },
-    [reload],
-  );
-
-  const removeVaccine = useCallback(
-    async (id: string) => {
-      const repository = await getRepository();
-      await repository.softDeleteVaccine(id, new Date().toISOString());
-      await reload();
-    },
-    [reload],
-  );
-
-  const persistTodo = useCallback(
-    async (row: Todo) => {
-      const repository = await getRepository();
-      await repository.saveTodo(row);
-      await reload();
-    },
-    [reload],
-  );
-
-  const removeTodo = useCallback(
-    async (id: string) => {
-      const repository = await getRepository();
-      await repository.softDeleteTodo(id, new Date().toISOString());
-      await reload();
-    },
-    [reload],
-  );
-
   const setLocale = useCallback(
     async (next: Locale) => {
       const repository = await getRepository();
@@ -420,8 +353,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       heights,
       diapers,
       sleeps,
-      vaccines,
-      todos,
       locale,
       weightUnit,
       persistBaby,
@@ -436,10 +367,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       removeDiaper,
       persistSleep,
       removeSleep,
-      persistVaccine,
-      removeVaccine,
-      persistTodo,
-      removeTodo,
       setLocale,
       setWeightUnit,
       theme,
@@ -470,8 +397,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       heights,
       diapers,
       sleeps,
-      vaccines,
-      todos,
       locale,
       weightUnit,
       persistBaby,
@@ -486,10 +411,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       removeDiaper,
       persistSleep,
       removeSleep,
-      persistVaccine,
-      removeVaccine,
-      persistTodo,
-      removeTodo,
       setLocale,
       setWeightUnit,
       theme,

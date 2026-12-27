@@ -70,9 +70,6 @@ cd android && ./gradlew assembleRelease --no-daemon
 
 Prebuild rewrites `package.json`. The checkout restores scripts, and the version line must be put back before commit.
 
-## Test household
-
-
 ## Remaining work
 
 Do not start these unless David asks.

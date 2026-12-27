@@ -52,6 +52,7 @@ Prebuild rewrites `package.json`. The checkout restores scripts, and the version
 
 ## Security
 
+No service-role key in the repo. Authenticated RPCs only: `is_member`, `create_household`, `create_invite`, `accept_invite`. Invites last 7 days. Joining adds a caregiver and does not upload the phone's existing rows. The debug keystore is for personal sideloading, not a Play upload key. Do not print household credentials.
 
 ## Open ideas
 

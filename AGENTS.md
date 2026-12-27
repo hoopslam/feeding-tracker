@@ -6,7 +6,7 @@ Current APK: **v1.3.38-prototype**, `versionCode` 47. Branch from `main`. Open p
 
 ## Working rules
 
-- Token budget is limited. Do only what David asked. No unrequested tests, verification passes, screenshots, refactors, or extras; ask first if something extra seems needed.
+- Every bug fix ships with a test that failed before the fix. `npm run typecheck`, `npm run lint` and `npm test` must pass; CI runs all three.
 - Update `docs/HANDOFF.md` and `docs/PRODUCT.md` in the same pull request as any feature or product decision.
 - Keep the Android package `com.hoopslam.feedingtracker` and the URL scheme `feedinglog`.
 - Keep `signing/debug.keystore`. Do not commit `android/` or `ios/`. After `expo prebuild`, restore the `package.json` scripts and the version.
