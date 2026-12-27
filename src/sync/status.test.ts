@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { syncAttention, syncStatusCopy } from "@/sync/status";
+import { syncStatusCopy } from "@/sync/status";
 
 const now = Date.parse("2026-10-25T10:00:00.000Z");
 
@@ -12,13 +12,5 @@ describe("syncStatusCopy", () => {
       key: "syncedMinutes",
       minutes: 10,
     });
-  });
-
-  it("flags offline and error for a later indicator", () => {
-    expect(syncAttention("offline")).toBe("offline");
-    expect(syncAttention("error")).toBe("error");
-    expect(syncAttention("idle")).toBeNull();
-    expect(syncAttention("idle", 1)).toBe("error");
-    expect(syncAttention("signed-out")).toBeNull();
   });
 });

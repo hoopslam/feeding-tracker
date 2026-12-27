@@ -89,10 +89,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [authProblem, setAuthProblem] = useState<string | null>(null);
   const [account, setAccount] = useState<SyncSnapshot>({
     phase: "signed-out",
+    userId: null,
     email: null,
     lastSyncedAt: null,
     message: null,
     members: [],
+    pending: 0,
     deferred: 0,
   });
 
