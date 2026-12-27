@@ -1,4 +1,4 @@
-import type { ActivityItem } from "@/data/repository";
+import type { ActivityItem } from "@/domain/timeline";
 import { bottleDurationMs, endingSide, sideTotalsMs } from "@/domain/feeds";
 import type { SessionStart } from "@/domain/session";
 import type { Feed } from "@/domain/types";

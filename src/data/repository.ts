@@ -1,15 +1,5 @@
 import type { Baby, Diaper, Feed, HeightEntry, Sleep, WeightEntry } from "@/domain/types";
 
-export type ActivityItem =
-  | { kind: "feed"; at: string; feed: Feed }
-  | { kind: "diaper"; at: string; diaper: Diaper }
-  | { kind: "sleep"; at: string; sleep: Sleep };
-
-export type PageResult<T> = {
-  rows: T[];
-  hasMore: boolean;
-};
-
 export type ActivityStats = {
   feedCount: number;
   feedDays: number;
@@ -49,10 +39,6 @@ export interface Repository {
   getBaby(): Promise<Baby | null>;
   saveBaby(baby: Baby): Promise<void>;
   listFeeds(babyId: string): Promise<Feed[]>;
-  /** Newest first. `limit` is the page size; the query reads one extra row for `hasMore`. */
-  listFeedsPage(babyId: string, limit: number, offset: number): Promise<PageResult<Feed>>;
-  /** Feeds whose start falls in `[startIso, endIso)`. */
-  listFeedsStartedBetween(babyId: string, startIso: string, endIso: string): Promise<Feed[]>;
   /** Bottle ml per local day, inclusive. Grouped in SQL. */
   dailyBottleMl(babyId: string, startDate: string, endDate: string): Promise<{ date: string; ml: number }[]>;
   /** Wet and dirty counts per local day. A mixed change counts as one of each. Grouped in SQL. */
@@ -65,30 +51,15 @@ export interface Repository {
   saveFeed(feed: Feed): Promise<void>;
   /** All of these rows or none, queued for upload in the same order. */
   commitBatch(items: readonly SessionWrite[]): Promise<void>;
-  /** Leaves only the newest-started feed or sleep running. Older ones end when the next one started. */
-  keepNewestOpen(babyId: string, nowIso: string): Promise<void>;
-  softDeleteFeed(id: string, atIso: string): Promise<void>;
   listWeights(babyId: string): Promise<WeightEntry[]>;
-  getWeightById(id: string): Promise<WeightEntry | null>;
   saveWeight(weight: WeightEntry): Promise<void>;
-  softDeleteWeight(id: string, atIso: string): Promise<void>;
   listHeights(babyId: string): Promise<HeightEntry[]>;
-  getHeightById(id: string): Promise<HeightEntry | null>;
   saveHeight(height: HeightEntry): Promise<void>;
-  softDeleteHeight(id: string, atIso: string): Promise<void>;
   listDiapers(babyId: string): Promise<Diaper[]>;
-  /** Newest first. `limit` is the page size; the query reads one extra row for `hasMore`. */
-  listDiapersPage(babyId: string, limit: number, offset: number): Promise<PageResult<Diaper>>;
-  /** Newest feed, diaper, or sleep first. One extra row sets `hasMore`. */
-  listActivityPage(babyId: string, limit: number, offset: number): Promise<PageResult<ActivityItem>>;
-  /** Wet and poop counts for changes in `[startIso, endIso)`. Both counts as one of each. */
-  countDiapersBetween(babyId: string, startIso: string, endIso: string): Promise<{ wet: number; poop: number }>;
   getDiaperById(id: string): Promise<Diaper | null>;
   saveDiaper(row: Diaper): Promise<void>;
   softDeleteDiaper(id: string, atIso: string): Promise<void>;
   listSleeps(babyId: string): Promise<Sleep[]>;
-  listSleepsPage(babyId: string, limit: number, offset: number): Promise<PageResult<Sleep>>;
   getSleepById(id: string): Promise<Sleep | null>;
   saveSleep(row: Sleep): Promise<void>;
-  softDeleteSleep(id: string, atIso: string): Promise<void>;
 }

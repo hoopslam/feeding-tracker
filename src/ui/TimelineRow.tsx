@@ -1,8 +1,7 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import type { ActivityItem } from "@/data/repository";
-import type { TimelineRow as Row } from "@/domain/timeline";
+import type { ActivityItem, TimelineRow as Row } from "@/domain/timeline";
 import { formatClock, formatDayHeading, formatSpan } from "@/i18n/format";
 import { usePeople } from "@/state/account";
 import { useSettings, useT } from "@/state/settings";

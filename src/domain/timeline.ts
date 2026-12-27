@@ -1,7 +1,11 @@
-import type { ActivityItem } from "@/data/repository";
 import { localDateKey } from "@/domain/dates";
 import type { ActivityLog } from "@/domain/session";
 import type { Diaper, Feed, Sleep } from "@/domain/types";
+
+export type ActivityItem =
+  | { kind: "feed"; at: string; feed: Feed }
+  | { kind: "diaper"; at: string; diaper: Diaper }
+  | { kind: "sleep"; at: string; sleep: Sleep };
 
 export type TimelineFilter = "all" | ActivityItem["kind"];
 

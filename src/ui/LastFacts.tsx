@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import type { ActivityItem } from "@/data/repository";
+import type { ActivityItem } from "@/domain/timeline";
 import type { ActivityLog } from "@/domain/session";
 import { latestFacts } from "@/domain/timeline";
 import type { MessageKey } from "@/i18n";

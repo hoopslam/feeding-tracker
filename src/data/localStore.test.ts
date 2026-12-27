@@ -71,17 +71,6 @@ describe("edits", () => {
 });
 
 describe("reading the log", () => {
-  it("pages activity of every kind, newest first", async () => {
-    const at = (minute: number) => `2026-12-01T08:0${minute}:00.000Z`;
-    await repository.saveDiaper({ ...diaper("d"), at: at(1) });
-    await repository.saveSleep({ ...sleep("s"), startedAt: at(2), endedAt: at(3) });
-    await repository.saveDiaper({ ...diaper("e"), at: at(3) });
-    const first = await repository.listActivityPage("b", 2, 0);
-    expect(first.rows.map((item) => item.kind)).toEqual(["diaper", "sleep"]);
-    expect(first.hasMore).toBe(true);
-    expect((await repository.listActivityPage("b", 2, 2)).rows).toMatchObject([{ kind: "diaper", diaper: { id: "d" } }]);
-  });
-
   it("adds up a day's sleep and changes", async () => {
     // Local noon, so the test does not depend on the machine's time zone.
     const local = (hour: number) => new Date(2026, 11, 1, hour).toISOString();

@@ -5,10 +5,7 @@ Child Growth Standards:
 
 - `wfa-male.json`, `wfa-female.json` — weight-for-age LMS parameters (L, M, S)
   for completed days 0 through 730, from the expanded z-score tables.
-- `velocity-0-60.json` — empirical weight-velocity centiles (g/day) from birth
-  to 60 days, by sex and birth-weight group.
-- `velocity-1mo.json` — published centiles from the 1-month weight-increment
-  tables. The app converts those gram increments to g/day.
+- `lhfa-male.json`, `lhfa-female.json` — length-for-age LMS parameters.
 
 Source pages and file URLs are listed in `src/domain/sources.ts`.
 The files were downloaded and transcribed on 25 October 2026.
@@ -17,7 +14,7 @@ These tables are WHO material, © World Health Organization, used under
 [CC BY-NC-SA 3.0 IGO](https://creativecommons.org/licenses/by-nc-sa/3.0/igo/).
 ShareAlike applies to this folder even though the rest of the repository is MIT.
 
-The percentile and velocity calculations in `src/domain/lms.ts` and
+The percentile calculations in `src/domain/lms.ts` and
 `src/domain/who.ts` are this project's own. They are not WHO Anthro software,
 and WHO does not endorse this app.
 
