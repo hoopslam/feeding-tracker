@@ -1,5 +1,6 @@
 import { authCallbackFromUrl } from "@/sync/authCallback";
 import { getSupabase } from "@/sync/client";
+import { disablePush } from "@/sync/push";
 
 const EMAIL_REDIRECT_TO = "feedinglog://auth-callback";
 
@@ -33,6 +34,8 @@ export async function completeAuthFromUrl(url: string | null): Promise<boolean> 
 }
 
 export async function signOutAccount(): Promise<void> {
+  // First, while the session can still delete this phone's token on the server.
+  await disablePush();
   const { error } = await getSupabase().auth.signOut();
   if (error) throw error;
 }
