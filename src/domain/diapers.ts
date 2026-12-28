@@ -1,27 +1,19 @@
+import type { NewRow } from "@/domain/feeds";
 import type { Diaper, DiaperKind, PoopColor } from "@/domain/types";
 
 export const POOP_COLORS: readonly PoopColor[] = ["yellow", "green", "brown", "black", "red", "white"];
 
-export function createDiaper(input: {
-  id: string;
-  householdId: string;
-  babyId: string;
-  kind: DiaperKind;
-  atIso: string;
-  nowIso: string;
-  poopColor?: PoopColor | null;
-  note?: string | null;
-  createdAt?: string;
-}): Diaper {
+/** A change logged now. */
+export function createDiaper(input: NewRow & { kind: DiaperKind }): Diaper {
   return {
     id: input.id,
     householdId: input.householdId,
     babyId: input.babyId,
     kind: input.kind,
-    at: input.atIso,
-    poopColor: input.kind === "pee" ? null : input.poopColor ?? null,
-    note: input.note?.trim() ? input.note.trim() : null,
-    createdAt: input.createdAt ?? input.nowIso,
+    at: input.nowIso,
+    poopColor: null,
+    note: null,
+    createdAt: input.nowIso,
     updatedAt: input.nowIso,
     deletedAt: null,
   };
@@ -31,4 +23,3 @@ export function createDiaper(input: {
 export function stoolColorAsksPediatrician(color: PoopColor | null): boolean {
   return color === "red" || color === "black" || color === "white";
 }
-

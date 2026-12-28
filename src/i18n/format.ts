@@ -1,6 +1,5 @@
-import { parseIsoDate } from "@/domain/dates";
+import { addDays, parseIsoDate } from "@/domain/dates";
 import type { PercentileDescription } from "@/domain/lms";
-import type { WeightUnit } from "@/domain/types";
 import { translate, type Locale } from "@/i18n/index";
 
 export function formatAge(days: number, locale: Locale): string {
@@ -17,16 +16,19 @@ export function formatAge(days: number, locale: Locale): string {
   return `${week}${extra} (${dayLabel})`;
 }
 
-export function formatSince(ms: number, locale: Locale): string {
-  const minutes = Math.max(0, Math.floor(ms / 60_000));
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (locale === "ko") {
-    if (hours <= 0) return `${rest}분 전`;
-    return `${hours}시간 ${rest}분 전`;
-  }
-  if (hours <= 0) return rest === 1 ? "1 min ago" : `${rest} min ago`;
-  return `${hours}h ${rest}m ago`;
+/** A length of time in hours and minutes: `2h 10m`, `2시간 10분`. */
+export function formatSpan(ms: number, locale: Locale): string {
+  const total = Math.max(0, Math.round(ms / 60_000));
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  const [h, m] = locale === "ko" ? ["시간", "분"] : ["h", "m"];
+  if (hours === 0) return `${minutes}${m}`;
+  return minutes === 0 ? `${hours}${h}` : `${hours}${h} ${minutes}${m}`;
+}
+
+/** One decimal at most, without a trailing `.0`. */
+export function formatNumber(value: number): string {
+  return String(Math.round(value * 10) / 10);
 }
 
 export function formatTimer(ms: number): string {
@@ -37,11 +39,6 @@ export function formatTimer(ms: number): string {
   const ss = String(seconds).padStart(2, "0");
   if (hours > 0) return `${hours}:${String(minutes).padStart(2, "0")}:${ss}`;
   return `${minutes}:${ss}`;
-}
-
-export function formatMinutes(minutes: number, locale: Locale): string {
-  const rounded = Math.round(minutes);
-  return translate(locale, "minutesUnit", { count: rounded });
 }
 
 export function formatClock(iso: string, locale: Locale): string {
@@ -60,13 +57,32 @@ export function formatDay(date: string, locale: Locale): string {
   });
 }
 
-export function formatSignedPercent(value: number): string {
-  const rounded = Math.round(value * 10) / 10;
-  const text = Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(1);
-  return rounded > 0 ? `+${text}` : text;
+/** A date with its year, for measurements that can be months apart. */
+export function formatDate(date: string, locale: Locale): string {
+  return new Date(parseIsoDate(date)).toLocaleDateString(locale === "ko" ? "ko-KR" : "en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
-export function ordinal(value: number): string {
+/** The heading over a day's rows. */
+export function formatDayHeading(day: string, today: string, locale: Locale): string {
+  if (day === today) return translate(locale, "today");
+  if (day === addDays(today, -1)) return translate(locale, "yesterday");
+  return formatDay(day, locale);
+}
+
+export function formatMonth(month: string, locale: Locale): string {
+  return new Date(parseIsoDate(`${month}-01`)).toLocaleDateString(locale === "ko" ? "ko-KR" : "en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function ordinal(value: number): string {
   const mod100 = value % 100;
   if (mod100 >= 11 && mod100 <= 13) return `${value}th`;
   switch (value % 10) {
@@ -87,8 +103,4 @@ export function percentileCopy(locale: Locale, description: PercentileDescriptio
   const rounded = Math.round(description.percentile);
   const label = locale === "ko" ? String(rounded) : ordinal(rounded);
   return translate(locale, "percentileValue", { p: label });
-}
-
-export function weightUnitLabel(unit: WeightUnit, locale: Locale): string {
-  return translate(locale, unit === "kg" ? "kilograms" : "grams");
 }

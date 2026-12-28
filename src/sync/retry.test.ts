@@ -1,27 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_SYNC_RETRIES, OUTBOX_WATCH_MS, planRetry, retryDelayMs } from "@/sync/retry";
+import { deferredFlushDelayMs, OUTBOX_WATCH_MS, retryAfterFailureMs } from "@/sync/retry";
 
-describe("retryDelayMs", () => {
-  it("backs off and then holds", () => {
-    expect(retryDelayMs(1)).toBe(1000);
-    expect(retryDelayMs(2)).toBe(2000);
-    expect(retryDelayMs(3)).toBe(4000);
-    expect(retryDelayMs(6)).toBe(32_000);
-    expect(retryDelayMs(9)).toBe(32_000);
+describe("retry delays", () => {
+  it("doubles for six failures, then retries once a minute", () => {
+    const delays = [1, 2, 3, 4, 5, 6, 7, 50].map(retryAfterFailureMs);
+    expect(delays).toEqual([1000, 2000, 4000, 8000, 16_000, 32_000, OUTBOX_WATCH_MS, OUTBOX_WATCH_MS]);
   });
 
-  it("watches after the fast ladder instead of stopping", () => {
-    expect(planRetry(1)).toEqual({ kind: "backoff", delayMs: 1000 });
-    expect(planRetry(MAX_SYNC_RETRIES)).toEqual({ kind: "backoff", delayMs: 32_000 });
-    expect(planRetry(MAX_SYNC_RETRIES + 1)).toEqual({ kind: "watch", delayMs: OUTBOX_WATCH_MS });
-  });
-
-  it("starts the ladder again after reconnect, foreground, or the next write", () => {
-    let failures: number = MAX_SYNC_RETRIES + 1;
-    expect(planRetry(failures).kind).toBe("watch");
-    failures = 0;
-    failures += 1;
-    expect(planRetry(failures)).toEqual({ kind: "backoff", delayMs: 1000 });
+  it("wakes for the soonest refused row, and within a minute", () => {
+    const now = Date.parse("2026-11-01T00:00:00.000Z");
+    expect(deferredFlushDelayMs(now, ["2026-11-01T00:00:30.000Z", "2026-11-01T00:00:08.000Z"])).toBe(8000);
+    expect(deferredFlushDelayMs(now, ["2026-11-01T01:00:00.000Z"])).toBe(OUTBOX_WATCH_MS);
+    expect(deferredFlushDelayMs(now, ["2026-10-31T00:00:00.000Z"])).toBe(0);
   });
 });

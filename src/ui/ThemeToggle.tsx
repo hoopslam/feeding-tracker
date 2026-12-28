@@ -1,35 +1,24 @@
-import { Pressable, StyleSheet } from "react-native";
-
-import { translate } from "@/i18n";
-import { useApp } from "@/state/AppState";
+import { useActions } from "@/state/actions";
+import { useSettings, useT } from "@/state/settings";
+import { IconButton } from "@/ui/controls";
 import { MoonIcon, SunIcon } from "@/ui/icons";
-import { useColors, useThemeMode } from "@/ui/theme";
+import { useColors, useThemeChoice } from "@/ui/theme";
 
+/** Shows the current theme and switches to the other one. */
 export function ThemeToggle() {
-  const app = useApp();
-  const mode = useThemeMode();
+  const { setTheme } = useSettings();
+  const actions = useActions();
+  const theme = useThemeChoice();
   const colors = useColors();
-  const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
-  const next = mode === "day" ? "night" : "day";
+  const t = useT();
+  const day = theme === "day";
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t(mode === "day" ? "themeDay" : "themeNight")}
-      onPress={() => void app.setTheme(next)}
-      style={[styles.button, { borderColor: colors.line, backgroundColor: colors.card }]}
+    <IconButton
+      bordered
+      label={t(day ? "switchToNight" : "switchToDay")}
+      onPress={() => void actions.attempt(() => setTheme(day ? "night" : "day"))}
     >
-      {mode === "day" ? <SunIcon color={colors.secondary} /> : <MoonIcon color={colors.primary} />}
-    </Pressable>
+      {day ? <SunIcon color={colors.text} /> : <MoonIcon color={colors.text} />}
+    </IconButton>
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});

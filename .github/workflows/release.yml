@@ -1,0 +1,52 @@
+name: Release APK
+
+# Push a tag such as v1.4.0-prototype to build a signed APK and publish it as a prerelease.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CI: "1"
+      # The certificate every earlier APK used. Any other one would force an uninstall, which deletes the log.
+      SIGNER_SHA256: fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Check that the tag matches the app version
+        run: |
+          version="$(node -p "require('./app.json').expo.version")"
+          test "$version" = "$(node -p "require('./package.json').version")"
+          case "$GITHUB_REF_NAME" in
+            "v$version"|"v$version-"*) ;;
+            *) echo "Tag $GITHUB_REF_NAME does not match version $version"; exit 1 ;;
+          esac
+          echo "APK=feeding-tracker-$version.apk" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run typecheck && npm test && npm run test:ui
+      - run: npx expo prebuild --platform android --no-install --clean
+      - run: ./gradlew assembleRelease --no-daemon
+        working-directory: android
+      - name: Verify the signing certificate
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$apksigner" verify --print-certs "$APK" | tee certs.txt
+          grep -q "$SIGNER_SHA256" certs.txt
+      - name: Publish the prerelease
+        run: gh release create "$GITHUB_REF_NAME" "$APK" --prerelease --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

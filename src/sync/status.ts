@@ -1,4 +1,4 @@
-type SyncPhase = "signed-out" | "offline" | "syncing" | "idle" | "error";
+import type { SyncPhase } from "@/sync/syncEngine";
 
 export type SyncStatusCopy =
   | { key: "syncSignedOut" }
@@ -10,13 +10,6 @@ export type SyncStatusCopy =
   | { key: "syncedHours"; hours: number }
   | { key: "syncedDays"; days: number }
   | { key: "syncNever" };
-
-/** Small indicator for a later UI. `deferred` covers a row the queue skipped without failing the cycle. */
-export function syncAttention(phase: SyncPhase, deferred = 0): "offline" | "error" | null {
-  if (phase === "offline") return "offline";
-  if (phase === "error" || deferred > 0) return "error";
-  return null;
-}
 
 export function syncStatusCopy(
   phase: SyncPhase,

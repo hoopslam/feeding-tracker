@@ -1,44 +1,31 @@
-import { useRouter } from "expo-router";
-import { Linking, Pressable, ScrollView, StyleSheet } from "react-native";
+import { Linking, Pressable } from "react-native";
 
 import { SOURCES } from "@/domain/sources";
-import { translate } from "@/i18n";
-import { useApp } from "@/state/AppState";
-import { useColors } from "@/ui/theme";
-import { Card, Disclaimer, Muted, NavBar, Screen, Text, Title } from "@/ui/ui";
+import { useT } from "@/state/settings";
+import { Body, Card, NavBar, Screen } from "@/ui/layout";
+import { Muted, Text } from "@/ui/text";
 
 export default function SourcesScreen() {
-  const app = useApp();
-  const router = useRouter();
-  const colors = useColors();
-  const t = (key: Parameters<typeof translate>[1]) => translate(app.locale, key);
-
+  const t = useT();
   return (
     <Screen>
-      <NavBar title={t("sourcesTitle")} backLabel={t("back")} onBack={() => router.back()} />
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
-        <Title>{t("sourcesTitle")}</Title>
+      <NavBar title={t("sources")} />
+      <Body>
         <Muted>{t("sourcesIntro")}</Muted>
         {SOURCES.map((source) => (
-          <Pressable
-            key={source.id}
-            accessibilityRole="link"
-            onPress={() => void Linking.openURL(source.url)}
-          >
+          <Pressable key={source.id} accessibilityRole="link" onPress={() => void Linking.openURL(source.url)}>
             <Card>
-              <Text style={{ color: colors.ink, fontWeight: "800" }}>{source.title}</Text>
+              <Text variant="strong">{source.title}</Text>
               <Muted>{source.detail}</Muted>
-              <Text style={{ color: colors.link }}>{source.url}</Text>
+              <Text variant="label" tone="sleepText" numberOfLines={1}>
+                {source.url}
+              </Text>
             </Card>
           </Pressable>
         ))}
-        <Disclaimer text={t("whoAttribution")} />
-        <Disclaimer text={t("disclaimerFull")} />
-      </ScrollView>
+        <Muted>{t("whoAttribution")}</Muted>
+        <Muted>{t("disclaimer")}</Muted>
+      </Body>
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  content: { padding: 20, gap: 12, paddingBottom: 40 },
-});

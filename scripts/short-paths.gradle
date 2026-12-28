@@ -1,0 +1,11 @@
+// Windows limits paths to 260 characters, and generated C++ object paths exceed it.
+allprojects { project ->
+  ["com.android.application", "com.android.library"].each { id ->
+    project.plugins.withId(id) {
+      def staging = new File("C:/dev/x", Integer.toHexString(project.path.hashCode()))
+      project.android.externalNativeBuild.cmake.buildStagingDirectory = staging
+      // Leaves room for CMake to replace a long folder with a hash. Lower values do not.
+      project.android.defaultConfig.externalNativeBuild.cmake.arguments "-DCMAKE_OBJECT_PATH_MAX=240"
+    }
+  }
+}

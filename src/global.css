@@ -1,12 +1,6 @@
+/* Web only: the page color before the app has read the saved theme. Matches the default, Night. */
 html,
 body,
 #root {
-  background: #f3ece1;
-}
-
-:root {
-  --font-display:
-    ui-sans-serif, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-  --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+  background: #13101d;
 }

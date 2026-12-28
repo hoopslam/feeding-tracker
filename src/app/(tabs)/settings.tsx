@@ -1,136 +1,86 @@
+import Constants from "expo-constants";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
-import type { WeightUnit } from "@/domain/types";
-import { translate, type Locale } from "@/i18n";
-import { useApp } from "@/state/AppState";
-import { AccountPanel } from "@/ui/AccountPanel";
+import { formatDate } from "@/i18n/format";
+import { useAccount } from "@/state/account";
+import { useActions } from "@/state/actions";
+import { useLog } from "@/state/log";
+import { useSettings, useT } from "@/state/settings";
+import { syncStatusCopy } from "@/sync/status";
+import { Choice } from "@/ui/controls";
+import { ChevronRightIcon } from "@/ui/icons";
+import { Body, Card, Screen, Section, TabHeader } from "@/ui/layout";
+import { Muted, Text } from "@/ui/text";
+import { space, useColors } from "@/ui/theme";
 import { ThemeToggle } from "@/ui/ThemeToggle";
-import { PencilIcon } from "@/ui/icons";
-import { useColors } from "@/ui/theme";
-import { BigButton, Choice, FieldLabel, Muted, Screen, Text, TextField, Title } from "@/ui/ui";
-import type { HouseholdChoice } from "@/sync/engine";
+import { useMinute } from "@/ui/useNow";
 
 export default function SettingsScreen() {
-  const app = useApp();
-  const router = useRouter();
-  const colors = useColors();
-  const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) =>
-    translate(app.locale, key, vars);
-  const signedIn = app.account.phase !== "signed-out" && app.account.email;
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [households, setHouseholds] = useState<HouseholdChoice[]>([]);
-
-  useEffect(() => {
-    if (!signedIn) {
-      setHouseholds([]);
-      return;
-    }
-    void app.listHouseholds().then(setHouseholds).catch(() => setHouseholds([]));
-  }, [signedIn, app.householdId, app.listHouseholds]);
+  const { baby } = useLog();
+  const { locale, weightUnit, setLocale, setWeightUnit } = useSettings();
+  const account = useAccount();
+  const actions = useActions();
+  const t = useT();
+  const sync = syncStatusCopy(account.phase, account.lastSyncedAt, useMinute());
 
   return (
-    <Screen padBottom={false}>
-      <View style={styles.header}>
-        <Text style={[styles.headerTitle, { color: colors.ink }]}>{t("settings")}</Text>
-        <ThemeToggle />
-      </View>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
-        <View style={styles.babyRow}>
-          <Title>{app.baby?.name ?? t("appName")}</Title>
-          {app.baby ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={t("editBaby")} hitSlop={8} onPress={() => router.push("/baby")}>
-              <PencilIcon color={colors.ink} size={22} />
-            </Pressable>
-          ) : null}
-        </View>
-        <AccountPanel />
-        <View style={styles.block}>
-          <FieldLabel>{t("joinTitle")}</FieldLabel>
-          {signedIn ? null : <Muted>{t("signInToJoin")}</Muted>}
-          <TextField
-            label={t("joinCode")}
-            value={code}
-            onChangeText={(value) => setCode(value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))}
-            autoCapitalize="characters"
-            maxLength={6}
-            placeholder="ABC234"
-          />
-          <BigButton
-            label={busy ? "…" : t("joinSubmit")}
-            background={colors.primary}
-            color={colors.onPrimary}
-            onPress={() => {
-              if (!signedIn) {
-                setProblem(t("signInToJoin"));
-                return;
-              }
-              setBusy(true);
-              setProblem(null);
-              void app
-                .acceptCode(code)
-                .then(() => {
-                  setCode("");
-                  return app.listHouseholds().then(setHouseholds);
-                })
-                .catch(() => setProblem(t("joinFailed")))
-                .finally(() => setBusy(false));
-            }}
-          />
-          {households
-            .filter((household) => household.id !== app.householdId)
-            .map((household) => (
-              <BigButton
-                key={household.id}
-                label={t("useHousehold", { name: household.name })}
-                background={colors.card}
-                color={colors.ink}
-                onPress={() => {
-                  setBusy(true);
-                  setProblem(null);
-                  void app
-                    .useHousehold(household.id)
-                    .catch(() => setProblem(t("joinFailed")))
-                    .finally(() => setBusy(false));
-                }}
-              />
-            ))}
-          {problem ? <Text style={{ color: colors.danger }}>{problem}</Text> : null}
-        </View>
-        <View style={styles.block}>
-          <FieldLabel>{t("language")}</FieldLabel>
+    <Screen inTabs>
+      <TabHeader title={t("settings")} trailing={<ThemeToggle />} />
+      <Body>
+        <Card style={styles.links}>
+          {baby ? <LinkRow to="/baby" title={baby.name} detail={formatDate(baby.birthDate, locale)} /> : null}
+          <LinkRow to="/sharing" title={t("sharing")} detail={t(sync.key, sync)} />
+          <LinkRow to="/sources" title={t("sources")} detail={t("sourcesHint")} />
+        </Card>
+        <Section title={t("language")}>
           <Choice
-            value={app.locale}
-            onChange={(value) => void app.setLocale(value as Locale)}
+            label={t("language")}
+            value={locale}
+            onChange={(next) => void actions.attempt(() => setLocale(next))}
             options={[
-              { value: "en", label: t("english") },
-              { value: "ko", label: t("korean") },
+              { value: "en", label: "English" },
+              { value: "ko", label: "한국어" },
             ]}
           />
-        </View>
-        <View style={styles.block}>
-          <FieldLabel>{t("weightUnit")}</FieldLabel>
+        </Section>
+        <Section title={t("units")}>
           <Choice
-            value={app.weightUnit}
-            onChange={(value) => void app.setWeightUnit(value as WeightUnit)}
+            label={t("units")}
+            value={weightUnit}
+            onChange={(next) => void actions.attempt(() => setWeightUnit(next))}
             options={[
-              { value: "kg", label: t("kilograms") },
-              { value: "lbs", label: t("grams") },
+              { value: "kg", label: "kg · cm" },
+              { value: "lbs", label: "lb · in" },
             ]}
           />
-        </View>
-      </ScrollView>
+        </Section>
+        <Muted>{`${t("appName")} ${Constants.expoConfig?.version ?? ""}\n${t("disclaimer")}`}</Muted>
+      </Body>
     </Screen>
   );
 }
 
+function LinkRow({ to, title, detail }: { to: string; title: string; detail: string }) {
+  const router = useRouter();
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push(to)}
+      style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}
+    >
+      <View style={styles.fill}>
+        <Text variant="strong">{title}</Text>
+        <Muted>{detail}</Muted>
+      </View>
+      <ChevronRightIcon color={colors.textMuted} size={20} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  header: { minHeight: 56, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  headerTitle: { fontSize: 22, fontWeight: "800" },
-  babyRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  content: { padding: 20, gap: 16, paddingBottom: 40 },
-  block: { gap: 6 },
+  links: { gap: 0, paddingVertical: space.xs },
+  link: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: space.m, paddingVertical: space.s },
+  fill: { flex: 1 },
 });

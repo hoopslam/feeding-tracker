@@ -1,15 +1,4 @@
-import type { Baby, Diaper, Feed, HeightEntry, Sleep, Todo, VaccineRecord, WeightEntry } from "@/domain/types";
-import type { SyncEntity } from "@/sync/merge";
-
-export type ActivityItem =
-  | { kind: "feed"; at: string; feed: Feed }
-  | { kind: "diaper"; at: string; diaper: Diaper }
-  | { kind: "sleep"; at: string; sleep: Sleep };
-
-export type PageResult<T> = {
-  rows: T[];
-  hasMore: boolean;
-};
+import type { Baby, Diaper, Feed, HeightEntry, Sleep, WeightEntry } from "@/domain/types";
 
 export type ActivityStats = {
   feedCount: number;
@@ -32,15 +21,6 @@ export type ActivityStats = {
   changeDays: number;
 };
 
-export type OutboxEntry = {
-  entity: SyncEntity;
-  entityId: string;
-  attempts: number;
-  nextAttemptAt: string | null;
-  /** Insert order. End-then-start commits enqueue the ended row first. */
-  seq: number;
-};
-
 export type SessionWrite =
   | { kind: "feed"; row: Feed }
   | { kind: "sleep"; row: Sleep }
@@ -49,21 +29,16 @@ export type SessionWrite =
 /**
  * Phone-local store. Screens depend on this interface, not on SQLite.
  *
- * Local writes also land in `outbox`. The sync engine pushes that queue
- * when a session is online. Pass `{ enqueue: false }` when applying a remote row.
+ * Every write commits together with an outbox entry, which the sync engine uploads
+ * when someone is signed in and online.
  */
 export interface Repository {
   getHouseholdId(): Promise<string>;
   getSetting(key: string): Promise<string | null>;
   setSetting(key: string, value: string): Promise<void>;
   getBaby(): Promise<Baby | null>;
-  getBabyById(id: string): Promise<Baby | null>;
-  saveBaby(baby: Baby, options?: { enqueue?: boolean }): Promise<void>;
+  saveBaby(baby: Baby): Promise<void>;
   listFeeds(babyId: string): Promise<Feed[]>;
-  /** Newest first. `limit` is the page size; the query reads one extra row for `hasMore`. */
-  listFeedsPage(babyId: string, limit: number, offset: number): Promise<PageResult<Feed>>;
-  /** Feeds whose start falls in `[startIso, endIso)`. */
-  listFeedsStartedBetween(babyId: string, startIso: string, endIso: string): Promise<Feed[]>;
   /** Bottle ml per local day, inclusive. Grouped in SQL. */
   dailyBottleMl(babyId: string, startDate: string, endDate: string): Promise<{ date: string; ml: number }[]>;
   /** Wet and dirty counts per local day. A mixed change counts as one of each. Grouped in SQL. */
@@ -73,58 +48,18 @@ export interface Repository {
   /** Counts and averages for the Data stats card. Event totals come from SQL aggregates. */
   activityStats(babyId: string, startDate: string, endDate: string, nowIso: string): Promise<ActivityStats>;
   getFeedById(id: string): Promise<Feed | null>;
-  saveFeed(feed: Feed, options?: { enqueue?: boolean }): Promise<void>;
-  /** One transaction: write these rows, then enqueue them in the same order. */
+  saveFeed(feed: Feed): Promise<void>;
+  /** All of these rows or none, queued for upload in the same order. */
   commitBatch(items: readonly SessionWrite[]): Promise<void>;
-  /** Ends older open breast, bottle, and sleep rows so one of each type stays open. */
-  keepNewestOpen(babyId: string, nowIso: string): Promise<void>;
-  softDeleteFeed(id: string, atIso: string): Promise<void>;
   listWeights(babyId: string): Promise<WeightEntry[]>;
-  getWeightById(id: string): Promise<WeightEntry | null>;
-  saveWeight(weight: WeightEntry, options?: { enqueue?: boolean }): Promise<void>;
-  softDeleteWeight(id: string, atIso: string): Promise<void>;
+  saveWeight(weight: WeightEntry): Promise<void>;
   listHeights(babyId: string): Promise<HeightEntry[]>;
-  getHeightById(id: string): Promise<HeightEntry | null>;
-  saveHeight(height: HeightEntry, options?: { enqueue?: boolean }): Promise<void>;
-  softDeleteHeight(id: string, atIso: string): Promise<void>;
+  saveHeight(height: HeightEntry): Promise<void>;
   listDiapers(babyId: string): Promise<Diaper[]>;
-  /** Newest first. `limit` is the page size; the query reads one extra row for `hasMore`. */
-  listDiapersPage(babyId: string, limit: number, offset: number): Promise<PageResult<Diaper>>;
-  /** Newest feed, diaper, or sleep first. One extra row sets `hasMore`. */
-  listActivityPage(babyId: string, limit: number, offset: number): Promise<PageResult<ActivityItem>>;
-  /** Wet and poop counts for changes in `[startIso, endIso)`. Both counts as one of each. */
-  countDiapersBetween(babyId: string, startIso: string, endIso: string): Promise<{ wet: number; poop: number }>;
   getDiaperById(id: string): Promise<Diaper | null>;
-  saveDiaper(row: Diaper, options?: { enqueue?: boolean }): Promise<void>;
+  saveDiaper(row: Diaper): Promise<void>;
   softDeleteDiaper(id: string, atIso: string): Promise<void>;
   listSleeps(babyId: string): Promise<Sleep[]>;
-  listSleepsPage(babyId: string, limit: number, offset: number): Promise<PageResult<Sleep>>;
   getSleepById(id: string): Promise<Sleep | null>;
-  saveSleep(row: Sleep, options?: { enqueue?: boolean }): Promise<void>;
-  softDeleteSleep(id: string, atIso: string): Promise<void>;
-  listVaccines(babyId: string): Promise<VaccineRecord[]>;
-  getVaccineById(id: string): Promise<VaccineRecord | null>;
-  saveVaccine(row: VaccineRecord, options?: { enqueue?: boolean }): Promise<void>;
-  softDeleteVaccine(id: string, atIso: string): Promise<void>;
-  listTodos(babyId: string): Promise<Todo[]>;
-  getTodoById(id: string): Promise<Todo | null>;
-  saveTodo(row: Todo, options?: { enqueue?: boolean }): Promise<void>;
-  softDeleteTodo(id: string, atIso: string): Promise<void>;
-  /** Every synced row, including soft-deleted ones. Used to upload a household. */
-  listAllRows(): Promise<{
-    babies: Baby[];
-    feeds: Feed[];
-    weights: WeightEntry[];
-    heights: HeightEntry[];
-    vaccines: VaccineRecord[];
-    todos: Todo[];
-    diapers: Diaper[];
-    sleeps: Sleep[];
-  }>;
-  listOutbox(): Promise<OutboxEntry[]>;
-  enqueueRow(entity: SyncEntity, entityId: string): Promise<void>;
-  /** Postpone one op. The rest of the queue can still flush. */
-  scheduleOutboxRetry(entity: SyncEntity, entityId: string, attempts: number, nextAttemptAt: string): Promise<void>;
-  removeOutbox(entity: SyncEntity, entityId: string): Promise<void>;
-  reassignHousehold(fromId: string, toId: string): Promise<void>;
+  saveSleep(row: Sleep): Promise<void>;
 }
