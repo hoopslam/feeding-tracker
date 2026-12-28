@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createId } from "@/data/id";
 import type { SessionWrite } from "@/data/repository";
 import { createDiaper } from "@/domain/diapers";
+import { applySleepDraft, sleepDraft, type DraftError, type SleepDraft } from "@/domain/entryDraft";
 import type { NewRow } from "@/domain/feeds";
 import {
   continueSession,
@@ -19,7 +20,7 @@ import {
   type SessionStart,
 } from "@/domain/session";
 import { nextStamp } from "@/domain/stamp";
-import type { DiaperKind, Feed, HeightEntry, WeightEntry } from "@/domain/types";
+import type { DiaperKind, Feed, HeightEntry, Sleep, WeightEntry } from "@/domain/types";
 import type { MessageKey } from "@/i18n";
 import { useLogStore, type LogData } from "@/state/log";
 import { useT } from "@/state/settings";
@@ -30,17 +31,23 @@ import { tapHaptic } from "@/ui/haptics";
  * A command saves, then offers Undo. A failed save says so and offers to try again.
  */
 
+type ToastAction = { label: string; run: () => void };
+
 type Toast = {
   id: number;
   failed: boolean;
   text: string;
-  action: { label: string; run: () => void } | null;
+  action: ToastAction | null;
+  /** Quick follow-ups, shown beside the action. */
+  more?: readonly ToastAction[];
 };
 
 export type Actions = {
   start: (start: SessionStart) => Promise<boolean>;
   /** Pass the amount on screen when a bottle is stopped, since it may still be unsaved. */
   stop: (session: Session, bottleMl?: number) => Promise<boolean>;
+  /** Ends a sleep left running at the time picked. Returns what is wrong with that time, if anything. */
+  setWakeTime: (sleep: Sleep, woke: SleepDraft["end"]) => Promise<DraftError | null>;
   switchSide: () => Promise<boolean>;
   togglePause: (feed: Feed) => Promise<boolean>;
   continueSession: (session: Session) => Promise<boolean>;
@@ -108,7 +115,7 @@ export function ActionsProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    const offerUndo = (text: string, undo: () => Promise<void>) =>
+    const offerUndo = (text: string, undo: () => Promise<void>, more?: Toast["more"]) =>
       show({
         failed: false,
         text,
@@ -116,10 +123,15 @@ export function ActionsProvider({ children }: { children: ReactNode }) {
           label: words.current("undo"),
           run: () => void attempt(undo).then((undone) => undone && setToast(null)),
         },
+        more,
       });
 
     /** `build` runs once, so trying again saves the same rows instead of new ones. */
-    const perform = (build: (log: LogData) => SessionWrite[], text?: (writes: SessionWrite[]) => string) => {
+    const perform = (
+      build: (log: LogData) => SessionWrite[],
+      text?: (writes: SessionWrite[]) => string,
+      more?: Toast["more"],
+    ) => {
       const log = store.current();
       const writes = build(log);
       if (writes.length === 0) return Promise.resolve(false);
@@ -128,7 +140,7 @@ export function ActionsProvider({ children }: { children: ReactNode }) {
       return attempt(async () => {
         await store.commit(writes);
         if (!text) return;
-        offerUndo(text(writes), () => store.commit(undoWrites(store.current(), undo, nowIso())));
+        offerUndo(text(writes), () => store.commit(undoWrites(store.current(), undo, nowIso())), more);
       });
     };
 
@@ -163,6 +175,16 @@ export function ActionsProvider({ children }: { children: ReactNode }) {
       });
     };
 
+    const logChange = (kind: DiaperKind) =>
+      perform(
+        (log) => (log.baby ? [{ kind: "diaper", row: createDiaper({ ...newRow(log), kind }) }] : []),
+        () => words.current("didLog", { what: words.current(kind) }),
+      );
+
+    /** A change often follows a feed. */
+    const changeChips = () =>
+      (["pee", "poop"] as const).map((kind) => ({ label: words.current(kind), run: () => void logChange(kind) }));
+
     return {
       attempt,
       start: (start) => perform((log) => (log.baby ? startSession(log, start, newRow(log)) : []), startedText),
@@ -170,7 +192,17 @@ export function ActionsProvider({ children }: { children: ReactNode }) {
         perform(
           () => [stopSession(session, nowIso(), bottleMl)],
           () => words.current("didStop", { what: words.current(START_NAME[sessionStart(session)]) }),
+          session.kind === "feed" ? changeChips() : undefined,
         ),
+      setWakeTime: async (sleep, woke) => {
+        const { row, error } = applySleepDraft(sleep, { ...sleepDraft(sleep), end: woke }, nowIso());
+        if (!row) return error;
+        await perform(
+          () => [{ kind: "sleep", row }],
+          () => words.current("didStop", { what: words.current("sleep") }),
+        );
+        return null;
+      },
       switchSide: () => perform((log) => switchSide(log, newRow(log)), startedText),
       togglePause: (feed) => perform(() => [togglePause(feed, nowIso())]),
       continueSession: (session) =>
@@ -183,11 +215,7 @@ export function ActionsProvider({ children }: { children: ReactNode }) {
           const write = moveSessionStart(session, startedAt, nowIso());
           return write ? [write] : [];
         }),
-      logChange: (kind) =>
-        perform(
-          (log) => (log.baby ? [{ kind: "diaper", row: createDiaper({ ...newRow(log), kind }) }] : []),
-          () => words.current("didLog", { what: words.current(kind) }),
-        ),
+      logChange,
       remove: (entry) =>
         perform(
           () => [deleteWrite(entry, nowIso())],

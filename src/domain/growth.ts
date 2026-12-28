@@ -1,3 +1,5 @@
+import { calendarDaysBetween } from "@/domain/dates";
+
 type WeighIn = {
   measuredOn: string;
   weightG: number;
@@ -53,4 +55,16 @@ export function latestWeightDelta(
     basis: "birth",
     previousOn: null,
   };
+}
+
+/** The change per week between the latest weigh-in and the newest one at least seven days before it. */
+export function weeklyGain(weights: readonly WeighIn[]): { gramsPerWeek: number; sinceOn: string } | null {
+  // Of two on one date, the later in the list is the newer, as above.
+  const byDate = [...weights].sort((a, b) => a.measuredOn.localeCompare(b.measuredOn));
+  const latest = byDate.pop();
+  if (!latest) return null;
+  const before = byDate.reverse().find((row) => calendarDaysBetween(row.measuredOn, latest.measuredOn) >= 7);
+  if (!before) return null;
+  const days = calendarDaysBetween(before.measuredOn, latest.measuredOn);
+  return { gramsPerWeek: ((latest.weightG - before.weightG) / days) * 7, sinceOn: before.measuredOn };
 }

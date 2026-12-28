@@ -93,6 +93,7 @@ export function Choice<T extends string>({
   options,
   value,
   onChange,
+  color = "feed",
 }: {
   /** What is being chosen, for screen readers. */
   label: string;
@@ -100,6 +101,8 @@ export function Choice<T extends string>({
   /** Null while nothing has been chosen. */
   value: T | null;
   onChange: (value: T) => void;
+  /** Fill of the chosen option. */
+  color?: "feed" | "change" | "sleep";
 }) {
   const colors = useColors();
   return (
@@ -118,7 +121,7 @@ export function Choice<T extends string>({
             accessibilityLabel={option.label}
             accessibilityState={{ selected, checked: selected }}
             onPress={() => onChange(option.value)}
-            style={[styles.choiceItem, { backgroundColor: selected ? colors.feed : "transparent" }]}
+            style={[styles.choiceItem, { backgroundColor: selected ? colors[color] : "transparent" }]}
           >
             {option.icon?.(colors[tone])}
             <Text variant="strong" tone={tone} style={[styles.center, styles.choiceText]}>

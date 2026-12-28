@@ -1,8 +1,11 @@
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
-import { isSessionPaused, sessionElapsedMs, sessionStart, type Session } from "@/domain/session";
-import type { Feed } from "@/domain/types";
+import { isoToLocalParts } from "@/domain/dates";
+import type { DraftError } from "@/domain/entryDraft";
+import { isSessionPaused, looksForgotten, sessionElapsedMs, sessionStart, type Session } from "@/domain/session";
+import type { Feed, Sleep } from "@/domain/types";
 import { formatClock, formatTimer } from "@/i18n/format";
 import { useActions } from "@/state/actions";
 import { useSettings, useT } from "@/state/settings";
@@ -12,7 +15,8 @@ import { SessionGlyph } from "@/ui/SessionGlyph";
 import { Text } from "@/ui/text";
 import { radius, space, TOUCH, type, useColors } from "@/ui/theme";
 import { useBottleAmount } from "@/ui/useBottleAmount";
-import { useNow } from "@/ui/useNow";
+import { useMinute, useNow } from "@/ui/useNow";
+import { WhenField, type When } from "@/ui/WhenField";
 
 /** The running session, with everything that can be done to it. Home and the timer screen share it. */
 export function NowCard({ session, opensTimer = false }: { session: Session; opensTimer?: boolean }) {
@@ -28,7 +32,7 @@ export function NowCard({ session, opensTimer = false }: { session: Session; ope
       <Elapsed session={session} opensTimer={opensTimer} />
       {bottle ? <BottleControls key={session.row.id} session={session} feed={session.row} /> : null}
       {session.kind === "feed" && !bottle ? <BreastControls session={session} feed={session.row} /> : null}
-      {session.kind === "sleep" ? <StopButton session={session} /> : null}
+      {session.kind === "sleep" ? <SleepControls session={session} sleep={session.row} /> : null}
     </View>
   );
 }
@@ -82,6 +86,42 @@ function StopButton({ session, bottleMl, onPress }: { session: Session; bottleMl
         }}
       />
     </View>
+  );
+}
+
+function SleepControls({ session, sleep }: { session: Session; sleep: Sleep }) {
+  const t = useT();
+  const forgotten = looksForgotten(session, useMinute());
+  return (
+    <View style={styles.actions}>
+      {forgotten ? (
+        <>
+          <Text variant="heading">{t("stillSleeping")}</Text>
+          <WakeTime sleep={sleep} />
+        </>
+      ) : null}
+      <View style={styles.row}>
+        <StopButton session={session} />
+      </View>
+    </View>
+  );
+}
+
+/** Ends a forgotten sleep when it really ended, instead of now. */
+function WakeTime({ sleep }: { sleep: Sleep }) {
+  const actions = useActions();
+  const t = useT();
+  const [woke, setWoke] = useState<When | null>(null);
+  const [error, setError] = useState<DraftError | null>(null);
+  if (!woke) {
+    return <Button label={t("setWakeTime")} onPress={() => setWoke(isoToLocalParts(new Date().toISOString()))} />;
+  }
+  return (
+    <>
+      <WhenField label={t("woke")} value={woke} onChange={setWoke} />
+      <Problem text={error ? t(error) : null} />
+      <Button label={t("save")} onPress={() => void actions.setWakeTime(sleep, woke).then(setError)} />
+    </>
   );
 }
 

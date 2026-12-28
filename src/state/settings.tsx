@@ -9,8 +9,11 @@ type Settings = {
   ready: boolean;
   locale: Locale;
   weightUnit: WeightUnit;
+  /** Off hides sleep from the screens. Nothing that was logged is removed. */
+  trackSleep: boolean;
   setLocale: (locale: Locale) => Promise<void>;
   setWeightUnit: (unit: WeightUnit) => Promise<void>;
+  setTrackSleep: (on: boolean) => Promise<void>;
   setTheme: (theme: ThemeChoice) => Promise<void>;
   /** Reads the saved settings again after the database could not be opened. */
   reload: () => Promise<void>;
@@ -23,20 +26,22 @@ function deviceLocale(): Locale {
   return Intl.DateTimeFormat().resolvedOptions().locale.startsWith("ko") ? "ko" : "en";
 }
 
-type SavedSettings = { locale: Locale; weightUnit: WeightUnit; theme: ThemeChoice };
+type SavedSettings = { locale: Locale; weightUnit: WeightUnit; trackSleep: boolean; theme: ThemeChoice };
 
 /** Null when the database cannot be opened. The log opens the same one and shows the error. */
 async function readSettings(): Promise<SavedSettings | null> {
   try {
     const repository = await getRepository();
-    const [locale, unit, theme] = await Promise.all([
+    const [locale, unit, trackSleep, theme] = await Promise.all([
       repository.getSetting("locale"),
       repository.getSetting("weightUnit"),
+      repository.getSetting("trackSleep"),
       repository.getSetting("theme"),
     ]);
     return {
       locale: locale === "ko" ? "ko" : "en",
       weightUnit: unit === "lbs" ? "lbs" : "kg",
+      trackSleep: trackSleep !== "off",
       theme: migrateTheme(theme),
     };
   } catch {
@@ -48,11 +53,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [locale, setLocaleState] = useState<Locale>(deviceLocale);
   const [weightUnit, setWeightUnitState] = useState<WeightUnit>("kg");
+  const [trackSleep, setTrackSleepState] = useState(true);
 
   const show = useCallback((saved: SavedSettings | null) => {
     if (saved) {
       setLocaleState(saved.locale);
       setWeightUnitState(saved.weightUnit);
+      setTrackSleepState(saved.trackSleep);
       setThemeChoice(saved.theme);
     }
     setReady(true);
@@ -67,6 +74,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       ready,
       locale,
       weightUnit,
+      trackSleep,
       reload: async () => show(await readSettings()),
       setLocale: async (next) => {
         await (await getRepository()).setSetting("locale", next);
@@ -76,12 +84,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         await (await getRepository()).setSetting("weightUnit", next);
         setWeightUnitState(next);
       },
+      setTrackSleep: async (on) => {
+        await (await getRepository()).setSetting("trackSleep", on ? "on" : "off");
+        setTrackSleepState(on);
+      },
       setTheme: async (next) => {
         await (await getRepository()).setSetting("theme", next);
         setThemeChoice(next);
       },
     }),
-    [ready, locale, weightUnit, show],
+    [ready, locale, weightUnit, trackSleep, show],
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;

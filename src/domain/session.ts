@@ -13,6 +13,7 @@ import {
   stopFeed,
   type NewRow,
 } from "@/domain/feeds";
+import { isOverLimit } from "@/domain/limits";
 import { startSleep } from "@/domain/sleep";
 import { nextStamp } from "@/domain/stamp";
 import type { Diaper, Feed, Side, Sleep } from "@/domain/types";
@@ -67,6 +68,11 @@ export function isSessionPaused(session: Session): boolean {
 export function sessionElapsedMs(session: Session, nowMs: number): number {
   if (session.kind === "feed" && session.row.kind === "breast") return breastElapsedMs(session.row, nowMs);
   return Math.max(0, nowMs - Date.parse(session.row.startedAt));
+}
+
+/** A sleep that has run past the limit for one sleep, so someone probably forgot to stop it. */
+export function looksForgotten(session: Session, nowMs: number): boolean {
+  return session.kind === "sleep" && isOverLimit("sleep", sessionElapsedMs(session, nowMs));
 }
 
 /** `bottleMl` is the amount on screen when Stop was pressed, which may not be saved yet. */

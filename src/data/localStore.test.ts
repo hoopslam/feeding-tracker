@@ -81,9 +81,19 @@ describe("reading the log", () => {
     const [hours] = await repository.dailySleepHours("b", day, day, local(20));
     expect(hours!.hours).toBeCloseTo(3);
     expect(await repository.dailyChangeCounts("b", day, day)).toEqual([{ date: day, wet: 1, poop: 1 }]);
-    const stats = await repository.activityStats("b", day, day, local(20));
-    expect(stats).toMatchObject({ changeCount: 1, sleepDays: 1 });
-    expect(stats.avgAwakeMin).toBeCloseTo(60);
-    expect(stats.longestSleepHours).toBeCloseTo(2);
+  });
+
+  it("shows a sleep over 14 hours but does not count it", async () => {
+    const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).toISOString();
+    const read = async (from: string, to: string | null) => {
+      await repository.saveSleep({ ...sleep("s"), startedAt: from, endedAt: to });
+      return (await repository.dailySleepHours("b", "2026-12-01", "2026-12-01", at(2, 12)))[0]!;
+    };
+    const full = await read(at(1, 8), at(1, 22));
+    expect([full.hours, full.countedHours].map(Math.round)).toEqual([14, 14]);
+    const over = await read(at(1, 8), at(1, 22, 1));
+    expect([over.hours, over.countedHours].map(Math.round)).toEqual([14, 0]);
+    const forgotten = await read(at(1, 20), null);
+    expect([forgotten.hours, forgotten.countedHours].map(Math.round)).toEqual([4, 0]);
   });
 });

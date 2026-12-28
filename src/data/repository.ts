@@ -1,26 +1,5 @@
 import type { Baby, Diaper, Feed, HeightEntry, Sleep, WeightEntry } from "@/domain/types";
 
-export type ActivityStats = {
-  feedCount: number;
-  feedDays: number;
-  /** Average minutes between feed starts. Null when fewer than two feeds. */
-  feedGapMin: number | null;
-  /** Start-to-start feeds in the window, skipping empty days and gaps over 12 hours. */
-  avgFeedGapMin: number | null;
-  /** Start-to-start changes, with the same empty-day and 12-hour rules. */
-  avgChangeGapMin: number | null;
-  /** Previous sleep end to the next sleep start. Empty days are skipped. Null when there is no pair. */
-  avgAwakeMin: number | null;
-  bottleMl: number;
-  bottleDays: number;
-  sleepGapMin: number | null;
-  sleepHours: number;
-  sleepDays: number;
-  longestSleepHours: number | null;
-  changeCount: number;
-  changeDays: number;
-};
-
 export type SessionWrite =
   | { kind: "feed"; row: Feed }
   | { kind: "sleep"; row: Sleep }
@@ -43,10 +22,16 @@ export interface Repository {
   dailyBottleMl(babyId: string, startDate: string, endDate: string): Promise<{ date: string; ml: number }[]>;
   /** Wet and dirty counts per local day. A mixed change counts as one of each. Grouped in SQL. */
   dailyChangeCounts(babyId: string, startDate: string, endDate: string): Promise<{ date: string; wet: number; poop: number }[]>;
-  /** Sleep hours overlapping each local day. Midnight crossings are split. Grouped in SQL. */
-  dailySleepHours(babyId: string, startDate: string, endDate: string, nowIso: string): Promise<{ date: string; hours: number }[]>;
-  /** Counts and averages for the Data stats card. Event totals come from SQL aggregates. */
-  activityStats(babyId: string, startDate: string, endDate: string, nowIso: string): Promise<ActivityStats>;
+  /**
+   * Sleep hours overlapping each local day. Midnight crossings are split. Grouped in SQL.
+   * `countedHours` leaves out sleeps over the limit, for averages.
+   */
+  dailySleepHours(
+    babyId: string,
+    startDate: string,
+    endDate: string,
+    nowIso: string,
+  ): Promise<{ date: string; hours: number; countedHours: number }[]>;
   getFeedById(id: string): Promise<Feed | null>;
   saveFeed(feed: Feed): Promise<void>;
   /** All of these rows or none, queued for upload in the same order. */
