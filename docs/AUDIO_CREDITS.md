@@ -10,5 +10,9 @@ Loops are stereo AAC-LC at 44.1 kHz, about −16 LUFS, with no priming edit list
 | Water flow | `assets/audio/waterflow.m4a` | David's recording. |
 | Train | `assets/audio/train.m4a` | David's recording. This is the file that was first labeled waves. The previous train file was a faint fan and was removed. |
 | Crickets | `assets/audio/crickets.m4a` | David's recording. |
+| Birds | `assets/audio/birds.m4a` | Source not recorded. |
+| Shush | `assets/audio/shhh.m4a` | Source not recorded. |
+
+`python scripts/render-soothe-audio.py <name>=<recording>` turns a recording into such a loop. Birds and Shush were made with it.
 
 To use your own loop: put `assets/audio/<name>.m4a` in the repo, add that name to `AUDIO` in `src/soothe/sounds.ts`, and set that button's `asset` to the new name.

@@ -2,14 +2,19 @@
 
 Android ExoPlayer reports ffmpeg's 22050 Hz mono AAC, and its priming edit
 list, as playing while the decoder stays silent. 44.1 kHz stereo AAC-LC with
-no edit list is the container the phone actually plays. Rain is a recording,
-not made here.
+no edit list is the container the phone actually plays.
+
+With no arguments this makes the generated loops. To turn a recording into a loop:
+
+    python scripts/render-soothe-audio.py birds=path/to/recording.m4a
 """
 
 import math
 import random
+import re
 import struct
 import subprocess
+import sys
 import wave
 from pathlib import Path
 
@@ -17,6 +22,12 @@ ROOT = Path(__file__).resolve().parents[1] / "assets" / "audio"
 SR = 44100
 LOOP = 30
 FADE = int(0.6 * SR)
+LOUDNESS = -16.0
+AAC = [
+    "-c:a", "aac", "-profile:a", "aac_low", "-b:a", "128k",
+    "-ar", str(SR), "-ac", "2",
+    "-movflags", "+faststart", "-use_editlist", "0",
+]
 
 
 def white(count: int, scale: float = 1) -> list[float]:
@@ -131,9 +142,7 @@ def encode(wav_path: Path, m4a_path: Path) -> None:
         [
             "ffmpeg", "-y", "-i", str(wav_path),
             "-af", "loudnorm=I=-16:TP=-1.5:LRA=7",
-            "-c:a", "aac", "-profile:a", "aac_low", "-b:a", "128k",
-            "-ar", "44100", "-ac", "2",
-            "-movflags", "+faststart", "-use_editlist", "0",
+            *AAC,
             str(m4a_path),
         ],
         check=True,
@@ -141,6 +150,49 @@ def encode(wav_path: Path, m4a_path: Path) -> None:
         stderr=subprocess.DEVNULL,
     )
     wav_path.unlink()
+
+
+def read_recording(path: Path) -> list[float]:
+    """Any audio file as mono samples at the loop's rate."""
+    raw = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(path), "-ac", "1", "-ar", str(SR), "-f", "s16le", "-"],
+        check=True,
+        capture_output=True,
+    ).stdout
+    return [sample / 32768 for (sample,) in struct.iter_unpack("<h", raw)]
+
+
+def loudness(path: Path, filters: str) -> float:
+    report = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", str(path), "-af", f"{filters},ebur128", "-f", "null", "-"],
+        check=True,
+        capture_output=True,
+    ).stderr.decode(errors="replace")
+    return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", report)[-1])
+
+
+def encode_recording(wav_path: Path, m4a_path: Path) -> None:
+    """One fixed gain into a peak limiter, so quiet stretches are not pumped up as loudnorm would."""
+    gain = 0.0
+    filters = "anull"
+    for _ in range(6):
+        # Two channels first, since that is what the loudness is measured on in the finished file.
+        filters = f"aformat=channel_layouts=stereo,volume={gain:.2f}dB,alimiter=limit=0.84:level=0"
+        error = LOUDNESS - loudness(wav_path, filters)
+        if abs(error) < 0.2:
+            break
+        gain += error
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav_path), "-af", filters, *AAC, str(m4a_path)], check=True)
+    wav_path.unlink()
+
+
+def loop_recordings(items: list[str]) -> None:
+    for item in items:
+        name, source = item.split("=", 1)
+        wav_path = ROOT / f"{name}.wav"
+        write_wav(wav_path, seamless(read_recording(Path(source))))
+        encode_recording(wav_path, ROOT / f"{name}.m4a")
+        print(name, (ROOT / f"{name}.m4a").stat().st_size)
 
 
 def main() -> None:
@@ -162,4 +214,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1:
+        loop_recordings(sys.argv[1:])
+    else:
+        main()
