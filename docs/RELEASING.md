@@ -10,13 +10,30 @@ The workflow runs the tests, builds, checks the signing certificate, and publish
 
 Always sign with `signing/debug.keystore`. Android refuses an update signed with another key, and uninstalling first deletes the log. It is the public React Native debug key: fine for sideloading, never for a store. See [signing/README.md](../signing/README.md).
 
-`android/` and `ios/` are generated and not committed. To build locally with Java 17 and the Android SDK:
+## Building locally
+
+On Windows, this builds the working tree, committed or not, checks the signing certificate, and writes `dist/feeding-tracker-<version>-local.apk`:
+
+```powershell
+npm run build:apk
+```
+
+It takes about 5 minutes, or 7 from scratch. To start from scratch, for example after changing native dependencies, use `npm run build:apk -- -Clean`. It does not run the tests.
+
+The script builds in a copy at `C:\dev\feeding-tracker`, because Android builds fail on long Windows paths. It expects:
+
+- `C:\dev\jdk\<any name>`: a Java 17 JDK
+- `C:\dev\android-sdk`: platforms 36 and 37.0, build-tools 37.0.0, NDK 27.1.12297006, CMake 3.30.5 and 3.22.1
+
+On macOS or Linux, with Java 17 and the Android SDK:
 
 ```bash
 npx expo prebuild --platform android --no-install --clean
 git checkout -- package.json
 cd android && ./gradlew assembleRelease
 ```
+
+`android/` and `ios/` are generated and not committed.
 
 ## 1.4.0
 
