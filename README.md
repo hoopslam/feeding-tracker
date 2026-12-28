@@ -5,8 +5,8 @@ A phone app two parents use to log a baby's feeds, diapers, sleep, and growth. I
 React Native (Expo SDK 58), TypeScript, SQLite on the phone, Postgres on Supabase, and a small Node worker for notifications. English and Korean.
 
 <p>
-  <img src="docs/images/home.jpg" width="260" alt="Home: time since the last feed, change, and sleep, the latest entries, and one-tap start buttons at the bottom" />
-  <img src="docs/images/data.jpg" width="260" alt="Data: weight against WHO percentile bands" />
+  <img src="docs/images/home.jpg" width="260" alt="Home: one-tap start buttons at the top, time since the last feed and change, time awake, and the latest entries" />
+  <img src="docs/images/data.jpg" width="260" alt="Data: seven-day averages with their change from the week before" />
 </p>
 
 ## How it fits together
