@@ -3,7 +3,7 @@ import { useCallback, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { calendarDaysBetween } from "@/domain/dates";
-import { latestWeightDelta } from "@/domain/growth";
+import { latestWeightDelta, weeklyGain } from "@/domain/growth";
 import { describePercentile, zScore } from "@/domain/lms";
 import {
   chartLength,
@@ -33,6 +33,7 @@ export function WeightCard({ baby }: { baby: Baby }) {
   const ageAt = (date: string) => calendarDaysBetween(baby.birthDate, date);
   const lms = weightForAgeLms(baby.sex, ageAt(latest.measuredOn));
   const lmsAt = useCallback((day: number) => weightForAgeLms(baby.sex, day), [baby.sex]);
+  const gain = weeklyGain(weights);
   const change =
     weights.length === 0
       ? t("birthWeight")
@@ -48,6 +49,12 @@ export function WeightCard({ baby }: { baby: Baby }) {
       value={formatWeight(latest.latestG, weightUnit)}
       details={[
         `${change} · ${formatDate(latest.measuredOn, locale)}`,
+        gain
+          ? t("weeklyGain", {
+              amount: formatWeightChange(gain.gramsPerWeek, weightUnit),
+              date: formatDate(gain.sinceOn, locale),
+            })
+          : null,
         lms ? percentileCopy(locale, describePercentile(zScore(lms, latest.latestG / 1000))) : null,
       ]}
     >

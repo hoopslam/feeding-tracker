@@ -7,7 +7,7 @@ import { AUDIO, SOUNDS, type SoundId } from "@/soothe/sounds";
 import { useT } from "@/state/settings";
 import { CARD_KINDS, ContrastThumb } from "@/ui/ContrastCards";
 import { Button } from "@/ui/controls";
-import { PauseIcon, PlayIcon } from "@/ui/icons";
+import { PlayIcon, StopIcon } from "@/ui/icons";
 import { Body, MAX_WIDTH, Screen, Section, TabHeader } from "@/ui/layout";
 import { Text } from "@/ui/text";
 import { radius, space, useColors } from "@/ui/theme";
@@ -29,14 +29,16 @@ export default function CareScreen() {
   );
 }
 
-/** One looping sound at a time. It keeps playing with the screen off, controlled from the lock screen. */
+/**
+ * One looping sound at a time, started and stopped with one tap. It keeps playing with the screen off,
+ * controlled from the lock screen. What shows as playing is the player's own state, so a pause there shows here.
+ */
 function Sounds() {
   const colors = useColors();
   const t = useT();
   const [selectedId, setSelectedId] = useState<SoundId>("heartbeat");
   const player = useAudioPlayer(AUDIO.heartbeat);
   const { playing } = useAudioPlayerStatus(player);
-  const selected = SOUNDS.find((sound) => sound.id === selectedId) ?? SOUNDS[0];
 
   useEffect(() => {
     setAudioModeAsync({
@@ -50,34 +52,46 @@ function Sounds() {
       .catch(() => undefined);
   }, []);
 
-  const play = (sound: (typeof SOUNDS)[number]) => playLoop(player, t(sound.label), t("appName"));
-
-  const choose = (sound: (typeof SOUNDS)[number]) => {
-    setSelectedId(sound.id);
-    player.replace(AUDIO[sound.id]);
-    if (playing) play(sound);
+  const start = (id: SoundId) => {
+    const sound = SOUNDS.find((each) => each.id === id) ?? SOUNDS[0];
+    if (id !== selectedId) player.replace(AUDIO[id]);
+    setSelectedId(id);
+    playLoop(player, t(sound.label), t("appName"));
+  };
+  const stop = () => {
+    player.pause();
+    player.clearLockScreenControls();
+    // Only matters for where the next play begins.
+    player.seekTo(0).catch(() => undefined);
   };
 
   return (
     <>
-      <View accessibilityRole="radiogroup" accessibilityLabel={t("soothingSounds")} style={styles.sounds}>
+      <View style={styles.sounds}>
         {SOUNDS.map((sound) => {
-          const active = sound.id === selectedId;
+          const active = playing && sound.id === selectedId;
           const tone = active ? "onAccent" : "text";
           return (
             <Pressable
               key={sound.id}
-              accessibilityRole="radio"
+              accessibilityRole="button"
               accessibilityLabel={t(sound.label)}
-              accessibilityState={{ selected: active, checked: active }}
-              onPress={() => choose(sound)}
+              accessibilityState={{ selected: active }}
+              onPress={() => (active ? stop() : start(sound.id))}
               style={[
                 styles.sound,
                 { backgroundColor: active ? colors.feed : colors.surface, borderColor: active ? colors.feed : colors.border },
               ]}
             >
               <sound.Icon color={colors[tone]} size={26} />
-              <Text variant="label" tone={tone} style={styles.soundName}>
+              <Text
+                variant="label"
+                tone={tone}
+                numberOfLines={2}
+                adjustsFontSizeToFit
+                maxFontSizeMultiplier={1.3}
+                style={styles.soundName}
+              >
                 {t(sound.label)}
               </Text>
             </Pressable>
@@ -85,9 +99,9 @@ function Sounds() {
         })}
       </View>
       <Button
-        label={t(playing ? "pause" : "play")}
-        icon={(color) => (playing ? <PauseIcon color={color} size={20} /> : <PlayIcon color={color} size={20} />)}
-        onPress={() => (playing ? player.pause() : play(selected))}
+        label={t(playing ? "stop" : "play")}
+        icon={(color) => (playing ? <StopIcon color={color} /> : <PlayIcon color={color} size={20} />)}
+        onPress={() => (playing ? stop() : start(selectedId))}
       />
     </>
   );
@@ -130,17 +144,20 @@ function Cards() {
 const styles = StyleSheet.create({
   sounds: { flexDirection: "row", flexWrap: "wrap", gap: space.s },
   sound: {
+    // Four to a row, less the three gaps between them.
     flexGrow: 1,
-    flexBasis: "30%",
+    flexBasis: "22%",
     minHeight: 88,
     borderRadius: radius.card,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
     gap: space.xs,
-    padding: space.xs,
+    paddingHorizontal: 2,
+    paddingVertical: space.xs,
   },
-  soundName: { textAlign: "center" },
+  // "Heartbeat" fits on one line of a 360 dp wide phone at this size.
+  soundName: { textAlign: "center", fontSize: 12, lineHeight: 16 },
   cards: { flexDirection: "row", flexWrap: "wrap", gap: space.m },
   card: { borderWidth: 1, borderRadius: radius.control, overflow: "hidden" },
 });

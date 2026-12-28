@@ -1,4 +1,4 @@
-import { Activity, Bug, CloudRain, Droplets, Heart, TrainFront } from "lucide-react-native";
+import { Activity, Bird, Bug, CloudRain, Droplets, Heart, TrainFront, Wind } from "lucide-react-native";
 
 /**
  * One row per Care sound.
@@ -11,6 +11,8 @@ export const AUDIO = {
   waterflow: require("../../assets/audio/waterflow.m4a"),
   train: require("../../assets/audio/train.m4a"),
   crickets: require("../../assets/audio/crickets.m4a"),
+  birds: require("../../assets/audio/birds.m4a"),
+  shhh: require("../../assets/audio/shhh.m4a"),
 } as const;
 
 export const SOUNDS = [
@@ -20,6 +22,8 @@ export const SOUNDS = [
   { id: "waterflow", label: "soundWater", Icon: Droplets },
   { id: "train", label: "soundTrain", Icon: TrainFront },
   { id: "crickets", label: "soundCrickets", Icon: Bug },
+  { id: "birds", label: "soundBirds", Icon: Bird },
+  { id: "shhh", label: "soundShush", Icon: Wind },
 ] as const;
 
 export type SoundId = (typeof SOUNDS)[number]["id"];

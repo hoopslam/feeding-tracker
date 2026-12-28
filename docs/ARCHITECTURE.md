@@ -8,6 +8,8 @@ One timer runs at a time, a feed or a sleep. Starting one ends the other in the 
 
 State is split into four providers (`src/state`): settings, log, actions, and account. Sync publishes its status several times per cycle, and the split keeps that from re-rendering the log.
 
+Statistics on the Data screen are pure functions over that log (`src/domain/stats.ts`), so every rule about what counts has a plain test. The daily charts are added up in SQL.
+
 The schema is versioned with `PRAGMA user_version`. Migrations in `src/data/schema.ts` are append-only, and the upgrade from 1.3.38 is tested against a copy of its schema.
 
 ## Sync

@@ -1,90 +1,136 @@
 import { useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import type { ActivityItem } from "@/domain/timeline";
-import type { ActivityLog } from "@/domain/session";
-import { latestFacts } from "@/domain/timeline";
-import type { MessageKey } from "@/i18n";
+import { isOverLimit } from "@/domain/limits";
+import type { ActivityLog, Session } from "@/domain/session";
+import { latestFacts, type ActivityItem } from "@/domain/timeline";
 import { formatClock, formatSpan } from "@/i18n/format";
 import { useSettings, useT } from "@/state/settings";
 import { describeEntry, entryPath } from "@/ui/describe";
 import { Text } from "@/ui/text";
-import { space, useColors, type Colors } from "@/ui/theme";
+import { space, TOUCH, useColors } from "@/ui/theme";
 import { useMinute } from "@/ui/useNow";
 
-type Fact = { label: MessageKey; color: keyof Colors; at: string; item: ActivityItem };
+const NOTHING = "—";
 
 /**
- * How long it has been since each kind of entry. The feed leads when nothing is running.
- * While something runs, its own fact is left out, since the card above already shows it.
+ * How long it has been since each kind of entry, in columns under the dock's buttons. A column
+ * never moves or disappears: it shows a dash without an entry, and says so while one is running.
  */
-export function LastFacts({ log, running }: { log: ActivityLog; running: "feed" | "sleep" | null }) {
-  const facts = lastFacts(log).filter((fact) => fact.item.kind !== running);
-  const lead = running ? undefined : facts[0];
-  const others = facts.filter((fact) => fact !== lead);
-  if (facts.length === 0) return null;
+export function LastFacts({ log, running }: { log: ActivityLog; running: Session | null }) {
+  const { locale, trackSleep } = useSettings();
+  const t = useT();
+  const now = useMinute();
+  const { feed, diaper, sleep } = latestFacts(log);
+  const since = (at: string) => now - Date.parse(at);
+  const span = (at: string) => formatSpan(since(at), locale);
+
+  const feedFact = (): Fact => {
+    if (running?.kind === "feed") {
+      const { row } = running;
+      return {
+        value: t("feedingNow"),
+        detail: t("startedAt", { time: formatClock(row.startedAt, locale) }),
+        item: { kind: "feed", at: row.startedAt, feed: row },
+      };
+    }
+    if (!feed) return { value: NOTHING };
+    const item = { kind: "feed", at: feed.startedAt, feed } as const;
+    return {
+      value: span(feed.startedAt),
+      detail: `${describeEntry(item, locale, t)} · ${formatClock(feed.startedAt, locale)}`,
+      item,
+    };
+  };
+
+  const changeFact = (): Fact => {
+    if (!diaper) return { value: NOTHING };
+    const item = { kind: "diaper", at: diaper.at, diaper } as const;
+    if (isOverLimit("changeGap", since(diaper.at))) return { value: NOTHING, detail: t("notLately"), item };
+    return { value: span(diaper.at), item };
+  };
+
+  const awakeFact = (): Fact => {
+    if (running?.kind === "sleep") {
+      const { row } = running;
+      return { value: t("asleep"), item: { kind: "sleep", at: row.startedAt, sleep: row } };
+    }
+    if (!sleep?.endedAt) return { value: NOTHING };
+    const item = { kind: "sleep", at: sleep.startedAt, sleep } as const;
+    if (isOverLimit("awake", since(sleep.endedAt))) return { value: NOTHING, detail: t("notLately"), item };
+    return { value: span(sleep.endedAt), item };
+  };
+
   return (
-    <View style={styles.block}>
-      {lead ? <FactView fact={lead} lead /> : null}
-      {others.length > 0 ? (
-        <View style={styles.pair}>
-          {others.map((fact) => (
-            <FactView key={fact.label} fact={fact} />
-          ))}
-        </View>
-      ) : null}
+    <View style={styles.strip}>
+      <Column label={t("sinceFeed")} color="feed" fact={feedFact()} wide />
+      <Column label={t("change")} color="change" fact={changeFact()} />
+      {trackSleep ? <Column label={t("awake")} color="sleep" fact={awakeFact()} /> : null}
     </View>
   );
 }
 
-function lastFacts(log: ActivityLog): Fact[] {
-  const { feed, diaper, sleep } = latestFacts(log);
-  const facts: Fact[] = [];
-  if (feed) {
-    facts.push({ label: "sinceFeed", color: "feed", at: feed.startedAt, item: { kind: "feed", at: feed.startedAt, feed } });
-  }
-  if (diaper) {
-    facts.push({ label: "sinceChange", color: "change", at: diaper.at, item: { kind: "diaper", at: diaper.at, diaper } });
-  }
-  // Awake time is what matters about the last sleep, so it counts from when it ended.
-  if (sleep?.endedAt) {
-    facts.push({ label: "sinceSleep", color: "sleep", at: sleep.endedAt, item: { kind: "sleep", at: sleep.startedAt, sleep } });
-  }
-  return facts;
-}
+/** `item` is the entry a tap opens. */
+type Fact = { value: string; detail?: string; item?: ActivityItem };
 
-function FactView({ fact, lead = false }: { fact: Fact; lead?: boolean }) {
-  const { locale } = useSettings();
+function Column({
+  label,
+  color,
+  fact,
+  wide = false,
+}: {
+  label: string;
+  color: "feed" | "change" | "sleep";
+  fact: Fact;
+  /** The feed column is as wide as the three feed buttons. */
+  wide?: boolean;
+}) {
   const router = useRouter();
   const colors = useColors();
   const t = useT();
-  const now = useMinute();
-  const label = t(fact.label);
-  const value = formatSpan(now - Date.parse(fact.at), locale);
-  const detail = `${describeEntry(fact.item, locale, t)} · ${formatClock(fact.at, locale)}`;
+  const { value, detail, item } = fact;
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${label}: ${value}. ${detail}`}
-      onPress={() => router.push(entryPath(fact.item))}
-      style={[styles.fact, lead ? null : styles.half, { borderLeftColor: colors[fact.color] }]}
+      accessibilityRole={item ? "button" : undefined}
+      accessibilityLabel={[`${label}: ${value}`, detail].filter(Boolean).join(". ")}
+      accessibilityHint={item ? t("opensEntry") : undefined}
+      disabled={!item}
+      onPress={() => item && router.push(entryPath(item))}
+      style={({ pressed }) => [
+        styles.column,
+        wide ? styles.wide : null,
+        { borderLeftColor: colors[color], opacity: pressed ? 0.6 : 1 },
+      ]}
     >
-      <Text variant="label" tone="textMuted">
+      <Text variant="label" tone="textMuted" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.3} style={wide ? null : styles.small}>
         {label}
       </Text>
-      <Text variant={lead ? "display" : "title"} tabular numberOfLines={1} adjustsFontSizeToFit>
+      {/* A narrow column puts hours over minutes when both do not fit on a line. */}
+      <Text
+        variant={wide ? "title" : "strong"}
+        tabular
+        numberOfLines={wide ? 1 : 2}
+        adjustsFontSizeToFit
+        maxFontSizeMultiplier={1.3}
+        style={wide ? null : styles.value}
+      >
         {value}
       </Text>
-      <Text variant="small" tone="textMuted" numberOfLines={2}>
-        {detail}
-      </Text>
+      {detail ? (
+        <Text variant="small" tone="textMuted" numberOfLines={wide ? 2 : 3} maxFontSizeMultiplier={1.3} style={wide ? null : styles.note}>
+          {detail}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  block: { gap: space.xl },
-  pair: { flexDirection: "row", gap: space.l },
-  fact: { borderLeftWidth: 3, paddingLeft: space.m },
-  half: { flex: 1 },
+  // The dock's margin and border, so each column starts under its button.
+  strip: { flexDirection: "row", marginHorizontal: space.m + 1, paddingVertical: space.m },
+  column: { flex: 1, minHeight: TOUCH, borderLeftWidth: 3, paddingLeft: 6 },
+  wide: { flex: 3, paddingRight: space.s },
+  value: { fontSize: 14, lineHeight: 19 },
+  small: { fontSize: 12, lineHeight: 16 },
+  note: { fontSize: 11, lineHeight: 14 },
 });

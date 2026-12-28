@@ -25,8 +25,9 @@ const DOT = 0.0001;
 
 /** One day around a clock face: feeds outside, changes in the middle, sleep inside. */
 export function DayClock() {
-  const log = useLog();
-  const { locale } = useSettings();
+  const all = useLog();
+  const { locale, trackSleep } = useSettings();
+  const log = useMemo(() => (trackSleep ? all : { ...all, sleeps: [] }), [all, trackSleep]);
   const colors = useColors();
   const t = useT();
   const now = useMinute();
@@ -41,8 +42,10 @@ export function DayClock() {
   const summary = [
     `${t("feed")} ${marks.feeds.length}`,
     `${t("change")} ${marks.changes.length}`,
-    `${t("sleep")} ${marks.sleeps.length}`,
-  ].join(", ");
+    trackSleep ? `${t("sleep")} ${marks.sleeps.length}` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <Card>
@@ -79,7 +82,7 @@ export function DayClock() {
       ) : null}
       <View accessible accessibilityRole="image" accessibilityLabel={summary} style={styles.clock}>
         <Svg width={SIZE} height={SIZE}>
-          {[RING.feed, RING.change, RING.sleep].map((ring) => (
+          {[RING.feed, RING.change, ...(trackSleep ? [RING.sleep] : [])].map((ring) => (
             <Circle key={ring} cx={CENTER} cy={CENTER} r={ring} stroke={colors.border} strokeWidth={10} fill="none" />
           ))}
           {[0, 6, 12, 18].map((hour) => {
@@ -115,7 +118,7 @@ export function DayClock() {
       <Legend
         items={[
           { label: t("feed"), mark: { backgroundColor: colors.feedText } },
-          { label: t("sleep"), mark: { backgroundColor: colors.sleepText } },
+          ...(trackSleep ? [{ label: t("sleep"), mark: { backgroundColor: colors.sleepText } }] : []),
           { label: t("pee"), mark: [styles.ring, { borderColor: colors.changeText }] },
           { label: t("poop"), mark: { backgroundColor: colors.changeText } },
           { label: t("both"), mark: [styles.ring, { backgroundColor: colors.changeText, borderColor: colors.text }] },

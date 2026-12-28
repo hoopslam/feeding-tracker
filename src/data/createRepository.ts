@@ -1,4 +1,4 @@
-import { activityStats, dailyBottleMl, dailyChangeCounts, dailySleepHours } from "@/data/activityStats";
+import { dailyBottleMl, dailyChangeCounts, dailySleepHours } from "@/data/dailyTotals";
 import type { Database, SqlValue } from "@/data/database";
 import { fromLocal, type ColumnValues, type EntityRows, type SyncEntity } from "@/data/entities";
 import type { LocalStore } from "@/data/localStore";
@@ -48,6 +48,5 @@ export function createRepository(db: Database, store: LocalStore): Repository {
     dailyBottleMl: (babyId, startDate, endDate) => dailyBottleMl(db, babyId, startDate, endDate),
     dailyChangeCounts: (babyId, startDate, endDate) => dailyChangeCounts(db, babyId, startDate, endDate),
     dailySleepHours: (babyId, startDate, endDate, nowIso) => dailySleepHours(db, babyId, startDate, endDate, nowIso),
-    activityStats: (babyId, startDate, endDate, nowIso) => activityStats(db, babyId, startDate, endDate, nowIso),
   };
 }

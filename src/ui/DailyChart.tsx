@@ -22,7 +22,12 @@ import { useRepositoryQuery } from "@/ui/useRepositoryQuery";
 
 type Kind = "bottle" | "change" | "sleep";
 /** One day's stacked amounts: ml, or wet then dirty, or hours. */
-type Day = { date: string; parts: number[] };
+type Day = {
+  date: string;
+  parts: number[];
+  /** What the average takes from this day, when that is not all of it. */
+  counted?: number;
+};
 
 const HOUR_MS = 3_600_000;
 const HEIGHT = 168;
@@ -64,7 +69,11 @@ const CHARTS: Record<
     steps: [1, 2, 4, 6],
     colors: ["sleep"],
     read: async (repository, babyId, from, to, nowIso) =>
-      (await repository.dailySleepHours(babyId, from, to, nowIso)).map((row) => ({ date: row.date, parts: [row.hours] })),
+      (await repository.dailySleepHours(babyId, from, to, nowIso)).map((row) => ({
+        date: row.date,
+        parts: [row.hours],
+        counted: row.countedHours,
+      })),
     amount: (total, locale) => formatSpan(total * HOUR_MS, locale),
   },
 };
@@ -85,11 +94,11 @@ export function DailyChart({ kind, baby }: { kind: Kind; baby: Baby }) {
   const dates = chartDays(range, month, today, baby.birthDate);
   const [from, to] = [dates[0], dates[dates.length - 1]];
   const read = useDailyTotals(kind, baby.id, from ?? "", to ?? "", now);
-  const byDate = new Map(read?.map((day) => [day.date, day.parts]));
-  const days = dates.map((date): Day => ({ date, parts: byDate.get(date) ?? chart.colors.map(() => 0) }));
+  const byDate = new Map(read?.map((day) => [day.date, day]));
+  const days = dates.map((date): Day => byDate.get(date) ?? { date, parts: chart.colors.map(() => 0) });
 
   // Days without a single entry are days nobody logged, so they do not count as zero.
-  const logged = days.map((day) => sum(day.parts)).filter((total) => total > 0);
+  const logged = days.map((day) => day.counted ?? sum(day.parts)).filter((total) => total > 0);
   const average =
     logged.length > 0 ? t("averagePerDay", { amount: chart.amount(sum(logged) / logged.length, locale, t) }) : "—";
   const describe = (day: Day) =>
@@ -113,6 +122,7 @@ export function DailyChart({ kind, baby }: { kind: Kind; baby: Baby }) {
       </View>
       <Choice
         label={t("range")}
+        color={kind === "bottle" ? "feed" : kind}
         value={range}
         onChange={(next) => {
           setRange(next);

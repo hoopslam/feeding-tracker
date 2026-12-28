@@ -14,7 +14,6 @@ import {
   House,
   Info,
   Moon,
-  Pause,
   Play,
   Plus,
   Settings,
@@ -43,7 +42,6 @@ function lucide(Icon: LucideIcon) {
 export const SunIcon = lucide(Sun);
 export const MoonIcon = lucide(Moon);
 export const PlayIcon = lucide(Play);
-export const PauseIcon = lucide(Pause);
 export const PlusIcon = lucide(Plus);
 export const InfoIcon = lucide(Info);
 export const ChevronLeftIcon = lucide(ChevronLeft);

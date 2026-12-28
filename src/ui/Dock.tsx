@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { sessionStart, type Session, type SessionStart } from "@/domain/session";
 import type { DiaperKind, Side } from "@/domain/types";
 import { useActions } from "@/state/actions";
-import { useT } from "@/state/settings";
+import { useSettings, useT } from "@/state/settings";
 import { ChangeKindIcon, CloseIcon } from "@/ui/icons";
 import { SessionGlyph } from "@/ui/SessionGlyph";
 import { Text } from "@/ui/text";
@@ -12,13 +12,14 @@ import { radius, space, TOUCH, useColors } from "@/ui/theme";
 
 const STARTS: readonly SessionStart[] = ["left", "right", "bottle", "sleep"];
 const CHANGES: readonly DiaperKind[] = ["pee", "poop", "both"];
-const GLYPH = 52;
+const GLYPH = 48;
 
 /**
- * Home's bottom row, in thumb reach. A start is one tap. A change is two:
- * the row turns into wet, dirty, or both in the same place.
+ * Home's top row, away from the tab bar so that neither is tapped by mistake. A start is one tap.
+ * A change is two: the row turns into wet, dirty, or both in the same place.
  */
 export function Dock({ running, nextSide }: { running: Session | null; nextSide: Side | null }) {
+  const { trackSleep } = useSettings();
   const colors = useColors();
   const actions = useActions();
   const t = useT();
@@ -28,16 +29,16 @@ export function Dock({ running, nextSide }: { running: Session | null; nextSide:
   const startItem = (start: SessionStart) => {
     const suggested = !running && start === nextSide;
     const active = start === runningStart;
-    const breast = start === "left" || start === "right";
     return (
       <DockItem
         key={start}
         label={t(start)}
         note={active ? t("onNow") : suggested ? t("next") : null}
+        ringed={suggested}
         disabled={active}
         onPress={() => void actions.start(start)}
       >
-        <SessionGlyph start={start} size={GLYPH} outlined={breast && !suggested && !active} />
+        <SessionGlyph start={start} size={GLYPH} />
       </DockItem>
     );
   };
@@ -72,7 +73,7 @@ export function Dock({ running, nextSide }: { running: Session | null; nextSide:
           <DockItem label={t("change")} onPress={() => setChoosing(true)}>
             <SessionGlyph start="change" size={GLYPH} />
           </DockItem>
-          {startItem("sleep")}
+          {trackSleep ? startItem("sleep") : null}
         </>
       )}
     </View>
@@ -82,16 +83,20 @@ export function Dock({ running, nextSide }: { running: Session | null; nextSide:
 function DockItem({
   label,
   note = null,
+  ringed = false,
   disabled = false,
   onPress,
   children,
 }: {
   label: string;
   note?: string | null;
+  /** Marks the side to use next. */
+  ringed?: boolean;
   disabled?: boolean;
   onPress: () => void;
   children: ReactNode;
 }) {
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -101,15 +106,14 @@ function DockItem({
       onPress={onPress}
       style={({ pressed }) => [styles.item, { opacity: pressed ? 0.6 : 1 }]}
     >
-      {children}
+      <View style={[styles.ring, { borderColor: ringed ? colors.feedText : "transparent" }]}>{children}</View>
       <Text variant="label" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.3}>
         {label}
       </Text>
-      {note ? (
-        <Text variant="label" tone="textMuted" numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.note}>
-          {note}
-        </Text>
-      ) : null}
+      {/* Always there, so the row below does not move when a note comes or goes. */}
+      <Text variant="label" tone="textMuted" numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.note}>
+        {note ?? " "}
+      </Text>
     </Pressable>
   );
 }
@@ -118,14 +122,14 @@ const styles = StyleSheet.create({
   dock: {
     flexDirection: "row",
     alignItems: "flex-start",
-    borderTopWidth: 1,
-    borderTopLeftRadius: radius.card,
-    borderTopRightRadius: radius.card,
-    paddingHorizontal: space.s,
-    paddingTop: space.m,
-    paddingBottom: space.s,
+    borderWidth: 1,
+    borderRadius: radius.card,
+    marginHorizontal: space.m,
+    paddingTop: space.s,
+    paddingBottom: space.xs,
   },
   item: { flex: 1, minHeight: TOUCH, alignItems: "center", gap: space.xs },
+  ring: { borderWidth: 2, borderRadius: radius.round, padding: 3 },
   note: { marginTop: -space.xs, fontSize: 12, lineHeight: 16 },
   circle: { width: GLYPH, height: GLYPH, borderRadius: radius.round, alignItems: "center", justifyContent: "center" },
 });

@@ -39,18 +39,31 @@ export function ToastHost() {
   }, [toast, dismiss]);
 
   if (!toast) return null;
+  const action = toast.action ? <Button small label={toast.action.label} onPress={toast.action.run} /> : null;
   return (
     <View
       accessibilityLiveRegion="polite"
       style={[styles.bar, { backgroundColor: colors.surface, borderColor: toast.failed ? colors.danger : colors.outline }]}
     >
-      <Text variant="strong" tone={toast.failed ? "danger" : "text"} style={styles.text}>
-        {toast.text}
-      </Text>
-      {toast.action ? <Button small label={toast.action.label} onPress={toast.action.run} /> : null}
-      <IconButton label={t("close")} onPress={dismiss}>
-        <CloseIcon color={colors.textMuted} size={20} />
-      </IconButton>
+      <View style={styles.row}>
+        <Text variant="strong" tone={toast.failed ? "danger" : "text"} style={styles.text}>
+          {toast.text}
+        </Text>
+        {toast.more ? null : action}
+        <IconButton label={t("close")} onPress={dismiss}>
+          <CloseIcon color={colors.textMuted} size={20} />
+        </IconButton>
+      </View>
+      {/* Three buttons do not fit beside the message on a narrow phone. */}
+      {toast.more ? (
+        <View style={[styles.row, styles.more]}>
+          {toast.more.map((chip) => (
+            <Button key={chip.label} small label={chip.label} onPress={chip.run} />
+          ))}
+          <View style={styles.text} />
+          {action}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -63,9 +76,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     paddingLeft: space.l,
     paddingVertical: space.s,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.xs,
   },
+  row: { flexDirection: "row", alignItems: "center", gap: space.xs },
+  more: { gap: space.s, paddingRight: space.m },
   text: { flex: 1 },
 });

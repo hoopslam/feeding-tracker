@@ -19,6 +19,7 @@ const weights = table<WeightEntry>();
 const heights = table<HeightEntry>();
 let baby: Baby | null = null;
 let failures = 0;
+const settings = new Map<string, string>();
 
 /** Every write waits a tick, as SQLite does, and can be told to fail. */
 async function write(save: () => void): Promise<void> {
@@ -33,14 +34,17 @@ async function write(save: () => void): Promise<void> {
 /** The parts of the repository that the tested screens use. */
 export const memoryRepository = {
   getHouseholdId: async () => "house",
-  getSetting: async () => null,
-  setSetting: async () => undefined,
+  getSetting: async (key: string) => settings.get(key) ?? null,
+  setSetting: async (key: string, value: string) => void settings.set(key, value),
   getBaby: async () => baby,
   listFeeds: async () => feeds.list(),
   listSleeps: async () => sleeps.list(),
   listDiapers: async () => diapers.list(),
   listWeights: async () => weights.list(),
   listHeights: async () => heights.list(),
+  dailyBottleMl: async () => [],
+  dailyChangeCounts: async () => [],
+  dailySleepHours: async () => [],
   saveWeight: (row: WeightEntry) => write(() => weights.save(row)),
   commitBatch: (writes: readonly SessionWrite[]) =>
     write(() => {
@@ -59,6 +63,14 @@ export const saved = {
   weights: weights.list,
 };
 
+/** Entries that were logged before the app opened. */
+export const seed = {
+  feeds: (...rows: Feed[]) => rows.forEach(feeds.save),
+  sleeps: (...rows: Sleep[]) => rows.forEach(sleeps.save),
+  diapers: (...rows: Diaper[]) => rows.forEach(diapers.save),
+  setting: (key: string, value: string) => void settings.set(key, value),
+};
+
 export function failNextWrite(): void {
   failures = 1;
 }
@@ -67,6 +79,7 @@ export function failNextWrite(): void {
 export function resetRepository(): void {
   for (const each of [feeds, sleeps, diapers, weights, heights]) each.rows.clear();
   failures = 0;
+  settings.clear();
   const createdAt = "2026-10-20T12:00:00.000Z";
   baby = {
     id: "baby",

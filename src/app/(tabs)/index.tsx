@@ -28,7 +28,7 @@ const RECENT_ROWS = 8;
 
 export default function HomeScreen() {
   const log = useLog();
-  const { locale } = useSettings();
+  const { locale, trackSleep } = useSettings();
   const router = useRouter();
   const colors = useColors();
   const t = useT();
@@ -37,7 +37,8 @@ export default function HomeScreen() {
   const today = todayDateKey(new Date(now));
   const [refreshing, setRefreshing] = useState(false);
   const running = runningSession(log);
-  const ended = running ? null : recentlyEnded(log, now);
+  const recentEnd = running ? null : recentlyEnded(log, now);
+  const ended = recentEnd?.kind === "sleep" && !trackSleep ? null : recentEnd;
   const runningId = running?.row.id;
   const recent = useMemo(() => {
     // The card above already shows what is running.
@@ -62,6 +63,8 @@ export default function HomeScreen() {
         detail={formatAge(Math.max(0, calendarDaysBetween(log.baby.birthDate, today)), locale)}
         trailing={<SyncChip />}
       />
+      <Dock running={running} nextSide={suggestedNextSide(log.feeds)} />
+      <LastFacts log={log} running={running} />
       <FlatList
         style={styles.list}
         contentContainerStyle={styles.content}
@@ -71,7 +74,6 @@ export default function HomeScreen() {
         ListHeaderComponent={
           <View style={styles.status}>
             {running ? <NowCard session={running} opensTimer /> : null}
-            <LastFacts log={log} running={running?.kind ?? null} />
             {ended ? (
               <Button
                 label={t("continueWhat", { what: t(sessionStart(ended)) })}
@@ -98,7 +100,6 @@ export default function HomeScreen() {
         }
       />
       <ToastHost />
-      <Dock running={running} nextSide={suggestedNextSide(log.feeds)} />
     </Screen>
   );
 }
@@ -106,7 +107,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   list: { flex: 1 },
   content: { paddingHorizontal: space.xl, paddingBottom: space.l },
-  status: { gap: space.xl, paddingTop: space.m },
+  status: { gap: space.l, paddingTop: space.s },
   empty: { paddingVertical: space.xl },
   footer: { gap: space.l, paddingTop: space.l },
 });
