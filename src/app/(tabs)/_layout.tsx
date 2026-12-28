@@ -1,5 +1,5 @@
 import { Tabs } from "expo-router/js-tabs";
-import { Pressable } from "react-native";
+import { Platform, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { MessageKey } from "@/i18n";
@@ -36,9 +36,13 @@ export default function TabLayout() {
           paddingTop: 4,
         },
         tabBarLabelStyle: { fontSize: 12, fontWeight: "600", fontFamily: fontFamily.semibold },
-        tabBarButton: ({ ref: _ref, ...props }) => (
-          <Pressable {...props} android_ripple={{ color: "transparent", borderless: false, radius: 0 }} />
-        ),
+        // On web a tab is a link, and only the navigator's own button keeps a press from reloading the page.
+        tabBarButton:
+          Platform.OS === "web"
+            ? undefined
+            : ({ ref: _ref, ...props }) => (
+                <Pressable {...props} android_ripple={{ color: "transparent", borderless: false, radius: 0 }} />
+              ),
       }}
     >
       {TABS.map(({ name, title, icon }) => {
