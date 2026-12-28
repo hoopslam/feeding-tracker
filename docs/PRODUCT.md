@@ -6,9 +6,9 @@ A private log for two parents and one baby. It should be usable with one hand, h
 
 - **Home.** The dock at the top starts Left, Right, Bottle, or Sleep in one tap and logs a change in two. A ring and "Next" mark the side to use next. It is at the top, not in thumb reach, so that it and the tab bar are not mis-tapped. Under it, a strip shows the time since the last feed and change, and how long the baby has been awake. Both stay put while the rest scrolls: the running session with its time and controls, then the eight latest entries. For 30 minutes after a session, Continue reopens it.
 - **Logs.** Every entry, filtered by kind, with + to add a past one.
-- **Data.** Seven-day averages with their change from the week before, today so far, weight and height against WHO bands, a 24-hour clock, and daily charts for 7 days, 30 days, or a month. A button shares a plain-text summary for a checkup.
+- **Data.** Seven-day averages with their change from the week before, today so far, weight and height against WHO bands, a 24-hour clock, and daily charts for 7 days, 30 days, or a month. A button shares a plain-text summary for a checkup, without the baby's name because the text leaves the app.
 - **Care.** Eight soothing sounds, each started and stopped with one tap, that keep playing in the background, and high-contrast cards.
-- **Settings.** Baby, sharing, sources, language, units, and whether to track sleep. Off hides the Sleep button, awake time, and sleep statistics on this phone. Entries stay in Logs. Sharing holds the account, household members, invites, and partner notifications.
+- **Settings.** Baby, sharing, sources, language, units, and whether to track sleep. Off hides the Sleep button, Continue for a sleep, awake time, sleep statistics, and the day clock's sleep ring. It applies to this phone only, and entries stay in Logs. Sharing holds the account, household members, invites, and partner notifications.
 
 ## Rules
 
