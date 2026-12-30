@@ -28,7 +28,7 @@ flowchart LR
 - **No silent overwrites.** An upload only applies to the version it was edited from. Otherwise the two edits are merged field by field, and a delete wins.
 - **Tested as two phones.** The real sync engine runs on two simulated phones against real Postgres, with connections dropped at chosen points.
 
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the design and the failures it prevents.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the design and the failures it prevents. [docs/CASE_STUDY.md](docs/CASE_STUDY.md) tells how it got there.
 
 ## Run it
 
