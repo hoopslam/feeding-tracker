@@ -1,0 +1,7 @@
+# Workflow actions are pinned to commits, so updates have to be proposed.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

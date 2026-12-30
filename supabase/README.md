@@ -41,3 +41,4 @@ Apply `20261227090000` and `20261227100000` before installing an app build that 
 2. Authentication → URL configuration: Site URL `feedinglog://`, redirect allow list `feedinglog://**`. The app sends email links to `feedinglog://auth-callback`. A 6-digit code still works if a later template shows `{{ .Token }}`.
 3. Authentication → Providers → Google: on, with the web client ID from `.env.production`.
 4. Authentication → Rate limits: raise the email limit while testing codes.
+5. Authentication → Sign In / Providers: "Allow new users to sign up" is on, so that people trying the app can test sharing. If that is abused, turn it off. Existing accounts keep working.

@@ -41,6 +41,8 @@ npx expo start --web
 
 The web build is the quickest look and keeps its data in the browser. For a phone, use `npx expo start` with an Expo Go that supports SDK 58, or a development build. Nothing needs an account until you turn on sharing.
 
+To try sharing, sign in from two devices. This uses the author's Supabase project, so enter made-up data; there is no account deletion in the app yet. To use your own project instead, apply [the migrations](supabase/README.md) and put its values in `.env` (see `.env.example`).
+
 ## Checks
 
 ```bash
@@ -70,5 +72,7 @@ Releases are signed APKs built by GitHub Actions. See [docs/RELEASING.md](docs/R
 ## Data and licences
 
 Growth bands use the WHO Child Growth Standards, included under CC BY-NC-SA 3.0 IGO ([notice](src/data/who/NOTICE.md)). The percentile maths is this project's own. Icons are Lucide and Tabler. Sounds are credited in [docs/AUDIO_CREDITS.md](docs/AUDIO_CREDITS.md). The code is MIT.
+
+See [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 The app describes what was logged. It is not medical advice.

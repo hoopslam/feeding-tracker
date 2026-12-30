@@ -32,7 +32,16 @@ yarn-error.*
 
 # local env files
 .env
-.env*.local
+.env.*
+# These two hold public client values only.
+!.env.example
+!.env.production
+
+# credentials
+*.keystore
+!signing/debug.keystore
+*service-account*.json
+*-firebase-adminsdk-*.json
 
 # typescript
 *.tsbuildinfo

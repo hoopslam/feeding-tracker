@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { latestWeightDelta, weeklyGain } from "@/domain/growth";
 
-const birth = "2026-08-26";
+const birth = "2026-07-01";
 
 describe("latest weight change", () => {
   it("is measured from birth until there are two weigh-ins", () => {
