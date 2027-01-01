@@ -2,22 +2,22 @@ import { useSyncExternalStore } from "react";
 import type { TextStyle } from "react-native";
 
 /**
- * Day is Lavender Haze and Night is Midnight Amber. Day stays well below white, to be easy on
- * the eyes, and its fills are a little deeper to stand out. Every color in the app is named here.
+ * Day is a peach nursery in the sun, and Night is a cartoon sky in moonlight. Every color in the
+ * app is named here.
  *
  * `feed`, `change`, and `sleep` are fills and marks; `onAccent` is the label on them.
+ * A `*Lip` is the darker edge under a button, which makes it look puffy.
  * The `*Soft` colors fill the folder tabs and the panel under them, and
  * `*Muted` is the quieter text on them, where the plain gray would clash.
  * `*Mark` is for charts that draw the three together, where the softer fills look too alike.
  * By day the yellow is under 3:1, because a darker one is brown, so its values are also written.
  * `control` fills the buttons that are not the main one, and `dangerSoft` the ones that delete.
+ * `cloud` and `hill` are the scenery behind the text, so they stay close to `bg`.
  * Yellow, green, and blue are too light to read as text by day, so colored text uses the
  * `*Text` pair. `theme.test.ts` checks the contrast of every pair the screens draw.
  */
 const shared = {
-  onAccent: "#1A140C",
-  pill: "#2B302C",
-  onPill: "#FAF5EC",
+  onAccent: "#33203F",
   shadow: "#000000",
   stoolYellow: "#E2B340",
   stoolGreen: "#7A8F3A",
@@ -29,64 +29,113 @@ const shared = {
 
 const day = {
   ...shared,
-  feed: "#DFA53A",
-  change: "#5A9A6E",
-  sleep: "#5A8DBD",
-  feedMark: "#CC8400",
-  changeMark: "#1E8C5A",
-  sleepMark: "#3A6BC8",
-  feedSoft: "#EBD9AE",
-  changeSoft: "#BBD8C4",
-  sleepSoft: "#B9CFE6",
-  feedMuted: "#5E4D26",
-  changeMuted: "#38543F",
-  sleepMuted: "#374E68",
-  bg: "#D3CFE0",
-  surface: "#E4E1EC",
-  text: "#262133",
-  textMuted: "#564F68",
-  border: "rgba(38,33,51,0.14)",
-  outline: "rgba(38,33,51,0.36)",
-  feedText: "#6B4808",
-  changeText: "#2B5A3E",
-  sleepText: "#284F76",
-  changeDirty: "#2B5A3E",
-  danger: "#8A2A2C",
-  control: "#BDB5D4",
-  dangerSoft: "#E9C6CB",
+  feed: "#FFBE4D",
+  feedLip: "#E89A1E",
+  change: "#6FD69C",
+  changeLip: "#3FAE72",
+  sleep: "#9FA8FF",
+  sleepLip: "#7079E0",
+  feedMark: "#E88A00",
+  changeMark: "#1C9960",
+  sleepMark: "#5B62E6",
+  feedSoft: "#FFE3A0",
+  changeSoft: "#BFF0D0",
+  sleepSoft: "#D9DBFF",
+  feedMuted: "#70480A",
+  changeMuted: "#22593C",
+  sleepMuted: "#484393",
+  bg: "#FFE4DA",
+  surface: "#FFF4EC",
+  text: "#4B2A45",
+  textMuted: "#7B4F68",
+  border: "rgba(226,120,120,0.26)",
+  outline: "rgba(150,70,100,0.42)",
+  feedText: "#824900",
+  changeText: "#17633C",
+  sleepText: "#443DA6",
+  changeDirty: "#17633C",
+  danger: "#AE1F3E",
+  control: "#FFC9D2",
+  controlLip: "#F09FB0",
+  dangerSoft: "#FFD3CC",
+  dangerLip: "#F0A79D",
+  pill: "#5A3354",
+  onPill: "#FFF1E8",
+  cloud: "#FFF0E8",
+  hill: "#FFD6CC",
+  orb: "#FFD15C",
+  orbShade: "#FFB938",
   contrastPaper: "#E8E0D0",
 } as const;
 
 const night: Colors = {
   ...shared,
-  feed: "#E6B85C",
-  change: "#6BA37C",
-  sleep: "#6B9AC4",
-  feedMark: "#C98E2B",
-  changeMark: "#2FA36B",
-  sleepMark: "#5A86E8",
-  // All the same as `surface`. By night the marks and labels carry the color.
-  feedSoft: "#1D182B",
-  changeSoft: "#1D182B",
-  sleepSoft: "#1D182B",
-  feedMuted: "#D6BFA8",
-  changeMuted: "#A9CBB8",
-  sleepMuted: "#AFC4E2",
-  bg: "#13101D",
-  surface: "#1D182B",
-  text: "#E8DFD3",
-  textMuted: "#A39BB2",
-  border: "rgba(232,223,211,0.08)",
-  outline: "rgba(232,223,211,0.28)",
-  feedText: "#E6B85C",
-  changeText: "#85BC97",
-  sleepText: "#8AB4DC",
-  changeDirty: "#B9D8C2",
-  danger: "#E7A3A8",
-  control: "#352D4D",
-  dangerSoft: "#45222F",
+  feed: "#FFD36B",
+  feedLip: "#C6923A",
+  change: "#62BC92",
+  changeLip: "#3F9170",
+  sleep: "#8DB4FF",
+  sleepLip: "#5A7DCB",
+  feedMark: "#E0A032",
+  changeMark: "#3DB981",
+  sleepMark: "#6C93F8",
+  // Tinted a little. By night the marks and labels carry most of the color.
+  feedSoft: "#35305A",
+  changeSoft: "#213F5B",
+  sleepSoft: "#28377A",
+  feedMuted: "#E8CFA6",
+  changeMuted: "#ABDCC9",
+  sleepMuted: "#BCD0FA",
+  bg: "#171A42",
+  surface: "#24285C",
+  text: "#FFF0D9",
+  textMuted: "#B3B3DF",
+  border: "rgba(170,180,255,0.18)",
+  outline: "rgba(190,200,255,0.36)",
+  feedText: "#FFD36B",
+  changeText: "#86E0B5",
+  sleepText: "#A6C6FF",
+  changeDirty: "#D2F7E5",
+  danger: "#FFA9B6",
+  control: "#3A3F85",
+  controlLip: "#282C66",
+  dangerSoft: "#55284F",
+  dangerLip: "#3B1A3A",
+  pill: "#353A80",
+  onPill: "#FFF0D9",
+  cloud: "#232758",
+  hill: "#1E2250",
+  orb: "#FFE9A8",
+  orbShade: "#F2CF7C",
   contrastPaper: "#C4B8A4",
 };
+
+/** The drawn baby. The same in both themes, like a sticker. */
+export const sticker = {
+  skin: "#FFD9BA",
+  skinShade: "#F7BE98",
+  cheek: "#FF9FA0",
+  hair: "#8A5A44",
+  ink: "#4B2A45",
+  mouth: "#D9576B",
+  tongue: "#FF9DA6",
+  white: "#FFFFFF",
+  suit: "#8EDDB4",
+  suitShade: "#5FC593",
+  milk: "#FFF7E8",
+  bottle: "#CFE6FF",
+  teat: "#FFB25E",
+  heart: "#FF7E93",
+  star: "#FFE48A",
+  cap: "#7C86F0",
+  capShade: "#5F68D6",
+  blanket: "#AFC4FF",
+  blanketShade: "#8AA3F2",
+  happySky: "#BDEBFF",
+  feedingSky: "#FFD3DC",
+  sleepingSky: "#454BA3",
+  sleepingCloud: "#5E65C2",
+} as const;
 
 export type Colors = { readonly [Key in keyof typeof day]: string };
 export type ThemeChoice = "day" | "night";
@@ -95,30 +144,41 @@ export const palette: Record<ThemeChoice, Colors> = { day, night };
 
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 20, xxl: 32 } as const;
 
-export const radius = { control: 12, card: 16, round: 999 } as const;
+export const radius = { control: 16, card: 24, round: 999 } as const;
 
 /** Smallest touch target, in dp. */
 export const TOUCH = 44;
 
+/** How far the darker edge shows under a puffy button. */
+export const LIP = 4;
+
+/** Fredoka for what is large and Nunito for what is read. Both are round. */
 export const fontFamily = {
-  regular: "PlusJakartaSans_400Regular",
-  medium: "PlusJakartaSans_500Medium",
-  semibold: "PlusJakartaSans_600SemiBold",
-  bold: "PlusJakartaSans_700Bold",
+  display: "Fredoka_600SemiBold",
+  body: "Nunito_500Medium",
+  bold: "Nunito_700Bold",
+  /** For large numbers. The digits of Fredoka differ in width, so a timer in it would jitter. */
+  digits: "Nunito_800ExtraBold",
 } as const;
 
 /** The weight is kept beside the family because Hangul falls back to the system font. */
 export const type = {
-  hero: { fontFamily: fontFamily.bold, fontWeight: "700", fontSize: 40, lineHeight: 48, letterSpacing: -1 },
-  title: { fontFamily: fontFamily.bold, fontWeight: "700", fontSize: 26, lineHeight: 32, letterSpacing: -0.4 },
-  heading: { fontFamily: fontFamily.bold, fontWeight: "700", fontSize: 18, lineHeight: 24 },
-  body: { fontFamily: fontFamily.regular, fontWeight: "400", fontSize: 16, lineHeight: 23 },
-  strong: { fontFamily: fontFamily.semibold, fontWeight: "600", fontSize: 16, lineHeight: 23 },
-  small: { fontFamily: fontFamily.regular, fontWeight: "400", fontSize: 14, lineHeight: 20 },
-  label: { fontFamily: fontFamily.semibold, fontWeight: "600", fontSize: 13, lineHeight: 18 },
+  hero: { fontFamily: fontFamily.display, fontWeight: "600", fontSize: 42, lineHeight: 50 },
+  title: { fontFamily: fontFamily.display, fontWeight: "600", fontSize: 27, lineHeight: 33 },
+  heading: { fontFamily: fontFamily.display, fontWeight: "600", fontSize: 19, lineHeight: 25 },
+  body: { fontFamily: fontFamily.body, fontWeight: "500", fontSize: 16, lineHeight: 23 },
+  strong: { fontFamily: fontFamily.bold, fontWeight: "700", fontSize: 16, lineHeight: 23 },
+  small: { fontFamily: fontFamily.body, fontWeight: "500", fontSize: 14, lineHeight: 20 },
+  label: { fontFamily: fontFamily.bold, fontWeight: "700", fontSize: 13, lineHeight: 18 },
 } as const satisfies Record<string, TextStyle>;
 
 export type TypeVariant = keyof typeof type;
+
+/** Goes over a large `type` for times and amounts that change in place. */
+export const digits = { fontFamily: fontFamily.digits, fontWeight: "800", fontVariant: ["tabular-nums"] } as const satisfies TextStyle;
+
+/** The ones in Fredoka. The rest already have digits of one width. */
+export const DISPLAY: readonly TypeVariant[] = ["hero", "title", "heading"];
 
 /** Night is the default for a new install. Older builds saved light, system, dark, and amber. */
 export function migrateTheme(saved: string | null | undefined): ThemeChoice {

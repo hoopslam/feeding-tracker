@@ -80,7 +80,7 @@ function Sounds() {
               onPress={() => (active ? stop() : start(sound.id))}
               style={[
                 styles.sound,
-                { backgroundColor: active ? colors.feed : colors.surface, borderColor: active ? colors.feed : colors.border },
+                { backgroundColor: active ? colors.feed : colors.surface, borderColor: active ? colors.feedLip : colors.border },
               ]}
             >
               <sound.Icon color={colors[tone]} size={26} />
@@ -149,7 +149,8 @@ const styles = StyleSheet.create({
     flexBasis: "22%",
     minHeight: 88,
     borderRadius: radius.card,
-    borderWidth: 1,
+    borderWidth: 2,
+    borderBottomWidth: 5,
     alignItems: "center",
     justifyContent: "center",
     gap: space.xs,
@@ -159,5 +160,5 @@ const styles = StyleSheet.create({
   // "Heartbeat" fits on one line of a 360 dp wide phone at this size.
   soundName: { textAlign: "center", fontSize: 12, lineHeight: 16 },
   cards: { flexDirection: "row", flexWrap: "wrap", gap: space.m },
-  card: { borderWidth: 1, borderRadius: radius.control, overflow: "hidden" },
+  card: { borderWidth: 1, borderRadius: radius.card, overflow: "hidden" },
 });

@@ -7,7 +7,7 @@ import { todayDateKey } from "@/domain/dates";
 import type { Baby } from "@/domain/types";
 import { formatSpan } from "@/i18n/format";
 import { useLog } from "@/state/log";
-import { useSettings, useT, type HomeTab } from "@/state/settings";
+import { useSettings, useT, type EntryTab } from "@/state/settings";
 import { DailyChart } from "@/ui/DailyChart";
 import { folderFill, folderMuted, FolderTabs } from "@/ui/FolderTabs";
 import { Section } from "@/ui/layout";
@@ -16,7 +16,7 @@ import { radius, space, useColors } from "@/ui/theme";
 import { useMinute } from "@/ui/useNow";
 import { useWeek } from "@/ui/useWeek";
 
-const TABS: readonly HomeTab[] = ["feed", "change", "sleep"];
+const TABS: readonly EntryTab[] = ["feed", "change", "sleep"];
 
 /** One kind at a time, in the same folder as Home: its days as bars, then its week in numbers. */
 export function TrendsFolder({ baby }: { baby: Baby }) {
@@ -25,7 +25,7 @@ export function TrendsFolder({ baby }: { baby: Baby }) {
   const colors = useColors();
   const t = useT();
   const now = useMinute();
-  const [open, setOpen] = useState<HomeTab>("feed");
+  const [open, setOpen] = useState<EntryTab>("feed");
   const week = useWeek(baby);
   const tab = open === "sleep" && !trackSleep ? "feed" : open;
   const muted = folderMuted(tab);

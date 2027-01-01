@@ -2,5 +2,10 @@
 html,
 body,
 #root {
-  background: #13101d;
+  background: #171a42;
+}
+
+/* The fonts already have their weight, so the browser must not thicken them again. */
+body {
+  font-synthesis: none;
 }

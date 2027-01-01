@@ -7,11 +7,11 @@ import { useActions } from "@/state/actions";
 import { useLogStore } from "@/state/log";
 import { useT } from "@/state/settings";
 import { BabyForm, type BabyDraft } from "@/ui/BabyForm";
+import { FramedPicture } from "@/ui/BabyPicture";
 import { Button } from "@/ui/controls";
-import { BottleIcon } from "@/ui/icons";
 import { Body, Card, NavBar, Screen } from "@/ui/layout";
 import { Muted, Text } from "@/ui/text";
-import { radius, space, useColors } from "@/ui/theme";
+import { space } from "@/ui/theme";
 import { WEIGHT } from "@/ui/measureKinds";
 
 export default function OnboardingScreen() {
@@ -21,15 +21,12 @@ export default function OnboardingScreen() {
 
 function Welcome({ onStart }: { onStart: () => void }) {
   const router = useRouter();
-  const colors = useColors();
   const t = useT();
   return (
     <Screen>
       <Body>
         <View style={styles.intro}>
-          <View style={[styles.mark, { backgroundColor: colors.change }]}>
-            <BottleIcon color={colors.onAccent} size={40} />
-          </View>
+          <FramedPicture uri={null} mood="happy" size={148} />
           <Text variant="hero" accessibilityRole="header">
             {t("appName")}
           </Text>
@@ -89,12 +86,4 @@ function NewLog({ onBack }: { onBack: () => void }) {
 
 const styles = StyleSheet.create({
   intro: { gap: space.s, paddingVertical: space.xl },
-  mark: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.round,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: space.s,
-  },
 });

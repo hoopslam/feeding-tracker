@@ -14,7 +14,6 @@ import {
   Droplet,
   EllipsisVertical,
   HandHeart,
-  History,
   House,
   Info,
   Minus,
@@ -46,7 +45,7 @@ export type IconProps = { color: string; size?: number };
 
 function lucide(Icon: LucideIcon) {
   return function Glyph({ color, size = 24 }: IconProps) {
-    return <Icon color={color} size={size} strokeWidth={2} />;
+    return <Icon color={color} size={size} strokeWidth={2.4} />;
   };
 }
 
@@ -68,7 +67,6 @@ export const PauseIcon = lucide(Pause);
 export const ShareIcon = lucide(Share2);
 export const DurationIcon = lucide(Timer);
 export const TrashIcon = lucide(Trash2);
-export const LogsIcon = lucide(History);
 export const CloseIcon = lucide(X);
 export const WetIcon = lucide(Droplet);
 const DirtyIcon = lucide(Cloud);
@@ -79,14 +77,13 @@ export const AttentionIcon = lucide(CloudAlert);
 
 export const TAB_ICONS = {
   home: lucide(House),
-  history: lucide(History),
   growth: lucide(ChartLine),
   care: lucide(HandHeart),
   settings: lucide(Settings),
 };
 
 export function StopIcon({ color, size = 18 }: IconProps) {
-  return <Square color={color} fill={color} size={size} strokeWidth={2} />;
+  return <Square color={color} fill={color} size={size} strokeWidth={2.4} />;
 }
 
 export function ChangeKindIcon({ kind, color, size = 24 }: IconProps & { kind: DiaperKind }) {
@@ -104,8 +101,8 @@ export function ChangeKindIcon({ kind, color, size = 24 }: IconProps & { kind: D
 export function SleepIcon({ color, size = 24 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path d="M4 12h6l-6 8h6" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M14 4h6l-6 8h6" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M4 12h6l-6 8h6" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M14 4h6l-6 8h6" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -114,9 +111,9 @@ export function SleepIcon({ color, size = 24 }: IconProps) {
 export function BottleIcon({ color, size = 24 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path d="M5 10h14" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M12 2v2" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M12 4a5 5 0 0 1 5 5v11a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-11a5 5 0 0 1 5 -5z" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M5 10h14" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M12 2v2" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M12 4a5 5 0 0 1 5 5v11a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-11a5 5 0 0 1 5 -5z" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -128,14 +125,14 @@ export function DiaperIcon({ color, size = 24 }: IconProps) {
       <Path
         d="M3 8.323c0 -.579 0 -.868 .044 -1.11a2.7 2.7 0 0 1 2.17 -2.169c.239 -.044 .529 -.044 1.109 -.044h11.353c.579 0 .868 0 1.11 .044a2.7 2.7 0 0 1 2.169 2.17c.044 .24 .044 .53 .044 1.11v2.676a9 9 0 0 1 -18 0l.001 -2.677"
         stroke={color}
-        strokeWidth={2}
+        strokeWidth={2.4}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Path d="M17 9h4" stroke={color} strokeWidth={2} strokeLinecap="round" />
-      <Path d="M3 9h4" stroke={color} strokeWidth={2} strokeLinecap="round" />
-      <Path d="M14.25 19.7v-1.4a6.3 6.3 0 0 1 6.3 -6.3" stroke={color} strokeWidth={2} strokeLinecap="round" />
-      <Path d="M9.75 19.7v-1.4a6.3 6.3 0 0 0 -6.3 -6.3" stroke={color} strokeWidth={2} strokeLinecap="round" />
+      <Path d="M17 9h4" stroke={color} strokeWidth={2.4} strokeLinecap="round" />
+      <Path d="M3 9h4" stroke={color} strokeWidth={2.4} strokeLinecap="round" />
+      <Path d="M14.25 19.7v-1.4a6.3 6.3 0 0 1 6.3 -6.3" stroke={color} strokeWidth={2.4} strokeLinecap="round" />
+      <Path d="M9.75 19.7v-1.4a6.3 6.3 0 0 0 -6.3 -6.3" stroke={color} strokeWidth={2.4} strokeLinecap="round" />
     </Svg>
   );
 }

@@ -3,17 +3,7 @@ import type { PercentileDescription } from "@/domain/lms";
 import { translate, type Locale } from "@/i18n/index";
 
 export function formatAge(days: number, locale: Locale): string {
-  const dayLabel = translate(locale, "ageDays", { days });
-  if (days < 14) return dayLabel;
-  const weeks = Math.floor(days / 7);
-  const remainder = days % 7;
-  if (locale === "ko") {
-    const week = remainder > 0 ? `${weeks}주 ${remainder}일` : `${weeks}주`;
-    return `${week} (${dayLabel})`;
-  }
-  const week = weeks === 1 ? "1 week" : `${weeks} weeks`;
-  const extra = remainder === 0 ? "" : remainder === 1 ? " 1 day" : ` ${remainder} days`;
-  return `${week}${extra} (${dayLabel})`;
+  return translate(locale, days === 1 ? "ageDay" : "ageDays", { days });
 }
 
 /** A length of time in hours and minutes: `2h 10m`, `2시간 10분`. */

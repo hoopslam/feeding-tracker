@@ -6,9 +6,10 @@ import { formatClock, formatDayHeading, formatSpan } from "@/i18n/format";
 import { usePeople } from "@/state/account";
 import { useSettings, useT } from "@/state/settings";
 import { describeEntry, entryPath, glyphFor, isRunning } from "@/ui/describe";
+import { folderFill } from "@/ui/FolderTabs";
 import { MoreIcon } from "@/ui/icons";
 import { SessionGlyph } from "@/ui/SessionGlyph";
-import { Text, type Tone } from "@/ui/text";
+import { Text } from "@/ui/text";
 import { radius, space, useColors } from "@/ui/theme";
 
 const GLYPH = 32;
@@ -18,15 +19,12 @@ export const TimelineRow = memo(function TimelineRow({
   row,
   today,
   since = null,
-  muted = "textMuted",
   onOpen,
 }: {
   row: Row;
   today: string;
   /** Time since this entry, in large type above it. Home sets it on the newest row. */
   since?: string | null;
-  /** For the quieter text, when the list is on a colored folder. */
-  muted?: Tone;
   onOpen: (path: string) => void;
 }) {
   const { locale } = useSettings();
@@ -36,7 +34,7 @@ export const TimelineRow = memo(function TimelineRow({
   const time = formatClock(row.item.at, locale);
   const text = describeEntry(row.item, locale, t);
   const running = isRunning(row.item);
-  const color = row.item.kind === "sleep" ? "sleep" : "feed";
+  const kind = row.item.kind === "diaper" ? "change" : row.item.kind;
   const rail = <View style={[styles.rail, { backgroundColor: colors.outline }]} />;
   return (
     <View>
@@ -54,7 +52,7 @@ export const TimelineRow = memo(function TimelineRow({
         <View style={styles.gap}>
           <View style={styles.time} />
           <View style={styles.gapRail}>{rail}</View>
-          <Text variant="label" tone={muted}>
+          <Text variant="label" tone="textMuted">
             {formatSpan(row.gapMs, locale)}
           </Text>
         </View>
@@ -66,28 +64,27 @@ export const TimelineRow = memo(function TimelineRow({
         onPress={() => onOpen(entryPath(row.item))}
         style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
       >
-        <Text variant="small" tone={muted} tabular style={styles.time}>
+        <Text variant="small" tone="textMuted" tabular style={styles.time}>
           {time}
         </Text>
-        <View>
-          <SessionGlyph start={glyphFor(row.item)} size={GLYPH} />
-          {running ? <View style={[styles.ring, { borderColor: colors[color] }]} /> : null}
+        <SessionGlyph start={glyphFor(row.item)} size={GLYPH} />
+        <View style={[styles.bubble, { backgroundColor: folderFill(colors, kind) }]}>
+          <View style={styles.text}>
+            <Text variant="strong">{text}</Text>
+            {running ? (
+              <Text variant="label" tone={`${kind}Text`}>
+                {t("inProgress")}
+              </Text>
+            ) : null}
+            {who ? (
+              <Text variant="small" tone={`${kind}Muted`}>
+                {who}
+              </Text>
+            ) : null}
+          </View>
+          {/* The whole row opens the entry. The dots show that it can be edited. */}
+          <MoreIcon color={colors[`${kind}Muted`]} size={20} />
         </View>
-        <View style={styles.text}>
-          <Text variant="strong">{text}</Text>
-          {running ? (
-            <Text variant="label" tone={color === "sleep" ? "sleepText" : "feedText"}>
-              {t("inProgress")}
-            </Text>
-          ) : null}
-          {who ? (
-            <Text variant="small" tone={muted}>
-              {who}
-            </Text>
-          ) : null}
-        </View>
-        {/* The whole row opens the entry. The dots show that it can be edited. */}
-        <MoreIcon color={colors[muted]} size={20} />
       </Pressable>
     </View>
   );
@@ -106,12 +103,20 @@ function useLoggedBy(item: ActivityItem): string | null {
 const styles = StyleSheet.create({
   day: { marginTop: space.l, marginBottom: space.xs },
   since: { marginTop: space.xs, marginBottom: space.s },
-  row: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: space.m, paddingVertical: space.s },
+  row: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: space.m, paddingVertical: space.xs },
   time: { width: 72, textAlign: "right" },
-  // Around the glyph without moving it.
-  ring: { position: "absolute", top: -5, right: -5, bottom: -5, left: -5, borderWidth: 2, borderRadius: radius.round },
+  bubble: {
+    flex: 1,
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: radius.control + 4,
+    paddingLeft: space.l,
+    paddingRight: space.m,
+    paddingVertical: space.s,
+  },
   text: { flex: 1 },
   gap: { minHeight: 24, flexDirection: "row", alignItems: "center", gap: space.m },
   gapRail: { width: GLYPH, alignSelf: "stretch", alignItems: "center" },
-  rail: { width: 1, flex: 1 },
+  rail: { width: 2, flex: 1 },
 });

@@ -30,6 +30,7 @@ export default function SettingsScreen() {
       <Body>
         <Card style={styles.links}>
           {baby ? <LinkRow to="/baby" title={baby.name} detail={formatDate(baby.birthDate, locale)} /> : null}
+          {baby ? <LinkRow to="/photos" title={t("babyPhotos")} detail={t("photosStay")} /> : null}
           <LinkRow to="/sharing" title={t("sharing")} detail={t(sync.key, sync)} />
           <LinkRow to="/sources" title={t("sources")} detail={t("sourcesHint")} />
         </Card>

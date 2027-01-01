@@ -1,6 +1,6 @@
 import { Text as NativeText, type TextProps } from "react-native";
 
-import { type, useColors, type Colors, type TypeVariant } from "@/ui/theme";
+import { digits, DISPLAY, type, useColors, type Colors, type TypeVariant } from "@/ui/theme";
 
 export type Tone = Extract<
   keyof Colors,
@@ -27,7 +27,7 @@ export function Text({
     <NativeText
       maxFontSizeMultiplier={MAX_SCALE[variant]}
       {...props}
-      style={[type[variant], { color: colors[tone] }, tabular ? { fontVariant: ["tabular-nums"] } : null, style]}
+      style={[type[variant], { color: colors[tone] }, tabular ? (DISPLAY.includes(variant) ? digits : { fontVariant: ["tabular-nums"] }) : null, style]}
     />
   );
 }

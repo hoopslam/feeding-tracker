@@ -1,11 +1,11 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { useT } from "@/state/settings";
+import { useT, type HomeTab } from "@/state/settings";
 import { BottleIcon, DiaperIcon, SleepIcon } from "@/ui/icons";
 import { Text, type Tone } from "@/ui/text";
-import { radius, space, TOUCH, useColors, type Colors } from "@/ui/theme";
+import { radius, space, useColors, type Colors } from "@/ui/theme";
 
-export type FolderKind = "all" | "feed" | "change" | "sleep";
+export type FolderKind = HomeTab;
 
 const LOOK = {
   all: { Icon: null, fill: "surface", text: "text", muted: "textMuted" },
@@ -13,6 +13,9 @@ const LOOK = {
   change: { Icon: DiaperIcon, fill: "changeSoft", text: "changeText", muted: "changeMuted" },
   sleep: { Icon: SleepIcon, fill: "sleepSoft", text: "sleepText", muted: "sleepMuted" },
 } as const;
+
+/** Taller than the smallest touch target, because these are tapped often and one-handed. */
+const TAB_HEIGHT = 56;
 
 /** Half see-through, so a closed tab is a fainter version of its color. */
 const CLOSED_ALPHA = "80";
@@ -77,7 +80,7 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: "row", alignItems: "flex-end", gap: space.xs },
   tab: {
     flex: 1,
-    minHeight: TOUCH,
+    minHeight: TAB_HEIGHT,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -87,5 +90,5 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.card,
   },
   // Reaches a little into the panel, so no gap shows between them.
-  selected: { minHeight: TOUCH + space.xs + 1, marginBottom: -1 },
+  selected: { minHeight: TAB_HEIGHT + space.xs + 1, marginBottom: -1 },
 });

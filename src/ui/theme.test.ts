@@ -27,6 +27,11 @@ const TEXT: Pair[] = [
   ["onPill", "pill"],
   ["text", "control"],
   ["danger", "dangerSoft"],
+  // The scenery is behind the header and the end of a list.
+  ...(["text", "textMuted", "feedText"] as const).flatMap((foreground): Pair[] => [
+    [foreground, "cloud"],
+    [foreground, "hill"],
+  ]),
 ];
 
 /** Icons and chart marks that carry meaning without a label beside them. */

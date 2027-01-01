@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useT } from "@/state/settings";
 import { ChevronLeftIcon } from "@/ui/icons";
+import { Scenery } from "@/ui/Scenery";
 import { Text } from "@/ui/text";
 import { radius, space, TOUCH, useColors, useThemeChoice } from "@/ui/theme";
 import { useGoBack } from "@/ui/useGoBack";
@@ -19,6 +20,7 @@ export function Screen({ children, inTabs = false }: { children: ReactNode; inTa
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.root, { backgroundColor: colors.bg }]}>
+      <Scenery hills={inTabs} />
       {/* The tab bar already clears the bottom inset. */}
       <View style={[styles.column, { paddingTop: insets.top, paddingBottom: inTabs ? 0 : insets.bottom }]}>
         {children}
@@ -120,7 +122,7 @@ const styles = StyleSheet.create({
     paddingTop: space.m,
     paddingBottom: space.s,
   },
-  card: { borderWidth: 1, borderRadius: radius.card, padding: space.l, gap: space.m },
+  card: { borderWidth: 2, borderRadius: radius.card, padding: space.l, gap: space.m },
   raised: { shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   section: { gap: space.s },
 });
