@@ -14,10 +14,19 @@ const TEXT: Pair[] = [
       [foreground, "surface"],
     ],
   ),
+  ...(["feed", "change", "sleep"] as const).flatMap((kind): Pair[] => [
+    ["text", `${kind}Soft`],
+    [`${kind}Muted`, `${kind}Soft`],
+    // A closed tab is its fill at half strength over the screen.
+    [`${kind}Muted`, "bg"],
+    [`${kind}Text`, `${kind}Soft`],
+  ]),
   ["onAccent", "feed"],
   ["onAccent", "change"],
   ["onAccent", "sleep"],
   ["onPill", "pill"],
+  ["text", "control"],
+  ["danger", "dangerSoft"],
 ];
 
 /** Icons and chart marks that carry meaning without a label beside them. */
@@ -25,6 +34,8 @@ const GRAPHICS: Pair[] = [
   ["feed", "pill"],
   ["sleep", "pill"],
   ["changeDirty", "surface"],
+  ["changeMark", "surface"],
+  ["sleepMark", "surface"],
 ];
 
 describe.each(["day", "night"] as const)("%s contrast", (theme) => {

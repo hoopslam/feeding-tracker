@@ -36,7 +36,7 @@ export function Body({ children }: { children: ReactNode }) {
   );
 }
 
-export function NavBar({ title, onBack }: { title: string; onBack?: () => void }) {
+export function NavBar({ title, icon, onBack }: { title: string; icon?: ReactNode; onBack?: () => void }) {
   const colors = useColors();
   const t = useT();
   const goBack = useGoBack();
@@ -45,9 +45,12 @@ export function NavBar({ title, onBack }: { title: string; onBack?: () => void }
       <Pressable accessibilityRole="button" accessibilityLabel={t("back")} onPress={onBack ?? goBack} style={styles.navSide}>
         <ChevronLeftIcon color={colors.text} />
       </Pressable>
-      <Text variant="heading" accessibilityRole="header" numberOfLines={1} style={styles.navTitle}>
-        {title}
-      </Text>
+      <View style={styles.navTitle}>
+        {icon}
+        <Text variant="heading" accessibilityRole="header" numberOfLines={1}>
+          {title}
+        </Text>
+      </View>
       <View style={styles.navSide} />
     </View>
   );
@@ -108,7 +111,7 @@ const styles = StyleSheet.create({
   body: { padding: space.xl, gap: space.l, paddingBottom: PILL_SPACE },
   nav: { flexDirection: "row", alignItems: "center", paddingHorizontal: space.s, minHeight: 48 },
   navSide: { width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center" },
-  navTitle: { flex: 1, textAlign: "center" },
+  navTitle: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.s },
   tabHeader: {
     flexDirection: "row",
     alignItems: "center",

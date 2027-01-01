@@ -24,11 +24,11 @@ export async function dailyChangeCounts(
   babyId: string,
   startDate: string,
   endDate: string,
-): Promise<{ date: string; wet: number; poop: number }[]> {
+): Promise<{ date: string; changes: number; poop: number }[]> {
   const day = localDaySql("at");
-  const rows = await db.getAllAsync<{ day: string; wet: number; poop: number }>(
+  const rows = await db.getAllAsync<{ day: string; changes: number; poop: number }>(
     `select ${day} as day,
-       sum(case when kind in ('pee', 'both') then 1 else 0 end) as wet,
+       count(*) as changes,
        sum(case when kind in ('poop', 'both') then 1 else 0 end) as poop
      from diapers
      where baby_id = ? and deleted_at is null
@@ -39,7 +39,7 @@ export async function dailyChangeCounts(
     startDate,
     endDate,
   );
-  return rows.map((row) => ({ date: row.day, wet: Number(row.wet) || 0, poop: Number(row.poop) || 0 }));
+  return rows.map((row) => ({ date: row.day, changes: Number(row.changes) || 0, poop: Number(row.poop) || 0 }));
 }
 
 export async function dailySleepHours(

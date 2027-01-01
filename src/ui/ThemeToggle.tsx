@@ -14,7 +14,7 @@ export function ThemeToggle() {
   const day = theme === "day";
   return (
     <IconButton
-      bordered
+      filled
       label={t(day ? "switchToNight" : "switchToDay")}
       onPress={() => void actions.attempt(() => setTheme(day ? "night" : "day"))}
     >

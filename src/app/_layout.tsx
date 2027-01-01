@@ -118,7 +118,6 @@ function Navigator() {
     <>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="contrast" options={{ presentation: "fullScreenModal" }} />
-        <Stack.Screen name="timer" options={{ presentation: "modal" }} />
       </Stack>
       <Overlay />
     </>

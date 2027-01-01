@@ -21,7 +21,7 @@ export interface Repository {
   /** Bottle ml per local day, inclusive. Grouped in SQL. */
   dailyBottleMl(babyId: string, startDate: string, endDate: string): Promise<{ date: string; ml: number }[]>;
   /** Wet and dirty counts per local day. A mixed change counts as one of each. Grouped in SQL. */
-  dailyChangeCounts(babyId: string, startDate: string, endDate: string): Promise<{ date: string; wet: number; poop: number }[]>;
+  dailyChangeCounts(babyId: string, startDate: string, endDate: string): Promise<{ date: string; changes: number; poop: number }[]>;
   /**
    * Sleep hours overlapping each local day. Midnight crossings are split. Grouped in SQL.
    * `countedHours` leaves out sleeps over the limit, for averages.

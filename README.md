@@ -5,8 +5,8 @@ A phone app two parents use to log a baby's feeds, diapers, sleep, and growth. I
 React Native (Expo SDK 58), TypeScript, SQLite on the phone, Postgres on Supabase, and a small Node worker for notifications. English and Korean.
 
 <p>
-  <img src="docs/images/home.jpg" width="260" alt="Home: one-tap start buttons at the top, time since the last feed and change, time awake, and the latest entries" />
-  <img src="docs/images/data.jpg" width="260" alt="Data: seven-day averages with their change from the week before" />
+  <img src="docs/images/home.jpg" width="260" alt="Home: folder tabs with a running bottle timer, and the time between feeds" />
+  <img src="docs/images/data.jpg" width="260" alt="Data: today against a usual day, and a week of sleep, feeds, and changes as daily bars" />
 </p>
 
 ## How it fits together
@@ -61,7 +61,7 @@ npm run test:ui   # screens
 | `src/domain` | Rules with no React or database: sessions, timeline, growth percentiles |
 | `src/data` | SQLite schema, migrations, outbox, and the repository screens read from |
 | `src/sync` | Sync engine and its Supabase, realtime, and push bindings |
-| `src/state` | Providers for the log, actions with undo, settings, and account |
+| `src/state` | Providers for the log, actions, settings, and account |
 | `src/app`, `src/ui` | Screens (expo-router) and components |
 | `supabase` | [Schema and access rules](supabase/README.md) |
 | `worker` | [Partner notification worker](worker/README.md) |

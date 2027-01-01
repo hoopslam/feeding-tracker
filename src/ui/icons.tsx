@@ -1,25 +1,36 @@
 import { View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import {
+  Baby,
   ChartLine,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Cloud,
   CloudAlert,
   CloudCheck,
   CloudUpload,
   Droplet,
+  EllipsisVertical,
   HandHeart,
   History,
   House,
   Info,
+  Minus,
   Moon,
+  NotebookPen,
+  Palette,
+  Pause,
   Play,
   Plus,
   Settings,
+  Share2,
   Smartphone,
   Square,
   Sun,
+  Timer,
+  Trash2,
   X,
   type LucideIcon,
 } from "lucide-react-native";
@@ -31,7 +42,7 @@ import type { DiaperKind } from "@/domain/types";
  * drawn inline: `diaper`, `baby-bottle`, and `zzz`.
  */
 
-type IconProps = { color: string; size?: number };
+export type IconProps = { color: string; size?: number };
 
 function lucide(Icon: LucideIcon) {
   return function Glyph({ color, size = 24 }: IconProps) {
@@ -42,12 +53,24 @@ function lucide(Icon: LucideIcon) {
 export const SunIcon = lucide(Sun);
 export const MoonIcon = lucide(Moon);
 export const PlayIcon = lucide(Play);
+export const MinusIcon = lucide(Minus);
 export const PlusIcon = lucide(Plus);
 export const InfoIcon = lucide(Info);
 export const ChevronLeftIcon = lucide(ChevronLeft);
 export const ChevronRightIcon = lucide(ChevronRight);
+export const MoreIcon = lucide(EllipsisVertical);
+export const BreastIcon = lucide(Baby);
+export const CheckIcon = lucide(Check);
+export const ClockIcon = lucide(Clock);
+export const NoteIcon = lucide(NotebookPen);
+export const ColorIcon = lucide(Palette);
+export const PauseIcon = lucide(Pause);
+export const ShareIcon = lucide(Share2);
+export const DurationIcon = lucide(Timer);
+export const TrashIcon = lucide(Trash2);
+export const LogsIcon = lucide(History);
 export const CloseIcon = lucide(X);
-const WetIcon = lucide(Droplet);
+export const WetIcon = lucide(Droplet);
 const DirtyIcon = lucide(Cloud);
 export const PhoneOnlyIcon = lucide(Smartphone);
 export const WaitingIcon = lucide(CloudUpload);

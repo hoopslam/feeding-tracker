@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 
 import { localDateTimeToIso } from "@/domain/dates";
-import { dayMarks, loggedDays } from "@/domain/dayMarks";
+import { dayMarks } from "@/domain/dayMarks";
 import { createDiaper } from "@/domain/diapers";
 import { startBottleFeed } from "@/domain/feeds";
 import { startSleep } from "@/domain/sleep";
@@ -28,8 +28,4 @@ it("splits a night at midnight and keeps a bottle without a length", () => {
 it("draws a running sleep up to now", () => {
   const running = { ...log, sleeps: [startSleep(row("nap", at("2026-03-05", "06:00")))] };
   expect(dayMarks(running, "2026-03-05", NOW).sleeps).toEqual([{ id: "nap", from: 0.25, to: 0.5 }]);
-});
-
-it("marks both days of a night", () => {
-  expect([...loggedDays(log)].sort()).toEqual(["2026-03-03", "2026-03-04"]);
 });

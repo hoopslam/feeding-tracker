@@ -6,7 +6,7 @@ import { runningSession, sessionElapsedMs, sessionStart, type Session } from "@/
 import { formatTimer } from "@/i18n/format";
 import { useActions } from "@/state/actions";
 import { useLog } from "@/state/log";
-import { useT } from "@/state/settings";
+import { useSettings, useT } from "@/state/settings";
 import { IconButton } from "@/ui/controls";
 import { StopIcon } from "@/ui/icons";
 import { MAX_WIDTH } from "@/ui/layout";
@@ -17,24 +17,22 @@ import { ToastHost } from "@/ui/ToastHost";
 import { radius, space, TOUCH, useColors } from "@/ui/theme";
 import { useNow } from "@/ui/useNow";
 
-const TABS = ["/history", "/growth", "/care", "/settings"];
+/** Where the timer floats. Home has it in its folder, and a form has its own buttons at the bottom. */
+const TIMER_TABS = ["/history", "/growth", "/care", "/settings"];
 
-/**
- * What floats over every screen except Home: the message bar and the running timer.
- * Home shows both in its own layout, so there is never a second Stop button.
- */
+/** What floats over the screens: the message bar everywhere, and the running timer on the other tabs. */
 export function Overlay() {
   const path = usePathname();
   const insets = useSafeAreaInsets();
   const running = runningSession(useLog());
-  if (path === "/" || path === "/contrast") return null;
-  const ownsTimer = path === "/timer" || path === `/${running?.kind}/${running?.row.id}`;
-  const bottom = insets.bottom + (TABS.includes(path) ? TAB_BAR_HEIGHT : 0) + space.s;
+  if (path === "/contrast") return null;
+  const onTimerTab = TIMER_TABS.includes(path);
+  const bottom = insets.bottom + (path === "/" || onTimerTab ? TAB_BAR_HEIGHT : 0) + space.s;
   return (
     <View style={[styles.overlay, { bottom }]}>
       <View style={styles.column}>
         <ToastHost />
-        {running && !ownsTimer ? <TimerPill session={running} /> : null}
+        {running && onTimerTab ? <TimerPill session={running} /> : null}
       </View>
     </View>
   );
@@ -45,6 +43,7 @@ function TimerPill({ session }: { session: Session }) {
   const actions = useActions();
   const colors = useColors();
   const t = useT();
+  const { setHomeTab } = useSettings();
   const now = useNow();
   const start = sessionStart(session);
   const elapsed = formatTimer(sessionElapsedMs(session, now));
@@ -54,7 +53,10 @@ function TimerPill({ session }: { session: Session }) {
         accessibilityRole="button"
         accessibilityLabel={`${t(start)}, ${elapsed}`}
         accessibilityHint={t("opensTimer")}
-        onPress={() => router.push("/timer")}
+        onPress={() => {
+          setHomeTab(session.kind);
+          router.navigate("/");
+        }}
         style={styles.open}
       >
         <SessionGlyph start={start} size={28} />

@@ -23,10 +23,20 @@ const headers = () => screen.getAllByRole("header").map((header) => header.props
 
 it("lists the cards in order", async () => {
   await renderApp(<DataScreen />);
-  expect(headers()).toEqual(["Data", "7 day average", "Today so far", "Weight", "Height", "24 hours", "Bottle", "Sleep", "Changes"]);
+  expect(headers()).toEqual(["Data", "Today so far", "Daily rhythm", "Worth noticing", "Trends", "Feeds", "Weight", "Height", "So far"]);
+  expect(screen.getByLabelText("Changes: 1. 0 wet · 1 dirty")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("tab", { name: "Sleep" }));
   expect(screen.getByLabelText("Longest sleep: 2h")).toBeTruthy();
   expect(screen.getByLabelText("Sleep per day: Not enough sleep logged")).toBeTruthy();
-  expect(screen.getByLabelText("Dirty: 1")).toBeTruthy();
+});
+
+it("shows a day's totals in the rhythm card, and a week further back", async () => {
+  await renderApp(<DataScreen />);
+  expect(screen.getByText("Feeds 0 · Changes 1 · Asleep 0m")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Yesterday" }));
+  expect(screen.getByText("Feeds 0 · Changes 0 · Asleep 2h")).toBeTruthy();
+  await fireEvent.press(screen.getByRole("button", { name: "Previous 7 days" }));
+  expect(screen.queryByRole("button", { name: "Yesterday" })).toBeNull();
 });
 
 it("leaves sleep out when it is not tracked", async () => {

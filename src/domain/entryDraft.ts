@@ -1,5 +1,6 @@
-import { isoToLocalParts, localDateTimeToIso } from "@/domain/dates";
+import { isoToLocalParts, localDateTimeToIso, pickedStartIso } from "@/domain/dates";
 import { latestBottleDefaults, otherSide, sideTotalsMs } from "@/domain/feeds";
+import { moveSessionStart } from "@/domain/session";
 import { nextStamp } from "@/domain/stamp";
 import type { BottleContents, Diaper, DiaperKind, Feed, FeedKind, PoopColor, Segment, Side, Sleep } from "@/domain/types";
 
@@ -11,7 +12,7 @@ import type { BottleContents, Diaper, DiaperKind, Feed, FeedKind, PoopColor, Seg
  */
 
 /** Each error is also the message key the editors show. */
-export type DraftError = "invalidDate" | "futureDate" | "endsInFuture" | "endBeforeStart" | "invalidMl" | "invalidDuration";
+export type DraftError = "invalidDate" | "futureDate" | "endsInFuture" | "endBeforeStart" | "invalidMl" | "invalidDuration" | "invalidStart";
 
 export type DraftResult<T> = { row: T; error: null } | { row: null; error: DraftError };
 
@@ -22,6 +23,7 @@ export type FeedDraft = {
   start: Parts;
   /** Bottles only. Null for a bottle whose length was never recorded. */
   end: Parts | null;
+  /** Kept from the saved feed. The form does not show it. */
   firstSide: Side;
   leftMin: string;
   rightMin: string;
@@ -98,6 +100,35 @@ export function applyFeedDraft(feed: Feed, draft: FeedDraft, nowIso: string, bla
   if (!segments || !endedAt) return fail("invalidDuration");
   if (endedAt !== feed.endedAt && isAfter(endedAt, nowIso)) return fail("endsInFuture");
   return ok({ ...row, endedAt, segments, bottleMl: null, bottleContents: null });
+}
+
+/** A feed whose timer runs: its start, bottle, and note can change, and the timer goes on. */
+export function applyRunningFeedDraft(feed: Feed, draft: FeedDraft, nowIso: string): DraftResult<Feed> {
+  const startedAt = runningStart(draft.start, feed.startedAt, nowIso);
+  const moved = startedAt == null ? null : moveSessionStart({ kind: "feed", row: feed }, startedAt, nowIso);
+  if (moved?.kind !== "feed") return fail("invalidStart");
+  const row = { ...moved.row, note: draft.note.trim() || null };
+  if (feed.kind !== "bottle") return ok(row);
+  const bottleMl = parseBottleMl(draft.ml);
+  return bottleMl == null ? fail("invalidMl") : ok({ ...row, bottleMl, bottleContents: draft.contents });
+}
+
+/** A sleep whose timer runs has only a start. */
+export function applyRunningSleepDraft(sleep: Sleep, draft: SleepDraft, nowIso: string): DraftResult<Sleep> {
+  const startedAt = runningStart(draft.start, sleep.startedAt, nowIso);
+  const moved = startedAt == null ? null : moveSessionStart({ kind: "sleep", row: sleep }, startedAt, nowIso);
+  return moved?.kind === "sleep" ? ok(moved.row) : fail("invalidStart");
+}
+
+/** The stored start when it was not touched, so it keeps its seconds. Null when unreadable. */
+function runningStart(picked: Parts, stored: string, nowIso: string): string | null {
+  const saved = isoToLocalParts(stored);
+  if (picked.date === saved.date && picked.time === saved.time) return stored;
+  try {
+    return pickedStartIso(picked.date, picked.time, nowIso);
+  } catch {
+    return null;
+  }
 }
 
 export function sleepDraft(sleep: Sleep): SleepDraft {

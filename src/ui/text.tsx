@@ -2,13 +2,13 @@ import { Text as NativeText, type TextProps } from "react-native";
 
 import { type, useColors, type Colors, type TypeVariant } from "@/ui/theme";
 
-type Tone = Extract<
+export type Tone = Extract<
   keyof Colors,
-  "text" | "textMuted" | "onAccent" | "onPill" | "danger" | "feedText" | "changeText" | "sleepText"
+  "text" | "textMuted" | "feedMuted" | "changeMuted" | "sleepMuted" | "onAccent" | "onPill" | "danger" | "feedText" | "changeText" | "sleepText"
 >;
 
 /** The large numerals stop growing before they push the controls beside them off screen. */
-const MAX_SCALE: Partial<Record<TypeVariant, number>> = { display: 1.25, hero: 1.4, title: 1.6 };
+const MAX_SCALE: Partial<Record<TypeVariant, number>> = { hero: 1.4, title: 1.6 };
 
 export function Text({
   variant = "body",

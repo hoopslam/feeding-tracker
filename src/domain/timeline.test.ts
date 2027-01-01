@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createDiaper } from "@/domain/diapers";
 import { startBreastFeed, stopFeed } from "@/domain/feeds";
 import { startSleep } from "@/domain/sleep";
-import { buildTimeline, latestFacts } from "@/domain/timeline";
+import { buildTimeline, sinceLast } from "@/domain/timeline";
 
 const at = (day: number, hour: number) => new Date(2026, 10, day, hour).toISOString();
 const ids = (id: string, nowIso: string) => ({ id, householdId: "house", babyId: "baby", nowIso });
@@ -30,8 +30,26 @@ describe("timeline", () => {
     expect(rows.map((row) => row.gapMs)).toEqual([null, 10 * 3_600_000]);
   });
 
-  it("finds the latest finished feed and sleep, not the running one", () => {
-    const facts = latestFacts(log);
-    expect([facts.feed?.id, facts.diaper?.id, facts.sleep?.id]).toEqual(["feed-1", "diaper-1", "sleep-1"]);
+  it("counts from the start of a feed, from a change, and from waking up", () => {
+    const now = Date.parse(at(10, 9));
+    const since = (filter: "feed" | "diaper" | "sleep", source = log) => {
+      const [row] = buildTimeline(source, filter);
+      return row ? sinceLast(row.item, now) : undefined;
+    };
+    const finished = { ...log, feeds: log.feeds.slice(0, 1) };
+    expect(since("feed", finished)).toEqual({ ms: 11 * 3_600_000, stale: false });
+    expect(since("diaper")).toEqual({ ms: 2 * 3_600_000, stale: false });
+    expect(since("sleep")).toEqual({ ms: 3 * 3_600_000, stale: false });
+    // feed-2 is still running.
+    expect(since("feed")).toBeNull();
+  });
+
+  it("calls an old change or sleep stale, but never a feed", () => {
+    const now = Date.parse(at(11, 9));
+    const stale = (["feed", "diaper", "sleep"] as const).map((filter) => {
+      const [row] = buildTimeline({ ...log, feeds: log.feeds.slice(0, 1) }, filter);
+      return row ? sinceLast(row.item, now)?.stale : undefined;
+    });
+    expect(stale).toEqual([false, true, true]);
   });
 });

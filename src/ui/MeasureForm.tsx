@@ -7,9 +7,12 @@ import type { MessageKey } from "@/i18n";
 import { useActions } from "@/state/actions";
 import { useLogStore } from "@/state/log";
 import { useSettings, useT } from "@/state/settings";
-import { Button, Field, Problem, TextField } from "@/ui/controls";
+import { Field, Problem, TextField } from "@/ui/controls";
 import type { MeasureEntry, MeasureKind } from "@/ui/measureKinds";
+import { FormActions } from "@/ui/FormActions";
+import { NoteIcon } from "@/ui/icons";
 import { DatePicker } from "@/ui/pickers";
+import { useConfirmDelete } from "@/ui/useConfirmDelete";
 import { useGoBack } from "@/ui/useGoBack";
 import { useSave } from "@/ui/useSave";
 
@@ -26,6 +29,7 @@ export function MeasureForm<Row extends MeasureEntry>({ kind, row }: { kind: Mea
   const [date, setDate] = useState(row?.measuredOn ?? todayDateKey());
   const [text, setText] = useState(shown);
   const [note, setNote] = useState(row?.note ?? "");
+  const confirmDelete = useConfirmDelete();
   const [error, setError] = useState<MessageKey | null>(null);
 
   const submit = async () => {
@@ -45,6 +49,10 @@ export function MeasureForm<Row extends MeasureEntry>({ kind, row }: { kind: Mea
     if (await save(() => kind.save(store, next))) goBack();
   };
 
+  const remove = async (saved: NonNullable<typeof row>) => {
+    if ((await confirmDelete()) && (await kind.remove(actions, saved))) goBack();
+  };
+
   return (
     <>
       <TextField
@@ -56,16 +64,9 @@ export function MeasureForm<Row extends MeasureEntry>({ kind, row }: { kind: Mea
       <Field label={t("measuredOn")}>
         <DatePicker label={t("measuredOn")} value={date} onChange={setDate} />
       </Field>
-      <TextField label={t("note")} value={note} onChangeText={setNote} />
+      <TextField Icon={NoteIcon} label={t("note")} value={note} onChangeText={setNote} />
       <Problem text={error ? t(error) : failed ? t("saveFailed") : null} />
-      <Button kind="primary" label={t("save")} busy={saving} onPress={() => void submit()} />
-      {row ? (
-        <Button
-          kind="danger"
-          label={t("deleteEntry")}
-          onPress={() => void kind.remove(actions, row).then((removed) => removed && goBack())}
-        />
-      ) : null}
+      <FormActions saving={saving} onSave={() => void submit()} onDelete={row ? () => void remove(row) : undefined} />
     </>
   );
 }

@@ -5,6 +5,7 @@ import type { PoopColor } from "@/domain/types";
 import type { MessageKey } from "@/i18n";
 import { useT } from "@/state/settings";
 import { Field } from "@/ui/controls";
+import { ColorIcon } from "@/ui/icons";
 import { Text } from "@/ui/text";
 import { radius, space, TOUCH, useColors, type Colors } from "@/ui/theme";
 
@@ -27,7 +28,7 @@ export function StoolColorField({
   const colors = useColors();
   const t = useT();
   return (
-    <Field label={t("stoolColor")} hint={stoolColorAsksPediatrician(value) ? t("stoolHint") : null}>
+    <Field Icon={ColorIcon} label={t("stoolColor")} hint={stoolColorAsksPediatrician(value) ? t("stoolHint") : null}>
       <View accessibilityRole="radiogroup" accessibilityLabel={t("stoolColor")} style={styles.chips}>
         {[null, ...POOP_COLORS].map((color) => {
           const selected = value === color;
@@ -42,7 +43,7 @@ export function StoolColorField({
               onPress={() => onChange(color)}
               style={[
                 styles.chip,
-                { backgroundColor: selected ? colors.feed : "transparent", borderColor: colors.outline },
+                { backgroundColor: selected ? colors.change : colors.control },
               ]}
             >
               {swatch ? (
@@ -63,7 +64,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space.s },
   chip: {
     minHeight: TOUCH,
-    borderWidth: 1,
     borderRadius: radius.round,
     paddingHorizontal: space.m,
     flexDirection: "row",

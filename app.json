@@ -7,10 +7,10 @@
     "icon": "./assets/images/icon.png",
     "scheme": "feedinglog",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#F3ECE1",
+    "backgroundColor": "#D3CFE0",
     "androidStatusBar": {
       "barStyle": "dark-content",
-      "backgroundColor": "#F3ECE1"
+      "backgroundColor": "#D3CFE0"
     },
     "ios": {
       "icon": "./assets/images/icon.png",

@@ -3,18 +3,20 @@ import { useCallback, useMemo, useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 
 import { todayDateKey } from "@/domain/dates";
-import { buildTimeline, type TimelineFilter } from "@/domain/timeline";
+import { buildTimeline } from "@/domain/timeline";
 import { useLog } from "@/state/log";
 import { useT } from "@/state/settings";
-import { Button, Choice, IconButton } from "@/ui/controls";
-import { CloseIcon, PlusIcon } from "@/ui/icons";
+import { Button, IconButton } from "@/ui/controls";
+import { folderFill, folderMuted, FolderTabs, type FolderKind } from "@/ui/FolderTabs";
+import { BottleIcon, CloseIcon, DiaperIcon, PlusIcon, SleepIcon } from "@/ui/icons";
 import { PILL_SPACE, Screen, TabHeader } from "@/ui/layout";
-import { Muted } from "@/ui/text";
+import { Text } from "@/ui/text";
 import { TimelineRow } from "@/ui/TimelineRow";
 import { space, useColors } from "@/ui/theme";
 import { useMinute } from "@/ui/useNow";
 
 const PAGE_SIZE = 30;
+const TABS: readonly FolderKind[] = ["all", "feed", "change", "sleep"];
 
 export default function HistoryScreen() {
   const log = useLog();
@@ -22,10 +24,11 @@ export default function HistoryScreen() {
   const colors = useColors();
   const t = useT();
   const today = todayDateKey(new Date(useMinute()));
-  const [filter, setFilter] = useState<TimelineFilter>("all");
+  const [tab, setTab] = useState<FolderKind>("all");
+  const muted = folderMuted(tab);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [adding, setAdding] = useState(false);
-  const rows = useMemo(() => buildTimeline(log, filter), [log, filter]);
+  const rows = useMemo(() => buildTimeline(log, tab === "change" ? "diaper" : tab), [log, tab]);
   const open = useCallback((path: string) => router.push(path), [router]);
 
   const add = (path: string) => {
@@ -38,56 +41,54 @@ export default function HistoryScreen() {
       <TabHeader
         title={t("tabLogs")}
         trailing={
-          <IconButton bordered label={t(adding ? "close" : "addPast")} onPress={() => setAdding(!adding)}>
+          <IconButton filled label={t(adding ? "close" : "addPast")} onPress={() => setAdding(!adding)}>
             {adding ? <CloseIcon color={colors.text} /> : <PlusIcon color={colors.text} />}
           </IconButton>
         }
       />
-      <View style={styles.controls}>
-        {adding ? (
-          <>
-            <Button label={t("pastFeed")} onPress={() => add("/feed/new")} />
-            <Button label={t("pastChange")} onPress={() => add("/diaper/new")} />
-            <Button label={t("pastSleep")} onPress={() => add("/sleep/new")} />
-          </>
-        ) : null}
-        <Choice
-          label={t("show")}
-          value={filter}
-          onChange={(next) => {
-            setFilter(next);
+      {adding ? (
+        <View style={styles.controls}>
+          <Button label={t("pastFeed")} icon={(color) => <BottleIcon color={color} size={20} />} onPress={() => add("/feed/new")} />
+          <Button label={t("pastChange")} icon={(color) => <DiaperIcon color={color} size={20} />} onPress={() => add("/diaper/new")} />
+          <Button label={t("pastSleep")} icon={(color) => <SleepIcon color={color} size={20} />} onPress={() => add("/sleep/new")} />
+        </View>
+      ) : null}
+      <View style={styles.folder}>
+        <FolderTabs
+          tabs={TABS}
+          tab={tab}
+          onTab={(next) => {
+            setTab(next);
             setLimit(PAGE_SIZE);
           }}
-          options={[
-            { value: "all", label: t("all") },
-            { value: "feed", label: t("feed") },
-            { value: "diaper", label: t("change") },
-            { value: "sleep", label: t("sleep") },
-          ]}
         />
+        <View style={[styles.panel, { backgroundColor: folderFill(colors, tab) }]}>
+          <FlatList
+            key={tab}
+            style={styles.list}
+            contentContainerStyle={styles.content}
+            data={rows.slice(0, limit)}
+            keyExtractor={(row) => row.id}
+            renderItem={({ item }) => <TimelineRow row={item} today={today} muted={muted} onOpen={open} />}
+            onEndReached={() => {
+              if (limit < rows.length) setLimit(limit + PAGE_SIZE);
+            }}
+            onEndReachedThreshold={0.4}
+            ListEmptyComponent={<Text variant="small" tone={muted} style={styles.empty}>{t("nothingYet")}</Text>}
+            ListFooterComponent={<Text variant="small" tone={muted} style={styles.footer}>{t("disclaimer")}</Text>}
+          />
+        </View>
       </View>
-      <FlatList
-        key={filter}
-        style={styles.list}
-        contentContainerStyle={styles.content}
-        data={rows.slice(0, limit)}
-        keyExtractor={(row) => row.id}
-        renderItem={({ item }) => <TimelineRow row={item} today={today} onOpen={open} />}
-        onEndReached={() => {
-          if (limit < rows.length) setLimit(limit + PAGE_SIZE);
-        }}
-        onEndReachedThreshold={0.4}
-        ListEmptyComponent={<Muted style={styles.empty}>{t("nothingYet")}</Muted>}
-        ListFooterComponent={<Muted style={styles.footer}>{t("disclaimer")}</Muted>}
-      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   controls: { paddingHorizontal: space.xl, paddingVertical: space.s, gap: space.s },
+  folder: { flex: 1, marginHorizontal: space.m, marginTop: space.xs },
+  panel: { flex: 1 },
   list: { flex: 1 },
-  content: { paddingHorizontal: space.xl, paddingBottom: PILL_SPACE },
+  content: { paddingHorizontal: space.s, paddingBottom: PILL_SPACE },
   empty: { paddingVertical: space.xl },
   footer: { paddingTop: space.l },
 });

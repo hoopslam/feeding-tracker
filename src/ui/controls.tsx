@@ -1,12 +1,19 @@
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 
-import { InfoIcon } from "@/ui/icons";
+import { InfoIcon, type IconProps } from "@/ui/icons";
 import { Muted, Text } from "@/ui/text";
 import { radius, space, TOUCH, type, useColors } from "@/ui/theme";
 
+/** Space between the track of a choice and the chosen option. */
+const CHOICE_INSET = 4;
+
 type ButtonKind = "primary" | "feed" | "change" | "sleep" | "secondary" | "danger";
 
+/**
+ * One solid button for the main action of a screen, and a soft fill for the rest. Buttons are
+ * round and have no outline, so they do not look like a field to type in.
+ */
 export function Button({
   label,
   onPress,
@@ -27,7 +34,7 @@ export function Button({
 }) {
   const colors = useColors();
   const filled = kind !== "secondary" && kind !== "danger";
-  const fill = kind === "primary" ? colors.feed : filled ? colors[kind] : "transparent";
+  const fill = kind === "primary" ? colors.feed : filled ? colors[kind] : kind === "danger" ? colors.dangerSoft : colors.control;
   const tone = filled ? "onAccent" : kind === "danger" ? "danger" : "text";
   return (
     <Pressable
@@ -39,7 +46,7 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         small ? styles.small : null,
-        { backgroundColor: fill, borderColor: filled ? fill : colors.outline, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 },
+        { backgroundColor: fill, opacity: disabled ? 0.5 : pressed ? 0.75 : 1 },
       ]}
     >
       {busy ? (
@@ -60,13 +67,14 @@ export function IconButton({
   label,
   onPress,
   children,
-  bordered = false,
+  filled = false,
   disabled = false,
 }: {
   label: string;
   onPress: () => void;
   children: ReactNode;
-  bordered?: boolean;
+  /** A soft round fill, for one that stands on its own. */
+  filled?: boolean;
   disabled?: boolean;
 }) {
   const colors = useColors();
@@ -79,7 +87,7 @@ export function IconButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.icon,
-        bordered ? { borderWidth: 1, borderColor: colors.outline } : null,
+        filled ? { backgroundColor: colors.control } : null,
         { opacity: disabled ? 0.3 : pressed ? 0.6 : 1 },
       ]}
     >
@@ -109,7 +117,7 @@ export function Choice<T extends string>({
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
-      style={[styles.choice, { borderColor: colors.outline }]}
+      style={[styles.choice, { backgroundColor: colors.control }]}
     >
       {options.map((option) => {
         const selected = option.value === value;
@@ -135,12 +143,26 @@ export function Choice<T extends string>({
 }
 
 /** A visible label over one control. */
-export function Field({ label, hint, children }: { label: string; hint?: string | null; children: ReactNode }) {
+export function Field({
+  label,
+  hint,
+  Icon,
+  children,
+}: {
+  label: string;
+  hint?: string | null;
+  Icon?: ComponentType<IconProps>;
+  children: ReactNode;
+}) {
+  const colors = useColors();
   return (
     <View style={styles.field}>
-      <Text variant="label" tone="textMuted">
-        {label}
-      </Text>
+      <View style={styles.fieldLabel}>
+        {Icon ? <Icon color={colors.textMuted} size={16} /> : null}
+        <Text variant="label" tone="textMuted">
+          {label}
+        </Text>
+      </View>
       {children}
       {hint ? <Muted>{hint}</Muted> : null}
     </View>
@@ -150,14 +172,15 @@ export function Field({ label, hint, children }: { label: string; hint?: string 
 export function TextField({
   label,
   hint,
+  Icon,
   ...props
 }: Pick<
   TextInputProps,
   "value" | "onChangeText" | "placeholder" | "keyboardType" | "autoCapitalize" | "maxLength" | "autoComplete"
-> & { label: string; hint?: string | null }) {
+> & { label: string; hint?: string | null; Icon?: ComponentType<IconProps> }) {
   const colors = useColors();
   return (
-    <Field label={label} hint={hint}>
+    <Field label={label} hint={hint} Icon={Icon}>
       <TextInput
         accessibilityLabel={label}
         autoCorrect={false}
@@ -202,8 +225,7 @@ export function InfoLine({ summary, detail }: { summary: string; detail: string 
 const styles = StyleSheet.create({
   button: {
     minHeight: 52,
-    borderRadius: radius.control,
-    borderWidth: 1,
+    borderRadius: radius.round,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -221,10 +243,11 @@ const styles = StyleSheet.create({
   },
   center: { textAlign: "center", flexShrink: 1 },
   fill: { flex: 1 },
-  choice: { flexDirection: "row", borderWidth: 1, borderRadius: radius.control, overflow: "hidden" },
+  choice: { flexDirection: "row", borderRadius: radius.card + CHOICE_INSET, padding: CHOICE_INSET },
   choiceItem: {
     flex: 1,
-    minHeight: 48,
+    minHeight: TOUCH,
+    borderRadius: radius.card,
     alignItems: "center",
     justifyContent: "center",
     gap: 2,
@@ -232,7 +255,8 @@ const styles = StyleSheet.create({
     paddingVertical: space.s,
   },
   choiceText: { fontSize: 15, lineHeight: 20 },
-  field: { gap: space.xs },
+  field: { gap: 6 },
+  fieldLabel: { flexDirection: "row", alignItems: "center", gap: 6 },
   input: {
     ...type.body,
     lineHeight: undefined,

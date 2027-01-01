@@ -172,7 +172,7 @@ function sleepStats(sleeps: readonly Sleep[], from: string, to: string, nowMs: n
  * Time asleep, oldest first, with overlapping records joined. A sleep over the limit is dropped,
  * so the hours it covered become an awake stretch that is over the limit too.
  */
-function sleepSpans(sleeps: readonly Sleep[], nowMs: number): Span[] {
+export function sleepSpans(sleeps: readonly Sleep[], nowMs: number): Span[] {
   const spans = sleeps
     .map((sleep) => ({ from: Date.parse(sleep.startedAt), to: sleep.endedAt ? Date.parse(sleep.endedAt) : nowMs }))
     .filter((span) => span.to > span.from && !isOverLimit("sleep", length(span)))
