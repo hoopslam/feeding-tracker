@@ -4,9 +4,10 @@ Releases are arm64 Android APKs for sideloading, built and signed by `.github/wo
 
 1. Set the same version in `app.json` and `package.json`, and raise `android.versionCode`.
 2. Apply any new files in `supabase/migrations`, in name order, before anyone installs the build.
-3. Push a tag such as `v1.6.0-prototype`.
+3. Run `npm test` and `npm run test:ui`. Nothing on GitHub runs them.
+4. Push a tag such as `v1.7.0-prototype`.
 
-The workflow runs the tests, builds, checks the signing certificate, and publishes a prerelease with the APK. It fails if the tag does not match the version.
+The workflow checks types, builds, checks the signing certificate, and publishes a prerelease with the APK. It fails if the tag does not match the version.
 
 Always sign with `signing/debug.keystore`. Android refuses an update signed with another key, and uninstalling first deletes the log. It is the public React Native debug key: fine for sideloading, never for a store. See [signing/README.md](../signing/README.md).
 
@@ -34,6 +35,12 @@ cd android && ./gradlew assembleRelease
 ```
 
 `android/` and `ios/` are generated and not committed.
+
+## 1.7.0
+
+No new migrations. Coming from before 1.4.0, apply the ones under 1.4.0 first.
+
+A new look: a peach nursery by day and a moonlit sky by night. Home has an animated baby, or your own photos, that follows the running feed or sleep. Photos stay on the phone they were chosen on. Home now lists every entry and has an All tab, which also adds past entries, so the Logs screen is gone. The small timer shows on every tab.
 
 ## 1.6.0
 

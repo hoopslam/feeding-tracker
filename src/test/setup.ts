@@ -42,3 +42,10 @@ jest.mock("expo-router", () => {
   const { router } = jest.requireActual("@/test/router");
   return { useRouter: () => router, useLocalSearchParams: () => router.params, usePathname: () => "/", useIsFocused: () => true };
 });
+
+// React Native compiles each of these when it is first used. Without a cache that takes seconds,
+// and it would count against the time limit of whichever test comes first.
+const native = jest.requireActual("react-native");
+for (const part of ["ActivityIndicator", "Animated", "FlatList", "Image", "Pressable", "ScrollView", "Text", "TextInput", "View"]) {
+  void native[part];
+}
