@@ -5,7 +5,6 @@ import {
   endNotBefore,
   isPaused,
   latestBottleDefaults,
-  otherSide,
   pauseFeed,
   resumeFeed,
   startBottleFeed,
@@ -119,50 +118,9 @@ export function startSession(log: SessionLog, start: SessionStart, input: NewRow
   return [...ended, { kind: "feed", row: startBreastFeed({ ...input, side: start }) }];
 }
 
-export function switchSide(log: SessionLog, input: NewRow): SessionWrite[] {
-  const running = runningSession(log);
-  if (running?.kind !== "feed" || running.row.kind !== "breast") return [];
-  return startSession(log, otherSide(endingSide(running.row) ?? "left"), input);
-}
-
 export function togglePause(feed: Feed, nowIso: string): SessionWrite {
   const row = isPaused(feed) ? resumeFeed(feed, endingSide(feed) ?? "left", nowIso) : pauseFeed(feed, nowIso);
   return { kind: "feed", row };
-}
-
-/** Only the newest feed, or the newest sleep, can run again. */
-export function canContinue(log: SessionLog, session: Session): boolean {
-  if (session.row.endedAt == null) return false;
-  const rows: readonly (Feed | Sleep)[] = session.kind === "feed" ? log.feeds : log.sleeps;
-  return !rows.some((row) => row.deletedAt == null && Date.parse(row.startedAt) > Date.parse(session.row.startedAt));
-}
-
-const RECENTLY_MS = 30 * 60_000;
-
-/** The session that ended a moment ago, for picking it up again after stopping too early. */
-export function recentlyEnded(log: SessionLog, nowMs: number): Session | null {
-  const sessions: Session[] = [
-    ...log.feeds.map((row) => ({ kind: "feed" as const, row })),
-    ...log.sleeps.map((row) => ({ kind: "sleep" as const, row })),
-  ];
-  const endedMs = (session: Session) => Date.parse(session.row.endedAt ?? "");
-  const newest = sessions
-    .filter((session) => nowMs - endedMs(session) <= RECENTLY_MS && canContinue(log, session))
-    .sort((a, b) => endedMs(b) - endedMs(a))[0];
-  return newest ?? null;
-}
-
-/** Reopens a finished session from its original start and ends anything else that is running. */
-export function continueSession(log: SessionLog, session: Session, nowIso: string): SessionWrite[] {
-  if (!canContinue(log, session)) return [];
-  const ended = stopAll(log, nowIso, session.row.id);
-  const updatedAt = nextStamp(session.row.updatedAt, nowIso);
-  if (session.kind === "sleep") return [...ended, { kind: "sleep", row: { ...session.row, endedAt: null, updatedAt } }];
-  const last = session.row.segments.length - 1;
-  const segments = session.row.segments.map((segment, index) =>
-    index === last ? { ...segment, endedAt: null } : segment,
-  );
-  return [...ended, { kind: "feed", row: { ...session.row, segments, endedAt: null, updatedAt } }];
 }
 
 /**
@@ -181,38 +139,6 @@ export function moveSessionStart(session: Session, startedAt: string, nowIso: st
     kind: "feed",
     row: { ...session.row, startedAt, segments: [{ ...first, startedAt }, ...rest], updatedAt },
   };
-}
-
-type UndoStep = { write: SessionWrite; before: SessionWrite["row"] | null };
-
-/** Remembers the rows a batch is about to replace. Take it before committing. */
-export function planUndo(log: ActivityLog, writes: readonly SessionWrite[]): UndoStep[] {
-  return writes.map((write) => ({ write, before: findRow(log, write) }));
-}
-
-/**
- * Rows that reverse a batch: new rows are deleted, and changed rows get back their
- * running, ended, or deleted state. Anything edited since, such as a note or an amount, stays.
- */
-export function undoWrites(log: ActivityLog, steps: readonly UndoStep[], nowIso: string): SessionWrite[] {
-  return [...steps].reverse().map(({ write, before }) => {
-    const current = findRow(log, write) ?? write.row;
-    const updatedAt = nextStamp(current.updatedAt, nowIso);
-    if (!before) return { kind: write.kind, row: { ...current, deletedAt: nowIso, updatedAt } } as SessionWrite;
-    const state =
-      "segments" in before
-        ? { endedAt: before.endedAt, segments: before.segments }
-        : "endedAt" in before
-          ? { endedAt: before.endedAt }
-          : {};
-    return { kind: write.kind, row: { ...current, ...state, deletedAt: before.deletedAt, updatedAt } } as SessionWrite;
-  });
-}
-
-function findRow(log: ActivityLog, write: SessionWrite): SessionWrite["row"] | null {
-  const rows: readonly SessionWrite["row"][] =
-    write.kind === "feed" ? log.feeds : write.kind === "sleep" ? log.sleeps : log.diapers;
-  return rows.find((row) => row.id === write.row.id) ?? null;
 }
 
 export function deleteWrite(write: SessionWrite, nowIso: string): SessionWrite {

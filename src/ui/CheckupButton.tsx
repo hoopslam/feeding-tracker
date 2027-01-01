@@ -8,6 +8,7 @@ import { useSettings, useT } from "@/state/settings";
 import { checkupSummary } from "@/ui/checkupSummary";
 import { Button, Problem } from "@/ui/controls";
 import { useWeek } from "@/ui/useWeek";
+import { ShareIcon } from "@/ui/icons";
 
 /** Hands the numbers for a doctor's visit to another app through the system share sheet. */
 export function CheckupButton({ baby }: { baby: Baby }) {
@@ -31,7 +32,7 @@ export function CheckupButton({ baby }: { baby: Baby }) {
 
   return (
     <>
-      <Button label={t("shareSummary")} onPress={() => void share()} />
+      <Button label={t("shareSummary")} icon={(color) => <ShareIcon color={color} size={18} />} onPress={() => void share()} />
       <Problem text={failed ? t("shareFailed") : null} />
     </>
   );

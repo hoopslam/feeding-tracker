@@ -4,6 +4,8 @@ import { createDiaper } from "@/domain/diapers";
 import {
   applyDiaperDraft,
   applyFeedDraft,
+  applyRunningFeedDraft,
+  applyRunningSleepDraft,
   applySleepDraft,
   diaperDraft,
   feedDraft,
@@ -19,7 +21,18 @@ import type { Diaper, Feed, Sleep } from "@/domain/types";
 import { useT } from "@/state/settings";
 import { Button, Choice, TextField } from "@/ui/controls";
 import type { EntryKind, FieldsProps } from "@/ui/EntryScreen";
-import { ChangeKindIcon } from "@/ui/icons";
+import {
+  BottleIcon,
+  BreastIcon,
+  ChangeKindIcon,
+  DiaperIcon,
+  DurationIcon,
+  MoonIcon,
+  NoteIcon,
+  PlusIcon,
+  SleepIcon,
+  SunIcon,
+} from "@/ui/icons";
 import { StoolColorField } from "@/ui/StoolColorField";
 import { space } from "@/ui/theme";
 import { WhenField } from "@/ui/WhenField";
@@ -27,36 +40,42 @@ import { WhenField } from "@/ui/WhenField";
 export const FEED: EntryKind<Feed, FeedDraft> = {
   newTitle: "pastFeed",
   editTitle: "feed",
+  color: "feed",
+  Icon: BottleIcon,
   rows: (log) => log.feeds,
   create: (seed, log) => ({
     row: startBreastFeed({ ...seed, side: "left" }),
     draft: pastFeedDraft(log.feeds, seed.nowIso),
   }),
   toDraft: feedDraft,
-  apply: applyFeedDraft,
+  apply: (row, draft, nowIso, isNew) =>
+    isNew || row.endedAt ? applyFeedDraft(row, draft, nowIso, isNew) : applyRunningFeedDraft(row, draft, nowIso),
   toWrite: (row) => ({ kind: "feed", row }),
-  toSession: (row) => ({ kind: "feed", row }),
   Fields: FeedFields,
 };
 
 export const SLEEP: EntryKind<Sleep, SleepDraft> = {
   newTitle: "pastSleep",
   editTitle: "sleep",
+  color: "sleep",
+  Icon: SleepIcon,
   rows: (log) => log.sleeps,
   create: (seed) => {
     const row = { ...startSleep(seed), endedAt: seed.nowIso };
     return { row, draft: sleepDraft(row) };
   },
   toDraft: sleepDraft,
-  apply: applySleepDraft,
+  apply: (row, draft, nowIso) =>
+    row.endedAt ? applySleepDraft(row, draft, nowIso) : applyRunningSleepDraft(row, draft, nowIso),
   toWrite: (row) => ({ kind: "sleep", row }),
-  toSession: (row) => ({ kind: "sleep", row }),
   Fields: SleepFields,
 };
 
 export const DIAPER: EntryKind<Diaper, DiaperDraft> = {
   newTitle: "pastChange",
   editTitle: "change",
+  color: "change",
+  Icon: DiaperIcon,
   rows: (log) => log.diapers,
   create: (seed) => {
     const row = createDiaper({ ...seed, kind: "pee" });
@@ -65,76 +84,73 @@ export const DIAPER: EntryKind<Diaper, DiaperDraft> = {
   toDraft: diaperDraft,
   apply: applyDiaperDraft,
   toWrite: (row) => ({ kind: "diaper", row }),
-  toSession: () => null,
   Fields: DiaperFields,
 };
 
-function FeedFields({ draft, change }: FieldsProps<FeedDraft>) {
+function FeedFields({ draft, change, running }: FieldsProps<FeedDraft>) {
   const t = useT();
   return (
     <>
-      <Choice
-        label={t("feed")}
-        value={draft.kind}
-        onChange={(kind) => change({ kind })}
-        options={[
-          { value: "breast", label: t("breast") },
-          { value: "bottle", label: t("bottle") },
-        ]}
-      />
+      {running ? null : (
+        <Choice
+          label={t("feed")}
+          value={draft.kind}
+          onChange={(kind) => change({ kind })}
+          options={[
+            { value: "breast", label: t("breast"), icon: (color) => <BreastIcon color={color} size={20} /> },
+            { value: "bottle", label: t("bottle"), icon: (color) => <BottleIcon color={color} size={20} /> },
+          ]}
+        />
+      )}
       <WhenField label={t("started")} value={draft.start} onChange={(start) => change({ start })} />
-      {draft.kind === "breast" ? <BreastFields draft={draft} change={change} /> : <BottleFields draft={draft} change={change} />}
-      <TextField label={t("note")} value={draft.note} onChangeText={(note) => change({ note })} />
+      {draft.kind === "bottle" ? (
+        <BottleFields draft={draft} change={change} running={running} />
+      ) : running ? null : (
+        <BreastFields draft={draft} change={change} />
+      )}
+      <TextField Icon={NoteIcon} label={t("note")} value={draft.note} onChangeText={(note) => change({ note })} />
     </>
   );
 }
 
-function BreastFields({ draft, change }: FieldsProps<FeedDraft>) {
+function BreastFields({ draft, change }: Omit<FieldsProps<FeedDraft>, "running">) {
   const t = useT();
   const minutes = (text: string) => text.replace(/\D/g, "").slice(0, 3);
   return (
-    <>
-      <Choice
-        label={t("firstSide")}
-        value={draft.firstSide}
-        onChange={(firstSide) => change({ firstSide })}
-        options={[
-          { value: "left", label: t("leftFirst") },
-          { value: "right", label: t("rightFirst") },
-        ]}
-      />
-      <View style={styles.pair}>
-        <View style={styles.half}>
-          <TextField
-            label={t("leftMinutes")}
-            value={draft.leftMin}
-            keyboardType="number-pad"
-            onChangeText={(text) => change({ leftMin: minutes(text) })}
-          />
-        </View>
-        <View style={styles.half}>
-          <TextField
-            label={t("rightMinutes")}
-            value={draft.rightMin}
-            keyboardType="number-pad"
-            onChangeText={(text) => change({ rightMin: minutes(text) })}
-          />
-        </View>
+    <View style={styles.pair}>
+      <View style={styles.half}>
+        <TextField
+          Icon={DurationIcon}
+          label={t("leftMinutes")}
+          value={draft.leftMin}
+          keyboardType="number-pad"
+          onChangeText={(text) => change({ leftMin: minutes(text) })}
+        />
       </View>
-    </>
+      <View style={styles.half}>
+        <TextField
+          Icon={DurationIcon}
+          label={t("rightMinutes")}
+          value={draft.rightMin}
+          keyboardType="number-pad"
+          onChangeText={(text) => change({ rightMin: minutes(text) })}
+        />
+      </View>
+    </View>
   );
 }
 
-function BottleFields({ draft, change }: FieldsProps<FeedDraft>) {
+function BottleFields({ draft, change, running }: FieldsProps<FeedDraft>) {
   const t = useT();
   return (
     <>
-      {draft.end ? (
+      {running ? null : draft.end ? (
         <WhenField label={t("ended")} value={draft.end} onChange={(end) => change({ end })} />
       ) : (
-        <Button label={t("addEnd")} onPress={() => change({ end: draft.start })} />
+        <Button label={t("addEnd")} icon={(color) => <PlusIcon color={color} size={20} />} onPress={() => change({ end: draft.start })} />
       )}
       <TextField
+        Icon={BottleIcon}
         label={`${t("bottleAmount")} (ml)`}
         value={draft.ml}
         keyboardType="number-pad"
@@ -154,12 +170,12 @@ function BottleFields({ draft, change }: FieldsProps<FeedDraft>) {
   );
 }
 
-function SleepFields({ draft, change }: FieldsProps<SleepDraft>) {
+function SleepFields({ draft, change, running }: FieldsProps<SleepDraft>) {
   const t = useT();
   return (
     <>
-      <WhenField label={t("fellAsleep")} value={draft.start} onChange={(start) => change({ start })} />
-      <WhenField label={t("woke")} value={draft.end} onChange={(end) => change({ end })} />
+      <WhenField Icon={MoonIcon} label={t("fellAsleep")} value={draft.start} onChange={(start) => change({ start })} />
+      {running ? null : <WhenField Icon={SunIcon} label={t("woke")} value={draft.end} onChange={(end) => change({ end })} />}
     </>
   );
 }
@@ -170,6 +186,7 @@ function DiaperFields({ draft, change }: FieldsProps<DiaperDraft>) {
     <>
       <Choice
         label={t("change")}
+        color="change"
         value={draft.kind}
         onChange={(kind) => change({ kind })}
         options={(["pee", "poop", "both"] as const).map((kind) => ({
@@ -180,7 +197,7 @@ function DiaperFields({ draft, change }: FieldsProps<DiaperDraft>) {
       />
       <WhenField label={t("changedAt")} value={draft.at} onChange={(at) => change({ at })} />
       {draft.kind === "pee" ? null : <StoolColorField value={draft.color} onChange={(color) => change({ color })} />}
-      <TextField label={t("note")} value={draft.note} onChangeText={(note) => change({ note })} />
+      <TextField Icon={NoteIcon} label={t("note")} value={draft.note} onChangeText={(note) => change({ note })} />
     </>
   );
 }

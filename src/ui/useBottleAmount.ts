@@ -12,7 +12,7 @@ const STEP_ML = 10;
  * The amount of a running bottle while it is being changed.
  *
  * Typed text wins only while the saved amount is one this field knows about. If the amount
- * changes anywhere else, such as on the timer screen or the other phone, the text is dropped,
+ * changes anywhere else, such as in its form or on the other phone, the text is dropped,
  * so Stop can never put an old amount back.
  */
 export function useBottleAmount(feed: Feed) {

@@ -80,7 +80,7 @@ describe("reading the log", () => {
     const day = "2026-12-01";
     const [hours] = await repository.dailySleepHours("b", day, day, local(20));
     expect(hours!.hours).toBeCloseTo(3);
-    expect(await repository.dailyChangeCounts("b", day, day)).toEqual([{ date: day, wet: 1, poop: 1 }]);
+    expect(await repository.dailyChangeCounts("b", day, day)).toEqual([{ date: day, changes: 1, poop: 1 }]);
   });
 
   it("shows a sleep over 14 hours but does not count it", async () => {

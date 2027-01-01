@@ -4,6 +4,8 @@ import { createDiaper } from "@/domain/diapers";
 import {
   applyDiaperDraft,
   applyFeedDraft,
+  applyRunningFeedDraft,
+  applyRunningSleepDraft,
   applySleepDraft,
   diaperDraft,
   feedDraft,
@@ -116,5 +118,29 @@ describe("editing sleep and changes", () => {
     const diaper = { ...createDiaper({ ...ids, nowIso: at(9, 0), kind: "poop" }), poopColor: "yellow" as const };
     expect(applyDiaperDraft(diaper, { ...diaperDraft(diaper), kind: "pee" }, NOW).row?.poopColor).toBeNull();
     expect(applyDiaperDraft(diaper, diaperDraft(diaper), NOW).row?.poopColor).toBe("yellow");
+  });
+});
+
+describe("editing while the timer runs", () => {
+  const bottle = startBottleFeed({ ...ids, nowIso: at(11, 30, 12), ml: 90, contents: "formula" });
+
+  it("changes a bottle and leaves it running, with the seconds of an untouched start", () => {
+    const { row } = applyRunningFeedDraft(bottle, { ...feedDraft(bottle), ml: "120", contents: "breast_milk", note: "slow" }, NOW);
+    expect(row).toMatchObject({ startedAt: at(11, 30, 12), endedAt: null, bottleMl: 120, bottleContents: "breast_milk", note: "slow" });
+    expect(applyRunningFeedDraft(bottle, { ...feedDraft(bottle), ml: "" }, NOW).error).toBe("invalidMl");
+  });
+
+  it("moves the start of a breastfeed with its first side, but not past a pause", () => {
+    const feed = startBreastFeed({ ...ids, side: "left", nowIso: at(11, 30) });
+    const from = (row: typeof feed, time: string) =>
+      applyRunningFeedDraft(row, { ...feedDraft(row), start: { date: "2026-11-10", time } }, NOW);
+    expect(from(feed, "11:10").row).toMatchObject({ startedAt: at(11, 10), endedAt: null, segments: [{ startedAt: at(11, 10) }] });
+    expect(from(pauseFeed(feed, at(11, 40)), "11:50").error).toBe("invalidStart");
+  });
+
+  it("moves the start of a sleep", () => {
+    const sleep = startSleep({ ...ids, nowIso: at(11, 0) });
+    const { row } = applyRunningSleepDraft(sleep, { ...sleepDraft(sleep), start: { date: "2026-11-10", time: "10:45" } }, NOW);
+    expect(row).toMatchObject({ startedAt: at(10, 45), endedAt: null });
   });
 });

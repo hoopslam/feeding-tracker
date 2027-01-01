@@ -4,20 +4,14 @@ import type { SessionWrite } from "@/data/repository";
 import { pickedStartIso } from "@/domain/dates";
 import { createDiaper } from "@/domain/diapers";
 import {
-  canContinue,
-  continueSession,
   deleteWrite,
   moveSessionStart,
-  planUndo,
-  recentlyEnded,
   runningSession,
   sessionElapsedMs,
   sessionStart,
   startSession,
   stopSession,
-  switchSide,
   togglePause,
-  undoWrites,
   type ActivityLog,
   type Session,
   type SessionStart,
@@ -139,52 +133,12 @@ describe("a phone clock that moved backwards", () => {
   });
 });
 
-describe("switching side", () => {
-  it("saves the first side and starts the other as its own record", () => {
-    const log = start(empty, "left", T0);
-    const writes = switchSide(log, row(T1));
-    expect(writes).toHaveLength(2);
-    const after = apply(log, writes);
-    expect(after.feeds).toHaveLength(2);
-    expect(sessionStart(running(after))).toBe("right");
-    expect(running(after).row.startedAt).toBe(T1);
-  });
-
-  it.each(["bottle", "sleep"] as const)("does nothing for %s", (what) => {
-    expect(switchSide(start(empty, what, T0), row(T1))).toEqual([]);
-  });
-});
-
-describe("continuing", () => {
-  const stopped = (what: SessionStart) => {
-    const log = start(empty, what, T0);
-    const write = stopSession(running(log), T1);
-    return { log: apply(log, [write]), session: write as Session };
-  };
-
-  it.each(STARTS)("runs %s again from its original start", (what) => {
-    const { log, session } = stopped(what);
-    const after = apply(log, continueSession(log, session, T2));
-    expect(running(after).row).toMatchObject({ id: session.row.id, startedAt: T0, endedAt: null });
-    expect(sessionElapsedMs(running(after), Date.parse(T2))).toBe(40 * 60_000);
-  });
-
-  it("ends whatever else is running in the same batch", () => {
-    const { log, session } = stopped("left");
-    const busy = start(log, "sleep", T1);
-    const writes = continueSession(busy, session, T2);
-    expect(writes).toHaveLength(2);
-    expect(openCount(apply(busy, writes))).toBe(1);
-  });
-
-  it("is only offered for the newest entry of its kind", () => {
-    const { log, session } = stopped("left");
-    expect(canContinue(log, session)).toBe(true);
-    const newer = start(log, "bottle", T2);
-    expect(canContinue(newer, session)).toBe(false);
-    expect(continueSession(newer, session, T2)).toEqual([]);
-    expect(canContinue(newer, running(newer))).toBe(false);
-  });
+it("switches sides by saving the first one and starting the other as its own record", () => {
+  const log = start(empty, "left", T0);
+  const after = start(log, "right", T1);
+  expect(after.feeds).toHaveLength(2);
+  expect(sessionStart(running(after))).toBe("right");
+  expect(running(after).row.startedAt).toBe(T1);
 });
 
 describe("moving a start", () => {
@@ -210,51 +164,9 @@ describe("moving a start", () => {
   });
 });
 
-describe("undo", () => {
-  it.each(STARTS)("reverses starting %s over another timer", (what) => {
-    const log = start(empty, what === "sleep" ? "left" : "sleep", T0);
-    const writes = startSession(log, what, row(T1));
-    const steps = planUndo(log, writes);
-    const after = apply(log, writes);
-    const undone = apply(after, undoWrites(after, steps, T2));
-    expect(running(undone).row.id).toBe(running(log).row.id);
-    expect([...undone.feeds, ...undone.sleeps]).toHaveLength(1);
-  });
-
-  it("restarts a stopped timer but keeps edits made after it stopped", () => {
-    const log = start(empty, "bottle", T0);
-    const writes = [stopSession(running(log), T1, 120)];
-    const steps = planUndo(log, writes);
-    const after = apply(log, writes);
-    const edited: ActivityLog = { ...after, feeds: after.feeds.map((feed) => ({ ...feed, note: "sleepy" })) };
-    expect(running(apply(edited, undoWrites(edited, steps, T2))).row).toMatchObject({
-      endedAt: null,
-      note: "sleepy",
-      bottleMl: 120,
-    });
-  });
-
-  it("removes a logged change and brings back a deleted one", () => {
-    const diaper: SessionWrite = { kind: "diaper", row: createDiaper({ ...row(T0), kind: "pee" }) };
-    const logged = apply(empty, [diaper]);
-    expect(apply(logged, undoWrites(logged, planUndo(empty, [diaper]), T1)).diapers).toEqual([]);
-
-    const removal = deleteWrite(diaper, T1);
-    const steps = planUndo(logged, [removal]);
-    const deleted = apply(logged, [removal]);
-    expect(deleted.diapers).toEqual([]);
-    const restored = undoWrites(deleted, steps, T2);
-    expect(apply(deleted, restored).diapers).toHaveLength(1);
-    expect((restored[0]?.row.updatedAt ?? "") > removal.row.updatedAt).toBe(true);
-  });
-});
-
-it("offers the session that just ended, for half an hour", () => {
-  const started = apply(empty, startSession(empty, "left", row(T0)));
-  const session = runningSession(started);
-  if (!session) throw new Error("not running");
-  const ended = apply(started, [stopSession(session, T1)]);
-  expect(recentlyEnded(started, Date.parse(T1))).toBeNull();
-  expect(recentlyEnded(ended, Date.parse(T2))?.row.id).toBe(session.row.id);
-  expect(recentlyEnded(ended, Date.parse(T1) + 31 * 60_000)).toBeNull();
+it("marks an entry deleted with a newer stamp", () => {
+  const change: SessionWrite = { kind: "diaper", row: createDiaper({ ...row(T0), kind: "pee" }) };
+  const removal = deleteWrite(change, T1);
+  expect(apply(apply(empty, [change]), [removal]).diapers).toEqual([]);
+  expect(removal.row.updatedAt > change.row.updatedAt).toBe(true);
 });

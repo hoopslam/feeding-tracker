@@ -1,4 +1,5 @@
 import { localDateKey } from "@/domain/dates";
+import { isOverLimit } from "@/domain/limits";
 import type { ActivityLog } from "@/domain/session";
 import type { Diaper, Feed, Sleep } from "@/domain/types";
 
@@ -42,22 +43,24 @@ export function buildTimeline(log: ActivityLog, filter: TimelineFilter = "all"):
   });
 }
 
-type LatestFacts = { feed: Feed | null; diaper: Diaper | null; sleep: Sleep | null };
-
-/** The newest finished feed and sleep, and the newest change. */
-export function latestFacts(log: ActivityLog): LatestFacts {
-  return {
-    feed: newest(log.feeds, (row) => (row.endedAt ? row.startedAt : null)),
-    diaper: newest(log.diapers, (row) => row.at),
-    sleep: newest(log.sleeps, (row) => row.endedAt),
-  };
+/**
+ * How long it has been since the newest entry of its kind: from the start of a feed, from a
+ * change, or from waking up. Null while it is still running. `stale` means a change or a sleep
+ * was probably not logged, so the time should not be shown.
+ */
+export function sinceLast(item: ActivityItem, nowMs: number): { ms: number; stale: boolean } | null {
+  if (item.kind === "feed") {
+    return item.feed.endedAt == null ? null : { ms: elapsed(item.at, nowMs), stale: false };
+  }
+  if (item.kind === "diaper") {
+    const ms = elapsed(item.at, nowMs);
+    return { ms, stale: isOverLimit("changeGap", ms) };
+  }
+  if (item.sleep.endedAt == null) return null;
+  const ms = elapsed(item.sleep.endedAt, nowMs);
+  return { ms, stale: isOverLimit("awake", ms) };
 }
 
-function newest<T>(rows: readonly T[], time: (row: T) => string | null): T | null {
-  let best: { row: T; at: string } | null = null;
-  for (const row of rows) {
-    const at = time(row);
-    if (at && (!best || at > best.at)) best = { row, at };
-  }
-  return best?.row ?? null;
+function elapsed(fromIso: string, nowMs: number): number {
+  return Math.max(0, nowMs - Date.parse(fromIso));
 }

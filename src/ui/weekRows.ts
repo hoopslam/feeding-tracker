@@ -3,6 +3,8 @@ import type { Locale, MessageKey, Translate } from "@/i18n";
 import { formatNumber, formatSpan } from "@/i18n/format";
 
 export type WeekRow = {
+  /** The Data folder it belongs in. */
+  tab: "feed" | "change" | "sleep";
   label: string;
   value: string;
   /** Against the seven days before, such as `+20m`. Null when either week has no value. */
@@ -21,21 +23,21 @@ const split: Format = (value) => {
   return `${percent}% / ${100 - percent}%`;
 };
 
-const ROWS: readonly { key: Key; label: MessageKey; format: Format; sleep?: true }[] = [
-  { key: "feedsPerDay", label: "statFeeds", format: count },
-  { key: "feedGapMs", label: "statFeedGap", format: span },
-  { key: "nightStretchMs", label: "statNightStretch", format: span },
-  { key: "breastMsPerDay", label: "statBreast", format: span },
-  { key: "leftShare", label: "statSides", format: split },
-  { key: "bottleMlPerDay", label: "statBottle", format: ml },
-  { key: "formulaShare", label: "statContents", format: split },
-  { key: "changesPerDay", label: "statChanges", format: count },
-  { key: "changeGapMs", label: "statChangeGap", format: span },
-  { key: "sleepMsPerDay", label: "statSleep", format: span, sleep: true },
-  { key: "longestSleepMs", label: "statLongestSleep", format: span, sleep: true },
-  { key: "awakeMsPerDay", label: "statAwakePerDay", format: span, sleep: true },
-  { key: "longestAwakeMs", label: "statLongestAwake", format: span, sleep: true },
-  { key: "awakeGapMs", label: "statAwake", format: span, sleep: true },
+const ROWS: readonly { key: Key; label: MessageKey; format: Format; tab: WeekRow["tab"] }[] = [
+  { key: "feedsPerDay", label: "statFeeds", format: count, tab: "feed" },
+  { key: "feedGapMs", label: "statFeedGap", format: span, tab: "feed" },
+  { key: "nightStretchMs", label: "statNightStretch", format: span, tab: "feed" },
+  { key: "breastMsPerDay", label: "statBreast", format: span, tab: "feed" },
+  { key: "leftShare", label: "statSides", format: split, tab: "feed" },
+  { key: "bottleMlPerDay", label: "statBottle", format: ml, tab: "feed" },
+  { key: "formulaShare", label: "statContents", format: split, tab: "feed" },
+  { key: "changesPerDay", label: "statChanges", format: count, tab: "change" },
+  { key: "changeGapMs", label: "statChangeGap", format: span, tab: "change" },
+  { key: "sleepMsPerDay", label: "statSleep", format: span, tab: "sleep" },
+  { key: "longestSleepMs", label: "statLongestSleep", format: span, tab: "sleep" },
+  { key: "awakeMsPerDay", label: "statAwakePerDay", format: span, tab: "sleep" },
+  { key: "longestAwakeMs", label: "statLongestAwake", format: span, tab: "sleep" },
+  { key: "awakeGapMs", label: "statAwake", format: span, tab: "sleep" },
 ];
 
 /** These need complete days of sleep, and say so when there are too few. */
@@ -47,17 +49,17 @@ export function weekRows(
   before: WeekStats,
   { trackSleep, locale, t }: { trackSleep: boolean; locale: Locale; t: Translate },
 ): WeekRow[] {
-  const shown = ROWS.filter((row) => trackSleep || !row.sleep);
+  const shown = ROWS.filter((row) => trackSleep || row.tab !== "sleep");
   if (shown.every(({ key }) => week[key] == null)) return [];
-  return shown.flatMap(({ key, label, format }): WeekRow[] => {
+  return shown.flatMap(({ key, label, format, tab }): WeekRow[] => {
     const value = week[key];
     if (value == null) {
-      return NEEDS_FULL_DAYS.includes(key) ? [{ label: t(label), value: t("notEnoughSleep"), change: null }] : [];
+      return NEEDS_FULL_DAYS.includes(key) ? [{ tab, label: t(label), value: t("notEnoughSleep"), change: null }] : [];
     }
     const previous = before[key];
     const change =
       previous == null ? null : format === split ? splitChange(value, previous, t) : signed(value - previous, (size) => format(size, locale, t));
-    return [{ label: t(label), value: format(value, locale, t), change }];
+    return [{ tab, label: t(label), value: format(value, locale, t), change }];
   });
 }
 

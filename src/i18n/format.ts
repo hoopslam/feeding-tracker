@@ -74,12 +74,16 @@ export function formatDayHeading(day: string, today: string, locale: Locale): st
   return formatDay(day, locale);
 }
 
-export function formatMonth(month: string, locale: Locale): string {
-  return new Date(parseIsoDate(`${month}-01`)).toLocaleDateString(locale === "ko" ? "ko-KR" : "en-US", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+/** `Thu 31`, for a row in a week. */
+export function formatWeekday(date: string, locale: Locale): string {
+  const at = new Date(parseIsoDate(date));
+  const weekday = at.toLocaleDateString(locale === "ko" ? "ko-KR" : "en-US", { weekday: "short", timeZone: "UTC" });
+  return `${weekday} ${at.getUTCDate()}`;
+}
+
+/** An hour of the day from 0 to 23: `6 PM`, `18시`. */
+export function formatHour(hour: number, locale: Locale): string {
+  return locale === "ko" ? `${hour}시` : `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}`;
 }
 
 function ordinal(value: number): string {

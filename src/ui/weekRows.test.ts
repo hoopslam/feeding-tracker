@@ -34,20 +34,20 @@ describe("the week in words", () => {
       { ...options, trackSleep: false },
     );
     expect(rows).toEqual([
-      { label: "Feeds per day", value: "7.5", change: "−0.5" },
-      { label: "Time between feeds", value: "2h 30m", change: "+30m" },
-      { label: "Left / right", value: "55% / 45%", change: "+5 / −5 pts" },
-      { label: "Bottle per day", value: "600 ml", change: "±0 ml" },
-      { label: "Formula / breast milk", value: "40% / 60%", change: null },
+      { tab: "feed", label: "Feeds per day", value: "7.5", change: "−0.5" },
+      { tab: "feed", label: "Time between feeds", value: "2h 30m", change: "+30m" },
+      { tab: "feed", label: "Left / right", value: "55% / 45%", change: "+5 / −5 pts" },
+      { tab: "feed", label: "Bottle per day", value: "600 ml", change: "±0 ml" },
+      { tab: "feed", label: "Formula / breast milk", value: "40% / 60%", change: null },
     ]);
   });
 
   it("says when there is too little sleep to average", () => {
     const rows = weekRows({ ...NONE, longestSleepMs: 3 * HOUR }, NONE, options);
     expect(rows).toEqual([
-      { label: "Sleep per day", value: "Not enough sleep logged", change: null },
-      { label: "Longest sleep", value: "3h", change: null },
-      { label: "Awake per day", value: "Not enough sleep logged", change: null },
+      { tab: "sleep", label: "Sleep per day", value: "Not enough sleep logged", change: null },
+      { tab: "sleep", label: "Longest sleep", value: "3h", change: null },
+      { tab: "sleep", label: "Awake per day", value: "Not enough sleep logged", change: null },
     ]);
   });
 
@@ -63,7 +63,7 @@ it("writes a checkup summary without the baby's name", () => {
   const baby: Baby = { ...shared, id: "baby", name: "Mina", sex: "female", birthDate: "2026-10-01", birthTime: null, birthWeightG: 3300 };
   const weight: WeightEntry = { ...shared, id: "w", babyId: "baby", measuredOn: "2026-11-10", weightG: 4200, note: null };
   const height: HeightEntry = { ...shared, id: "h", babyId: "baby", measuredOn: "2026-11-09", heightCm: 55, note: null };
-  const week = { rows: [{ label: "Feeds per day", value: "8", change: "+1" }], from: "2026-11-10", to: "2026-11-16" };
+  const week = { rows: [{ tab: "feed" as const, label: "Feeds per day", value: "8", change: "+1" }], from: "2026-11-10", to: "2026-11-16" };
   const input = { baby, week, today: "2026-11-17", unit: "kg", locale: "en", t } as const;
   expect(checkupSummary({ ...input, weights: [weight], heights: [height] }).split("\n")).toEqual([
     "Baby Log summary, Nov 17, 2026",

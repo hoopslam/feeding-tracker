@@ -1,9 +1,9 @@
-import { addDays, localDateKey, localDayIsoRange } from "@/domain/dates";
+import { localDateKey, localDayIsoRange } from "@/domain/dates";
 import type { ActivityLog } from "@/domain/session";
 import { clipToLocalDay } from "@/domain/sleep";
 import type { DiaperKind } from "@/domain/types";
 
-/** Where one day's entries sit on the 24-hour clock, as fractions of that day from 0 to 1. */
+/** Where one day's entries sit between midnight and midnight, as fractions of that day from 0 to 1. */
 type DayMarks = {
   feeds: { id: string; from: number; to: number }[];
   sleeps: { id: string; from: number; to: number }[];
@@ -32,14 +32,4 @@ export function dayMarks(log: ActivityLog, day: string, nowMs: number): DayMarks
       .filter((row) => localDateKey(row.at) === day)
       .map((row) => ({ id: row.id, at: fraction(Date.parse(row.at)), kind: row.kind })),
   };
-}
-
-/** Local days that have at least one entry, for the calendar's dots. */
-export function loggedDays(log: ActivityLog): Set<string> {
-  const days = new Set(log.diapers.map((row) => localDateKey(row.at)));
-  for (const row of [...log.feeds, ...log.sleeps]) {
-    const last = localDateKey(row.endedAt ?? row.startedAt);
-    for (let day = localDateKey(row.startedAt); day <= last; day = addDays(day, 1)) days.add(day);
-  }
-  return days;
 }

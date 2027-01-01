@@ -5,16 +5,21 @@ import type { WeightUnit } from "@/domain/types";
 import { translate, type Locale, type Translate } from "@/i18n";
 import { migrateTheme, setThemeChoice, type ThemeChoice } from "@/ui/theme";
 
+/** Which entries Home lists. Saved under the names that builds up to 1.3.38 used. */
+export type HomeTab = "feed" | "change" | "sleep";
+
 type Settings = {
   ready: boolean;
   locale: Locale;
   weightUnit: WeightUnit;
   /** Off hides sleep from the screens. Nothing that was logged is removed. */
   trackSleep: boolean;
+  homeTab: HomeTab;
   setLocale: (locale: Locale) => Promise<void>;
   setWeightUnit: (unit: WeightUnit) => Promise<void>;
   setTrackSleep: (on: boolean) => Promise<void>;
   setTheme: (theme: ThemeChoice) => Promise<void>;
+  setHomeTab: (tab: HomeTab) => void;
   /** Reads the saved settings again after the database could not be opened. */
   reload: () => Promise<void>;
 };
@@ -26,23 +31,25 @@ function deviceLocale(): Locale {
   return Intl.DateTimeFormat().resolvedOptions().locale.startsWith("ko") ? "ko" : "en";
 }
 
-type SavedSettings = { locale: Locale; weightUnit: WeightUnit; trackSleep: boolean; theme: ThemeChoice };
+type SavedSettings = { locale: Locale; weightUnit: WeightUnit; trackSleep: boolean; theme: ThemeChoice; homeTab: HomeTab };
 
 /** Null when the database cannot be opened. The log opens the same one and shows the error. */
 async function readSettings(): Promise<SavedSettings | null> {
   try {
     const repository = await getRepository();
-    const [locale, unit, trackSleep, theme] = await Promise.all([
+    const [locale, unit, trackSleep, theme, homeTab] = await Promise.all([
       repository.getSetting("locale"),
       repository.getSetting("weightUnit"),
       repository.getSetting("trackSleep"),
       repository.getSetting("theme"),
+      repository.getSetting("homeTab"),
     ]);
     return {
       locale: locale === "ko" ? "ko" : "en",
       weightUnit: unit === "lbs" ? "lbs" : "kg",
       trackSleep: trackSleep !== "off",
       theme: migrateTheme(theme),
+      homeTab: homeTab === "change" || homeTab === "sleep" ? homeTab : "feed",
     };
   } catch {
     return null;
@@ -54,6 +61,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(deviceLocale);
   const [weightUnit, setWeightUnitState] = useState<WeightUnit>("kg");
   const [trackSleep, setTrackSleepState] = useState(true);
+  const [homeTab, setHomeTabState] = useState<HomeTab>("feed");
 
   const show = useCallback((saved: SavedSettings | null) => {
     if (saved) {
@@ -61,6 +69,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setWeightUnitState(saved.weightUnit);
       setTrackSleepState(saved.trackSleep);
       setThemeChoice(saved.theme);
+      setHomeTabState(saved.homeTab);
     }
     setReady(true);
   }, []);
@@ -75,6 +84,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       locale,
       weightUnit,
       trackSleep,
+      homeTab,
       reload: async () => show(await readSettings()),
       setLocale: async (next) => {
         await (await getRepository()).setSetting("locale", next);
@@ -92,8 +102,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         await (await getRepository()).setSetting("theme", next);
         setThemeChoice(next);
       },
+      setHomeTab: (next) => {
+        setHomeTabState(next);
+        // Only a convenience, so the list changes at once and a failed save is not worth a message.
+        void getRepository()
+          .then((repository) => repository.setSetting("homeTab", next))
+          .catch(() => undefined);
+      },
     }),
-    [ready, locale, weightUnit, trackSleep, show],
+    [ready, locale, weightUnit, trackSleep, homeTab, show],
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
