@@ -3,20 +3,21 @@ import { StyleSheet, View } from "react-native";
 import type { SessionStart } from "@/domain/session";
 import { useT } from "@/state/settings";
 import { BottleIcon, DiaperIcon, SleepIcon } from "@/ui/icons";
+import { Puffy } from "@/ui/Puffy";
 import { Text } from "@/ui/text";
-import { radius, useColors } from "@/ui/theme";
+import { radius, TOUCH, useColors } from "@/ui/theme";
 
-/** The round mark for one kind of entry: L or R, a bottle, a diaper, or zzz, on its category color. */
+/** The round mark for one kind of entry: L or R, a bottle, a diaper, or zzz, on its category color. Puffy when it is large enough to be a button. */
 export function SessionGlyph({ start, size = 32 }: { start: SessionStart | "change"; size?: number }) {
   const colors = useColors();
   const t = useT();
-  const fill = start === "sleep" ? colors.sleep : start === "change" ? colors.change : colors.feed;
+  const kind = start === "sleep" || start === "change" ? start : "feed";
   const icon = size * 0.56;
-  return (
-    <View style={[styles.circle, { width: size, height: size, backgroundColor: fill }]}>
+  const mark = (
+    <>
       {start === "left" || start === "right" ? (
         <Text
-          variant="strong"
+          variant="heading"
           tone="onAccent"
           allowFontScaling={false}
           style={{ fontSize: size * 0.45, lineHeight: size * 0.6 }}
@@ -30,8 +31,16 @@ export function SessionGlyph({ start, size = 32 }: { start: SessionStart | "chan
       ) : (
         <DiaperIcon color={colors.onAccent} size={icon} />
       )}
-    </View>
+    </>
   );
+  if (size >= TOUCH) {
+    return (
+      <Puffy size={size} fill={colors[kind]} lip={colors[`${kind}Lip`]}>
+        {mark}
+      </Puffy>
+    );
+  }
+  return <View style={[styles.circle, { width: size, height: size, backgroundColor: colors[kind] }]}>{mark}</View>;
 }
 
 const styles = StyleSheet.create({

@@ -5,8 +5,11 @@ import type { WeightUnit } from "@/domain/types";
 import { translate, type Locale, type Translate } from "@/i18n";
 import { migrateTheme, setThemeChoice, type ThemeChoice } from "@/ui/theme";
 
-/** Which entries Home lists. Saved under the names that builds up to 1.3.38 used. */
-export type HomeTab = "feed" | "change" | "sleep";
+/** One kind of entry, as the folder tabs name it. */
+export type EntryTab = "feed" | "change" | "sleep";
+
+/** Which entries Home lists. Saved under the names that builds up to 1.3.38 used, which had no "all". */
+export type HomeTab = EntryTab | "all";
 
 type Settings = {
   ready: boolean;
@@ -49,7 +52,7 @@ async function readSettings(): Promise<SavedSettings | null> {
       weightUnit: unit === "lbs" ? "lbs" : "kg",
       trackSleep: trackSleep !== "off",
       theme: migrateTheme(theme),
-      homeTab: homeTab === "change" || homeTab === "sleep" ? homeTab : "feed",
+      homeTab: homeTab === "change" || homeTab === "sleep" || homeTab === "all" ? homeTab : "feed",
     };
   } catch {
     return null;

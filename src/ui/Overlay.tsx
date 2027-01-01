@@ -17,22 +17,22 @@ import { ToastHost } from "@/ui/ToastHost";
 import { radius, space, TOUCH, useColors } from "@/ui/theme";
 import { useNow } from "@/ui/useNow";
 
-/** Where the timer floats. Home has it in its folder, and a form has its own buttons at the bottom. */
-const TIMER_TABS = ["/history", "/growth", "/care", "/settings"];
+/** Where the timer floats. A form has its own buttons at the bottom. */
+const TABS = ["/", "/growth", "/growth", "/care", "/settings"];
 
-/** What floats over the screens: the message bar everywhere, and the running timer on the other tabs. */
+/** What floats over the screens: the message bar everywhere, and the running timer on every tab. */
 export function Overlay() {
   const path = usePathname();
   const insets = useSafeAreaInsets();
   const running = runningSession(useLog());
   if (path === "/contrast") return null;
-  const onTimerTab = TIMER_TABS.includes(path);
-  const bottom = insets.bottom + (path === "/" || onTimerTab ? TAB_BAR_HEIGHT : 0) + space.s;
+  const onTab = TABS.includes(path);
+  const bottom = insets.bottom + (onTab ? TAB_BAR_HEIGHT : 0) + space.s;
   return (
     <View style={[styles.overlay, { bottom }]}>
       <View style={styles.column}>
         <ToastHost />
-        {running && onTimerTab ? <TimerPill session={running} /> : null}
+        {running && onTab ? <TimerPill session={running} /> : null}
       </View>
     </View>
   );

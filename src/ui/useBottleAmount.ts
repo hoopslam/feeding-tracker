@@ -18,9 +18,11 @@ const STEP_ML = 10;
 export function useBottleAmount(feed: Feed) {
   const store = useLogStore();
   const [draft, setDraft] = useState<{ text: string; known: (number | null)[] } | null>(null);
-  const autosave = useAutosave<number>(async (bottleMl) => {
+  const autosave = useAutosave<{ bottleMl: number; known: (number | null)[] }>(async ({ bottleMl, known }) => {
     const row = store.current().feeds.find((item) => item.id === feed.id);
-    if (!row || row.endedAt != null || row.bottleMl === bottleMl) return;
+    // The floating Stop can end the bottle before this runs. What was typed still counts then,
+    // unless the amount was changed somewhere else in between.
+    if (!row || row.bottleMl === bottleMl || !known.includes(row.bottleMl)) return;
     const updatedAt = nextStamp(row.updatedAt, new Date().toISOString());
     await store.commit([{ kind: "feed", row: { ...row, bottleMl, updatedAt } }]);
   });
@@ -34,7 +36,7 @@ export function useBottleAmount(feed: Feed) {
     const known = typed == null ? [feed.bottleMl] : (draft?.known ?? []);
     setDraft({ text: next, known: ml == null ? known : [...known, ml] });
     if (ml == null) autosave.cancel();
-    else autosave.schedule(ml);
+    else autosave.schedule({ bottleMl: ml, known });
   };
 
   return {

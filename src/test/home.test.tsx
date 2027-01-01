@@ -2,7 +2,6 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { Alert } from "react-native";
 
 import HomeScreen from "@/app/(tabs)/index";
-import HistoryScreen from "@/app/(tabs)/history";
 import DiaperScreen from "@/app/diaper/[id]";
 import FeedScreen from "@/app/feed/[id]";
 import { createDiaper } from "@/domain/diapers";
@@ -25,7 +24,10 @@ const home = (
 );
 
 const show = async (name: string | RegExp) => fireEvent.press(await screen.findByRole("tab", { name }));
-const press = async (name: string | RegExp) => fireEvent.press(await screen.findByRole("button", { name }));
+/** A running timer has its Stop and its time twice: first in the folder, when that is open, then floating. */
+const buttons = (name: string | RegExp) => screen.findAllByRole("button", { name });
+const press = async (name: string | RegExp) => fireEvent.press((await buttons(name))[0]!);
+const pressFloating = async (name: string | RegExp) => fireEvent.press((await buttons(name)).at(-1)!);
 
 const MINUTE = 60_000;
 const ago = (minutes: number) => new Date(Date.now() - minutes * MINUTE).toISOString();
@@ -40,7 +42,7 @@ const fed = (id: string, from: number, to: number | null, side: "left" | "right"
 it("turns the buttons into the timer, and back", async () => {
   await renderApp(home);
   await press("Left");
-  expect(await screen.findByRole("button", { name: /^Left, 0:/ })).toBeTruthy();
+  expect(await buttons(/^Left, 0:/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Bottle" })).toBeNull();
   expect(saved.feeds()).toMatchObject([{ kind: "breast", endedAt: null }]);
 
@@ -54,7 +56,7 @@ it("switches sides from the timer", async () => {
   await renderApp(home);
   await press("Left");
   await press("Right");
-  expect(await screen.findByRole("button", { name: /^Right, 0:/ })).toBeTruthy();
+  expect(await buttons(/^Right, 0:/)).toBeTruthy();
   expect(saved.feeds()).toHaveLength(2);
   expect(saved.feeds().filter((feed) => feed.endedAt == null)).toHaveLength(1);
 });
@@ -64,7 +66,7 @@ it("shows each tab's own buttons, and runs one timer at a time", async () => {
   await show("Sleep");
   expect(screen.queryByRole("button", { name: "Left" })).toBeNull();
   await press("Start sleep");
-  expect(await screen.findByRole("button", { name: /^Sleep, 0:/ })).toBeTruthy();
+  expect(await buttons(/^Sleep, 0:/)).toBeTruthy();
   await show("Feed");
   expect(screen.getByRole("tab", { name: "Sleep, In progress" })).toBeTruthy();
   await press("Bottle");
@@ -116,7 +118,7 @@ it("pauses and resumes a breastfeed in the timer row", async () => {
   await renderApp(home);
   await press("Left");
   await press("Pause");
-  expect(await screen.findByRole("button", { name: /^Left · Paused, 0:/ })).toBeTruthy();
+  expect(await buttons(/^Left · Paused, 0:/)).toBeTruthy();
   await press("Resume");
   expect(await screen.findByRole("button", { name: "Pause" })).toBeTruthy();
   expect(saved.feeds()).toMatchObject([{ endedAt: null }]);
@@ -137,7 +139,7 @@ it("says when a start was not saved, and tries the same one again", async () => 
   failNextWrite();
   await press("Right");
   await press("Try again");
-  await screen.findByRole("button", { name: /^Right, 0:/ });
+  await buttons(/^Right, 0:/);
   expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   expect(saved.feeds()).toHaveLength(1);
 });
@@ -178,27 +180,57 @@ describe("the list on Home", () => {
     expect(screen.getByText("Not logged lately")).toBeTruthy();
   });
 
-  it("marks a running feed in the list, with one timer and one Stop", async () => {
+  it("marks a running feed in the list, and opens it from the timer", async () => {
     seed.feeds(fed("f1", 190, 180), fed("f2", 10, null, "left"));
     await renderApp(home);
     expect(screen.getByRole("button", { name: /, Left, In progress$/ })).toBeTruthy();
     expect(screen.getByText("In progress")).toBeTruthy();
     expect(screen.getByText("3h")).toBeTruthy();
     expect(screen.queryByText(/since last feed/)).toBeNull();
-    expect(screen.getAllByRole("button", { name: "Stop" })).toHaveLength(1);
     await press(/^Left, 10:/);
     expect(router.push).toHaveBeenLastCalledWith("/feed/f2");
   });
 });
 
-it("fills both breast buttons alike and rings the one to use next", async () => {
-  seed.feeds(stopFeed(startBreastFeed({ ...row("f", ago(72)), side: "left" }), ago(63)));
+it("makes the breast buttons look the same, and only says which one is next", async () => {
+  seed.feeds(fed("f", 72, 63, "left"));
   await renderApp(home);
-  const look = (name: string) => JSON.stringify(screen.getByRole("button", { name }).children.map((child) => typeof child === "string" ? child : child.toJSON()));
+  const look = (name: string) =>
+    JSON.stringify(screen.getByRole("button", { name }).children.map((child) => (typeof child === "string" ? child : child.toJSON())));
   expect(look("Left")).toContain(`"backgroundColor":"${palette.night.feed}"`);
-  expect(look("Right, Next")).toContain(`"backgroundColor":"${palette.night.feed}"`);
-  expect(look("Right, Next")).toContain(`"borderColor":"${palette.night.feedText}"`);
-  expect(look("Left")).not.toContain(`"borderColor":"${palette.night.feedText}"`);
+  expect(look("Right, Next").replace("Right", "Left").replace('"R"', '"L"')).toBe(look("Left"));
+});
+
+describe("the floating timer on Home", () => {
+  it("shows on every tab, and opens the one with the controls", async () => {
+    seed.feeds(fed("f", 10, null, "left"));
+    await renderApp(home);
+    expect(screen.getAllByRole("button", { name: "Stop" })).toHaveLength(2);
+    for (const tab of ["Change", "Sleep", "All"]) {
+      await show(tab);
+      expect(screen.getByRole("button", { name: /^Left, 10:/ })).toBeTruthy();
+      expect(screen.getAllByRole("button", { name: "Stop" })).toHaveLength(1);
+    }
+    await pressFloating(/^Left, 10:/);
+    expect(await screen.findByRole("button", { name: "Pause" })).toBeTruthy();
+  });
+
+  it("stops from another tab", async () => {
+    seed.feeds(fed("f", 10, null));
+    await renderApp(home);
+    await show("Change");
+    await press("Stop");
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Stop" })).toBeNull());
+    expect(saved.feeds()[0]?.endedAt).not.toBeNull();
+  });
+
+  it("keeps an amount that was typed just before it stopped the bottle", async () => {
+    seed.feeds(openBottle());
+    await renderApp(home);
+    await fireEvent.changeText(await screen.findByLabelText("Amount"), "120");
+    await pressFloating("Stop");
+    await waitFor(() => expect(saved.feeds()).toMatchObject([{ bottleMl: 120, endedAt: expect.any(String) }]));
+  });
 });
 
 it("asks about a sleep that has run past 14 hours and takes the wake time", async () => {
@@ -266,14 +298,42 @@ it("edits a change in the change color, and a feed without asking which side was
   expect(screen.queryByText("Right first")).toBeNull();
 });
 
-it("filters Logs with the same tabs as Home", async () => {
-  seed.feeds(fed("f", 72, 63));
-  seed.diapers(createDiaper({ ...row("d", ago(40)), kind: "pee" }));
-  await renderApp(<HistoryScreen />);
-  expect(screen.getByText("Wet")).toBeTruthy();
-  await show("Feed");
-  expect(screen.queryByText("Wet")).toBeNull();
-  expect(screen.getByText("Right 9m")).toBeTruthy();
+describe("the All tab", () => {
+  it("is last, lists every kind, and is remembered", async () => {
+    seed.feeds(fed("f", 72, 63));
+    seed.diapers(createDiaper({ ...row("d", ago(40)), kind: "pee" }));
+    seed.sleeps(slept(206, 125));
+    const view = await renderApp(home);
+    expect(screen.getAllByRole("tab").map((tab) => tab.props.accessibilityLabel)).toEqual(["Feed", "Change", "Sleep", "All"]);
+    await show("All");
+    for (const text of ["Wet", "Right 9m", "Sleep 1h 21m"]) expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.queryByText(/since last/)).toBeNull();
+    await view.unmount();
+    await renderApp(home);
+    expect(screen.getByText("Wet")).toBeTruthy();
+    expect(screen.getByText("Right 9m")).toBeTruthy();
+  });
+
+  it("adds a past entry", async () => {
+    await renderApp(home);
+    await show("All");
+    for (const [name, path] of [["Past feed", "/feed/new"], ["Past change", "/diaper/new"], ["Past sleep", "/sleep/new"]] as const) {
+      await press(name);
+      expect(router.push).toHaveBeenLastCalledWith(path);
+    }
+  });
+});
+
+it("loads older entries at the end of the list", async () => {
+  seed.diapers(...Array.from({ length: 70 }, (_, i) => createDiaper({ ...row(`d${i}`, ago(60 * (i + 1))), kind: "pee" })));
+  seed.setting("homeTab", "change");
+  await renderApp(home);
+  const list = () => screen.getByTestId("entries");
+  expect(list().props.data).toHaveLength(30);
+  await fireEvent(list(), "endReached");
+  expect(list().props.data).toHaveLength(60);
+  await fireEvent(list(), "endReached");
+  expect(list().props.data).toHaveLength(70);
 });
 
 describe("editing an entry", () => {

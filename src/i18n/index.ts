@@ -28,7 +28,6 @@ const ko = {
 
   // Tabs
   tabHome: "홈",
-  tabLogs: "기록",
   tabData: "데이터",
   tabCare: "케어",
   settings: "설정",
@@ -58,7 +57,6 @@ const ko = {
   awakeFor: "깨어 있은 지 {gap}",
   notLately: "최근 기록 없음",
   homeEmpty: "위 버튼으로 첫 기록을 시작하세요.",
-  allLogs: "전체 기록 보기",
   opensEntry: "기록 열기",
   formerMember: "이전 구성원",
 
@@ -75,7 +73,6 @@ const ko = {
   invalidStart: "시작 시각은 지금보다 늦거나 일시정지한 뒤일 수 없습니다.",
 
   // Entries
-  addPast: "지난 기록 추가",
   pastFeed: "지난 수유",
   pastChange: "지난 기저귀",
   pastSleep: "지난 수면",
@@ -129,6 +126,19 @@ const ko = {
   percentileValue: "WHO 체중-연령 {p}백분위",
   percentileBelow: "3백분위 미만 (WHO 체중-연령)",
   percentileAbove: "97백분위 초과 (WHO 체중-연령)",
+  ageDay: "{days}일",
+  babyPhotos: "아기 사진",
+  babyPhotosHint: "홈의 사진이 아기가 하는 일에 따라 바뀝니다. 사진이 없으면 그림이 나옵니다.",
+  photosStay: "사진은 이 폰에만 있으며 상대에게 공유되지 않습니다.",
+  moodHappy: "평소",
+  moodHappyHint: "깨어 있을 때, 그리고 아래 사진이 없을 때 나옵니다.",
+  moodFeeding: "수유 중",
+  moodFeedingHint: "수유 타이머가 켜져 있는 동안 나옵니다.",
+  moodSleeping: "자는 중",
+  moodSleepingHint: "수면 타이머가 켜져 있는 동안 나옵니다.",
+  choosePhoto: "사진 선택",
+  changePhoto: "사진 변경",
+  removePhoto: "삭제",
   ageDays: "{days}일",
   ageInWeeks: "나이 (주)",
   legendOuter: "3–97백분위",
@@ -358,7 +368,6 @@ const en: Record<MessageKey, string> = {
 
   // Tabs
   tabHome: "Home",
-  tabLogs: "Logs",
   tabData: "Data",
   tabCare: "Care",
   settings: "Settings",
@@ -388,7 +397,6 @@ const en: Record<MessageKey, string> = {
   awakeFor: "Awake for {gap}",
   notLately: "Not logged lately",
   homeEmpty: "Tap a button above to log the first one.",
-  allLogs: "All logs",
   opensEntry: "Opens the entry",
   formerMember: "Former member",
 
@@ -405,7 +413,6 @@ const en: Record<MessageKey, string> = {
   invalidStart: "The start cannot be in the future or after the first pause.",
 
   // Entries
-  addPast: "Add a past entry",
   pastFeed: "Past feed",
   pastChange: "Past change",
   pastSleep: "Past sleep",
@@ -460,6 +467,19 @@ const en: Record<MessageKey, string> = {
   percentileValue: "{p} percentile, WHO weight-for-age",
   percentileBelow: "Below the 3rd percentile (WHO weight-for-age)",
   percentileAbove: "Above the 97th percentile (WHO weight-for-age)",
+  ageDay: "{days} day",
+  babyPhotos: "Baby photos",
+  babyPhotosHint: "The picture on Home follows what your baby is doing. Without a photo, a drawing shows.",
+  photosStay: "Photos stay on this phone. They are not shared with your partner.",
+  moodHappy: "Everyday",
+  moodHappyHint: "While awake, and whenever a photo below is missing.",
+  moodFeeding: "Feeding",
+  moodFeedingHint: "While a feed is running.",
+  moodSleeping: "Sleeping",
+  moodSleepingHint: "While a sleep is running.",
+  choosePhoto: "Choose photo",
+  changePhoto: "Change photo",
+  removePhoto: "Remove",
   ageDays: "{days} days",
   ageInWeeks: "age in weeks",
   legendOuter: "3rd–97th percentile",

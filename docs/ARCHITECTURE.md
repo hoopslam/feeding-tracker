@@ -6,7 +6,9 @@ SQLite is the source of truth for every screen. A tap goes through a pure rule i
 
 One timer runs at a time, a feed or a sleep. Starting one ends the other in the same transaction.
 
-State is split into four providers (`src/state`): settings, log, actions, and account. Sync publishes its status several times per cycle, and the split keeps that from re-rendering the log.
+State is split into five providers (`src/state`): settings, log, actions, account, and photos. Sync publishes its status several times per cycle, and the split keeps that from re-rendering the log.
+
+Baby photos are files in the app's own folder, and their names are settings of this phone, one for each baby and mood. They are not rows and have no outbox entry, so sync never sees them.
 
 Statistics on the Data screen are pure functions over that log (`src/domain/stats.ts`), so every rule about what counts has a plain test. The daily charts are added up in SQL.
 

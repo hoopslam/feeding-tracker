@@ -7,10 +7,10 @@
     "icon": "./assets/images/icon.png",
     "scheme": "feedinglog",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#D3CFE0",
+    "backgroundColor": "#FFE4DA",
     "androidStatusBar": {
       "barStyle": "dark-content",
-      "backgroundColor": "#D3CFE0"
+      "backgroundColor": "#FFE4DA"
     },
     "ios": {
       "icon": "./assets/images/icon.png",
@@ -65,6 +65,14 @@
       "@react-native-community/datetimepicker",
       "expo-notifications",
       "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose photos of your baby to show on the home screen.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
       [
         "expo-audio",
         {

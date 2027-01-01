@@ -1,16 +1,15 @@
 import { Tabs } from "expo-router/js-tabs";
-import { Platform, Pressable } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { MessageKey } from "@/i18n";
 import { useT } from "@/state/settings";
 import { TAB_ICONS } from "@/ui/icons";
 import { TAB_BAR_HEIGHT } from "@/ui/tabs";
-import { fontFamily, useColors } from "@/ui/theme";
+import { fontFamily, radius, useColors } from "@/ui/theme";
 
 const TABS: readonly { name: string; title: MessageKey; icon: keyof typeof TAB_ICONS }[] = [
   { name: "index", title: "tabHome", icon: "home" },
-  { name: "history", title: "tabLogs", icon: "history" },
   { name: "growth", title: "tabData", icon: "growth" },
   { name: "care", title: "tabCare", icon: "care" },
   { name: "settings", title: "settings", icon: "settings" },
@@ -30,12 +29,12 @@ export default function TabLayout() {
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
-          borderTopWidth: 1,
+          borderTopWidth: 2,
           height: TAB_BAR_HEIGHT + insets.bottom,
           paddingBottom: insets.bottom,
-          paddingTop: 4,
+          paddingTop: 6,
         },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: "600", fontFamily: fontFamily.semibold },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: "700", fontFamily: fontFamily.bold },
         // On web a tab is a link, and only the navigator's own button keeps a press from reloading the page.
         tabBarButton:
           Platform.OS === "web"
@@ -53,7 +52,12 @@ export default function TabLayout() {
             name={name}
             options={{
               title: t(title),
-              tabBarIcon: ({ color, size }) => <Icon color={String(color)} size={size} />,
+              tabBarIcon: ({ color, focused }) => (
+                <View style={[styles.icon, focused ? { backgroundColor: colors.feedSoft } : null]}>
+                  <Icon color={String(color)} size={22} />
+                </View>
+              ),
+              tabBarIconStyle: styles.icon,
             }}
           />
         );
@@ -61,3 +65,8 @@ export default function TabLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  // A soft bubble behind the open tab.
+  icon: { width: 56, height: 30, borderRadius: radius.round, alignItems: "center", justifyContent: "center" },
+});

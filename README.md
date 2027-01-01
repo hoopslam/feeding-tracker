@@ -5,9 +5,14 @@ A phone app two parents use to log a baby's feeds, diapers, sleep, and growth. I
 React Native (Expo SDK 58), TypeScript, SQLite on the phone, Postgres on Supabase, and a small Node worker for notifications. English and Korean.
 
 <p>
-  <img src="docs/images/home.jpg" width="260" alt="Home: folder tabs with a running bottle timer, and the time between feeds" />
-  <img src="docs/images/data.jpg" width="260" alt="Data: today against a usual day, and a week of sleep, feeds, and changes as daily bars" />
+  <img src="docs/images/demo-sync.webp" width="640" alt="Two phones side by side. Mom starts a feed, logs a change, and starts a sleep, and each shows on Dad's phone about a second later" />
 </p>
+<p>
+  <img src="docs/images/demo-data.webp" width="316" alt="Data: today against a usual day, a week as daily bars, trends, and growth curves" />
+  <img src="docs/images/demo-care.webp" width="316" alt="Care: soothing sounds started with one tap, and high-contrast cards swiped full screen" />
+</p>
+
+Recorded from the web build with made-up data.
 
 ## How it fits together
 
@@ -61,7 +66,7 @@ npm run test:ui   # screens
 | `src/domain` | Rules with no React or database: sessions, timeline, growth percentiles |
 | `src/data` | SQLite schema, migrations, outbox, and the repository screens read from |
 | `src/sync` | Sync engine and its Supabase, realtime, and push bindings |
-| `src/state` | Providers for the log, actions, settings, and account |
+| `src/state` | Providers for the log, actions, settings, account, and photos |
 | `src/app`, `src/ui` | Screens (expo-router) and components |
 | `supabase` | [Schema and access rules](supabase/README.md) |
 | `worker` | [Partner notification worker](worker/README.md) |
@@ -71,7 +76,7 @@ Releases are signed APKs built by GitHub Actions. See [docs/RELEASING.md](docs/R
 
 ## Data and licences
 
-Growth bands use the WHO Child Growth Standards, included under CC BY-NC-SA 3.0 IGO ([notice](src/data/who/NOTICE.md)). The percentile maths is this project's own. Icons are Lucide and Tabler. Sounds are credited in [docs/AUDIO_CREDITS.md](docs/AUDIO_CREDITS.md). The code is MIT.
+Growth bands use the WHO Child Growth Standards, included under CC BY-NC-SA 3.0 IGO ([notice](src/data/who/NOTICE.md)). The percentile maths is this project's own. Icons are Lucide and Tabler. Fonts are Fredoka and Nunito, under the SIL Open Font License. Sounds are credited in [docs/AUDIO_CREDITS.md](docs/AUDIO_CREDITS.md). The code is MIT.
 
 See [SECURITY.md](SECURITY.md) to report a vulnerability.
 

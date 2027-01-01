@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, TextInput, View, type TextInp
 
 import { InfoIcon, type IconProps } from "@/ui/icons";
 import { Muted, Text } from "@/ui/text";
-import { radius, space, TOUCH, type, useColors } from "@/ui/theme";
+import { LIP, radius, space, TOUCH, type, useColors } from "@/ui/theme";
 
 /** Space between the track of a choice and the chosen option. */
 const CHOICE_INSET = 4;
@@ -12,10 +12,11 @@ type ButtonKind = "primary" | "feed" | "change" | "sleep" | "secondary" | "dange
 
 /**
  * One solid button for the main action of a screen, and a soft fill for the rest. Buttons are
- * round and have no outline, so they do not look like a field to type in.
+ * round, with a darker edge under them and no outline, so they do not look like a field to type in.
  */
 export function Button({
   label,
+  hint,
   onPress,
   kind = "secondary",
   icon,
@@ -24,6 +25,8 @@ export function Button({
   small = false,
 }: {
   label: string;
+  /** What it acts on, for screen readers, when the label alone does not say. */
+  hint?: string;
   onPress: () => void;
   kind?: ButtonKind;
   icon?: (color: string) => ReactNode;
@@ -34,31 +37,42 @@ export function Button({
 }) {
   const colors = useColors();
   const filled = kind !== "secondary" && kind !== "danger";
-  const fill = kind === "primary" ? colors.feed : filled ? colors[kind] : kind === "danger" ? colors.dangerSoft : colors.control;
+  const [fill, lip] =
+    kind === "primary"
+      ? [colors.feed, colors.feedLip]
+      : filled
+        ? [colors[kind], colors[`${kind}Lip`]]
+        : kind === "danger"
+          ? [colors.dangerSoft, colors.dangerLip]
+          : [colors.control, colors.controlLip];
   const tone = filled ? "onAccent" : kind === "danger" ? "danger" : "text";
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={hint}
       accessibilityState={{ disabled: disabled || busy, busy }}
       disabled={disabled || busy}
       onPress={onPress}
+      // Pressing it squashes the edge under it.
       style={({ pressed }) => [
-        styles.button,
-        small ? styles.small : null,
-        { backgroundColor: fill, opacity: disabled ? 0.5 : pressed ? 0.75 : 1 },
+        styles.lip,
+        { backgroundColor: lip, opacity: disabled ? 0.5 : 1 },
+        pressed ? styles.pressed : null,
       ]}
     >
-      {busy ? (
-        <ActivityIndicator color={colors[tone]} />
-      ) : (
-        <>
-          {icon?.(colors[tone])}
-          <Text variant="strong" tone={tone} style={styles.center}>
-            {label}
-          </Text>
-        </>
-      )}
+      <View style={[styles.button, small ? styles.small : null, { backgroundColor: fill }]}>
+        {busy ? (
+          <ActivityIndicator color={colors[tone]} />
+        ) : (
+          <>
+            {icon?.(colors[tone])}
+            <Text variant="strong" tone={tone} style={styles.center}>
+              {label}
+            </Text>
+          </>
+        )}
+      </View>
     </Pressable>
   );
 }
@@ -223,6 +237,8 @@ export function InfoLine({ summary, detail }: { summary: string; detail: string 
 }
 
 const styles = StyleSheet.create({
+  lip: { borderRadius: radius.round, paddingBottom: LIP },
+  pressed: { paddingBottom: 0, marginTop: LIP },
   button: {
     minHeight: 52,
     borderRadius: radius.round,
@@ -261,7 +277,7 @@ const styles = StyleSheet.create({
     ...type.body,
     lineHeight: undefined,
     minHeight: 48,
-    borderWidth: 1,
+    borderWidth: 2,
     borderRadius: radius.control,
     paddingHorizontal: space.m,
     paddingVertical: space.s,

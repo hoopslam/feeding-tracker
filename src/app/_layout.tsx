@@ -1,9 +1,7 @@
-import {
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-} from "@expo-google-fonts/plus-jakarta-sans";
+import { Fredoka_600SemiBold } from "@expo-google-fonts/fredoka/600SemiBold";
+import { Nunito_500Medium } from "@expo-google-fonts/nunito/500Medium";
+import { Nunito_700Bold } from "@expo-google-fonts/nunito/700Bold";
+import { Nunito_800ExtraBold } from "@expo-google-fonts/nunito/800ExtraBold";
 import { useFonts } from "expo-font";
 import * as Linking from "expo-linking";
 import { usePathname, useRouter } from "expo-router";
@@ -17,6 +15,7 @@ import { Appearance, Platform, StyleSheet, View } from "react-native";
 import { AccountProvider, useAccountActions } from "@/state/account";
 import { ActionsProvider } from "@/state/actions";
 import { LogProvider, useLog, useLogStore } from "@/state/log";
+import { PhotosProvider } from "@/state/photos";
 import { SettingsProvider, useSettings, useT } from "@/state/settings";
 import { pendingInvite } from "@/sync/engine";
 import { Button } from "@/ui/controls";
@@ -34,10 +33,10 @@ const WITHOUT_LOG = ["/onboarding", "/join", "/sharing"];
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    PlusJakartaSans_400Regular,
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
+    Fredoka_600SemiBold,
+    Nunito_500Medium,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
   });
   // Without the font the app still works in the system one.
   if (!fontsLoaded && !fontError) return null;
@@ -46,7 +45,9 @@ export default function RootLayout() {
       <LogProvider>
         <AccountProvider>
           <ActionsProvider>
-            <App />
+            <PhotosProvider>
+              <App />
+            </PhotosProvider>
           </ActionsProvider>
         </AccountProvider>
       </LogProvider>

@@ -10,20 +10,26 @@ import { useActions } from "@/state/actions";
 import { useT, type HomeTab } from "@/state/settings";
 import { IconButton, Problem } from "@/ui/controls";
 import { folderFill, folderMuted, FolderTabs } from "@/ui/FolderTabs";
-import { ChangeKindIcon, MinusIcon, PauseIcon, PlayIcon, PlusIcon, StopIcon } from "@/ui/icons";
+import { BottleIcon, ChangeKindIcon, DiaperIcon, MinusIcon, PauseIcon, PlayIcon, PlusIcon, SleepIcon, StopIcon } from "@/ui/icons";
+import { Puffy } from "@/ui/Puffy";
 import { SessionGlyph } from "@/ui/SessionGlyph";
 import { Text } from "@/ui/text";
-import { radius, space, TOUCH, type, useColors } from "@/ui/theme";
+import { digits, LIP, radius, space, TOUCH, type, useColors } from "@/ui/theme";
 import { useBottleAmount } from "@/ui/useBottleAmount";
 import { useNow } from "@/ui/useNow";
 
 const FEEDS: readonly SessionStart[] = ["left", "right", "bottle"];
 const CHANGES: readonly DiaperKind[] = ["pee", "poop", "both"];
-const GLYPH = 48;
+const PAST = [
+  { label: "pastFeed", path: "/feed/new", Icon: BottleIcon },
+  { label: "pastChange", path: "/diaper/new", Icon: DiaperIcon },
+  { label: "pastSleep", path: "/sleep/new", Icon: SleepIcon },
+] as const;
+const GLYPH = 54;
 
 /**
- * Home's folder: a tab for each kind, and under it the buttons that log that kind. While a feed
- * or sleep runs, its buttons turn into the timer. It is at the top, away from the tab bar, so
+ * Home's folder: a tab for each kind, and under it the buttons that log that kind. All has the
+ * ones that add a past entry. While a feed or sleep runs, its buttons turn into the timer. It is at the top, away from the tab bar, so
  * that neither is tapped by mistake.
  */
 export function Dock({
@@ -50,8 +56,10 @@ export function Dock({
           <FeedButtons nextSide={nextSide} />
         ) : tab === "change" ? (
           <ChangeButtons />
-        ) : (
+        ) : tab === "sleep" ? (
           <SleepButton />
+        ) : (
+          <PastButtons sleep={tabs.includes("sleep")} />
         )}
       </View>
     </View>
@@ -79,9 +87,9 @@ function ChangeButtons() {
   const t = useT();
   return CHANGES.map((kind) => (
     <DockItem key={kind} label={t(kind)} onPress={() => void actions.logChange(kind)}>
-      <View style={[styles.circle, { backgroundColor: colors.change }]}>
+      <Puffy size={GLYPH} fill={colors.change} lip={colors.changeLip}>
         <ChangeKindIcon kind={kind} color={colors.onAccent} size={26} />
-      </View>
+      </Puffy>
     </DockItem>
   ));
 }
@@ -94,6 +102,20 @@ function SleepButton() {
       <SessionGlyph start="sleep" size={GLYPH} />
     </DockItem>
   );
+}
+
+/** Each opens a form, so they are quieter than the buttons that log in one tap. */
+function PastButtons({ sleep }: { sleep: boolean }) {
+  const router = useRouter();
+  const colors = useColors();
+  const t = useT();
+  return PAST.filter(({ path }) => sleep || path !== "/sleep/new").map(({ label, path, Icon }) => (
+    <DockItem key={path} label={t(label)} onPress={() => router.push(path)}>
+      <Puffy size={GLYPH} fill={colors.control} lip={colors.controlLip}>
+        <Icon color={colors.text} size={26} />
+      </Puffy>
+    </DockItem>
+  ));
 }
 
 /** What is running, in place of the buttons that started it. Tapping the time opens the entry. */
@@ -147,9 +169,9 @@ function StopItem({ session, bottleMl, onPress }: { session: Session; bottleMl?:
         void actions.stop(session, bottleMl);
       }}
     >
-      <View style={[styles.circle, { backgroundColor: colors[session.kind] }]}>
+      <Puffy size={GLYPH} fill={colors[session.kind]} lip={colors[`${session.kind}Lip`]}>
         <StopIcon color={colors.onAccent} size={20} />
-      </View>
+      </Puffy>
     </DockItem>
   );
 }
@@ -165,9 +187,9 @@ function BreastControls({ feed }: { feed: Feed }) {
   return (
     <>
       <DockItem label={t(paused ? "resume" : "pause")} onPress={() => void actions.togglePause(feed)}>
-        <View style={[styles.circle, { backgroundColor: colors.control }]}>
+        <Puffy size={GLYPH} fill={colors.control} lip={colors.controlLip}>
           <PauseOrPlay color={colors.text} size={22} />
-        </View>
+        </Puffy>
       </DockItem>
       <DockItem label={t(other)} onPress={() => void actions.start(other)}>
         <SessionGlyph start={other} size={GLYPH} />
@@ -228,12 +250,11 @@ function DockItem({
   children,
 }: {
   label: string;
-  /** Rings the side to use next. */
+  /** The side to use next. Said by screen readers. */
   suggested?: boolean;
   onPress: () => void;
   children: ReactNode;
 }) {
-  const colors = useColors();
   const t = useT();
   return (
     <Pressable
@@ -242,7 +263,7 @@ function DockItem({
       onPress={onPress}
       style={({ pressed }) => [styles.item, { opacity: pressed ? 0.6 : 1 }]}
     >
-      <View style={[styles.ring, { borderColor: suggested ? colors.feedText : "transparent" }]}>{children}</View>
+      {children}
       <Text variant="label" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.3}>
         {label}
       </Text>
@@ -257,18 +278,17 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     borderBottomLeftRadius: radius.card,
     borderBottomRightRadius: radius.card,
-    paddingTop: space.m,
+    paddingTop: space.l,
     paddingBottom: space.m,
+    paddingHorizontal: space.xs,
   },
   timer: { flex: 2, alignSelf: "stretch", justifyContent: "center", paddingLeft: space.l },
   bottle: { flex: 1, gap: space.s },
   row: { flexDirection: "row", alignItems: "flex-start" },
   problem: { paddingHorizontal: space.l },
-  amount: { alignItems: "center", gap: space.xs },
-  // As tall as a ringed circle, so the labels under both line up.
-  stepper: { height: GLYPH, marginVertical: 5, flexDirection: "row", alignItems: "center", borderRadius: radius.round },
-  input: { ...type.heading, lineHeight: undefined, fontVariant: ["tabular-nums"], width: 48, height: GLYPH, textAlign: "center", padding: 0 },
-  item: { flex: 1, minHeight: TOUCH, alignItems: "center", gap: space.xs },
-  ring: { borderWidth: 2, borderRadius: radius.round, padding: 3 },
-  circle: { width: GLYPH, height: GLYPH, borderRadius: radius.round, alignItems: "center", justifyContent: "center" },
+  amount: { alignItems: "center", gap: space.s },
+  // As tall as a circle, so the labels under both line up.
+  stepper: { height: GLYPH, marginBottom: LIP, flexDirection: "row", alignItems: "center", borderRadius: radius.round },
+  input: { ...type.heading, ...digits, lineHeight: undefined, width: 48, height: GLYPH, textAlign: "center", padding: 0 },
+  item: { flex: 1, minHeight: TOUCH, alignItems: "center", gap: space.s },
 });

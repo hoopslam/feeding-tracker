@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AccountProvider } from "@/state/account";
 import { ActionsProvider } from "@/state/actions";
 import { LogProvider, useLog, useLogStore, type LogStore } from "@/state/log";
+import { PhotosProvider } from "@/state/photos";
 import { SettingsProvider, useSettings } from "@/state/settings";
 
 /** Renders a screen inside the app's providers once the log is open. */
@@ -21,7 +22,9 @@ export async function renderApp(screen: ReactNode) {
       <LogProvider>
         <AccountProvider>
           <ActionsProvider>
-            <WhenReady />
+            <PhotosProvider>
+              <WhenReady />
+            </PhotosProvider>
           </ActionsProvider>
         </AccountProvider>
       </LogProvider>
