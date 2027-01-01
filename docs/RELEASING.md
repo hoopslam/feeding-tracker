@@ -4,7 +4,7 @@ Releases are arm64 Android APKs for sideloading, built and signed by `.github/wo
 
 1. Set the same version in `app.json` and `package.json`, and raise `android.versionCode`.
 2. Apply any new files in `supabase/migrations`, in name order, before anyone installs the build.
-3. Push a tag such as `v1.5.0-prototype`.
+3. Push a tag such as `v1.6.0-prototype`.
 
 The workflow runs the tests, builds, checks the signing certificate, and publishes a prerelease with the APK. It fails if the tag does not match the version.
 
@@ -34,6 +34,12 @@ cd android && ./gradlew assembleRelease
 ```
 
 `android/` and `ios/` are generated and not committed.
+
+## 1.6.0
+
+No new migrations. 1.5.0 was never published, so this release includes it. Coming from before 1.4.0, apply the ones under 1.4.0 first.
+
+New Home with folder tabs and the timer in them, forms with a Save button, a new Data screen, and a lavender Day theme. Undo, Continue, and the timer screen are gone.
 
 ## 1.5.0
 
