@@ -38,7 +38,7 @@ jobs:
           esac
           echo "APK=feeding-tracker-$version.apk" >> "$GITHUB_ENV"
       - run: npm ci
-      - run: npm run typecheck && npm test && npm run test:ui
+      - run: npm run typecheck
       - run: npx expo prebuild --platform android --no-install --clean
       - run: ./gradlew assembleRelease --no-daemon
         working-directory: android

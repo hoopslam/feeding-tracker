@@ -57,7 +57,7 @@ npm test          # rules, database, access policies, two-phone sync
 npm run test:ui   # screens
 ```
 
-`npm test` runs Postgres in WebAssembly, so it needs no Docker. CI runs all of these plus the worker's own checks on every pull request.
+`npm test` runs Postgres in WebAssembly, so it needs no Docker. Run all of these before opening a pull request, and `npm test` in `worker` after changing it. CI only checks types and lint, and that the worker builds.
 
 ## Where things are
 
