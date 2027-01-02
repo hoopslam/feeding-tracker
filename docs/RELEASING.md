@@ -5,7 +5,7 @@ Releases are arm64 Android APKs for sideloading, built and signed by `.github/wo
 1. Set the same version in `app.json` and `package.json`, and raise `android.versionCode`.
 2. Apply any new files in `supabase/migrations`, in name order, before anyone installs the build.
 3. Run `npm test` and `npm run test:ui`. Nothing on GitHub runs them.
-4. Push a tag such as `v1.7.0-prototype`.
+4. Push a tag such as `v1.8.0-prototype`.
 
 The workflow checks types, builds, checks the signing certificate, and publishes a prerelease with the APK. It fails if the tag does not match the version.
 
@@ -36,7 +36,7 @@ cd android && ./gradlew assembleRelease
 
 `android/` and `ios/` are generated and not committed.
 
-## Next
+## 1.8.0
 
 Apply `20270102090000_tummy_times.sql` before installing, and update both phones. If the notification worker runs, update it first. An app installed before the migration shows a sync error, keeps every edit, and catches up once it is applied.
 
