@@ -5,7 +5,7 @@ import type { Database } from "@/data/database";
 import { ENTITIES, SYNC_ENTITIES, type ColumnValues } from "@/data/entities";
 import { LocalStore } from "@/data/localStore";
 import { migrate } from "@/data/schema";
-import type { Baby, Diaper, Feed, Sleep } from "@/domain/types";
+import type { Baby, Diaper, Feed, Sleep, TummyTime } from "@/domain/types";
 import type { Remote, SyncUser } from "@/sync/remote";
 import { createSyncEngine, type SyncSnapshot } from "@/sync/syncEngine";
 
@@ -120,6 +120,12 @@ export async function createPhone(server: TestServer, options: { db?: Database; 
       const baby = (await repository.getBaby())!;
       const row: Sleep = { ...(await newRow()), babyId: baby.id, startedAt: nowIso(), endedAt: null, ...change };
       await repository.saveSleep(row);
+      return row;
+    },
+    async startTummy(change: Partial<TummyTime> = {}): Promise<TummyTime> {
+      const baby = (await repository.getBaby())!;
+      const row: TummyTime = { ...(await newRow()), babyId: baby.id, startedAt: nowIso(), endedAt: null, ...change };
+      await repository.commitBatch([{ kind: "tummy", row }]);
       return row;
     },
     async startFeed(change: Partial<Feed> = {}): Promise<Feed> {

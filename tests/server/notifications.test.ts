@@ -77,7 +77,7 @@ describe("queueing", () => {
     expect(await jobs()).toMatchObject([{ recipient_id: caregiver, event_kind: "diaper", event_id: id }]);
   });
 
-  it("covers feeds and sleeps, and ignores edits", async () => {
+  it("covers feeds, sleeps, and tummy time, and ignores edits", async () => {
     const { owner, caregiver, household, baby } = await createFamily(server);
     await register(caregiver);
     const id = randomUUID();
@@ -88,9 +88,10 @@ describe("queueing", () => {
         shared,
       );
       await tx.query("insert into public.sleeps (id, household_id, baby_id, started_at, created_by) values ($1, $2, $3, now(), $4)", shared);
+      await tx.query("insert into public.tummy_times (id, household_id, baby_id, started_at, created_by) values ($1, $2, $3, now(), $4)", shared);
     });
     await server.as(owner, (tx) => tx.query("update public.feeds set ended_at = now() where id = $1", [id]));
-    expect((await jobs()).map((job) => job.event_kind)).toEqual(["feed", "sleep"]);
+    expect((await jobs()).map((job) => job.event_kind)).toEqual(["feed", "sleep", "tummy"]);
   });
 
   it("ignores past entries and rows uploaded long after they happened", async () => {

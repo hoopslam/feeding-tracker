@@ -14,6 +14,7 @@ import {
   type SessionStart,
 } from "@/domain/session";
 import { nextStamp } from "@/domain/stamp";
+import { finishedTummy } from "@/domain/tummy";
 import type { DiaperKind, Feed, HeightEntry, Sleep, WeightEntry } from "@/domain/types";
 import { useLogStore, type LogData } from "@/state/log";
 import { useT } from "@/state/settings";
@@ -34,6 +35,8 @@ export type Actions = {
   setWakeTime: (sleep: Sleep, woke: SleepDraft["end"]) => Promise<DraftError | null>;
   togglePause: (feed: Feed) => Promise<boolean>;
   logChange: (kind: DiaperKind) => Promise<boolean>;
+  /** Tummy time that ended just now. Like a change, it leaves a running timer alone. */
+  logTummy: (minutes: number) => Promise<boolean>;
   remove: (entry: SessionWrite) => Promise<boolean>;
   removeWeight: (row: WeightEntry) => Promise<boolean>;
   removeHeight: (row: HeightEntry) => Promise<boolean>;
@@ -112,6 +115,8 @@ export function ActionsProvider({ children }: { children: ReactNode }) {
       togglePause: (feed) => perform(() => [togglePause(feed, nowIso())]),
       logChange: (kind) =>
         perform((log) => (log.baby ? [{ kind: "diaper", row: createDiaper({ ...newRow(log), kind }) }] : [])),
+      logTummy: (minutes) =>
+        perform((log) => (log.baby ? [{ kind: "tummy", row: finishedTummy(newRow(log), minutes) }] : [])),
       remove: (entry) => perform(() => [deleteWrite(entry, nowIso())]),
       removeWeight: (row) => {
         const next = removed(row);

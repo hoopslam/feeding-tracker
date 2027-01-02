@@ -6,18 +6,23 @@ import {
   applyFeedDraft,
   applyRunningFeedDraft,
   applyRunningSleepDraft,
+  applyRunningTummyDraft,
   applySleepDraft,
+  applyTummyDraft,
   diaperDraft,
   feedDraft,
   pastFeedDraft,
   sleepDraft,
+  tummyDraft,
   type DiaperDraft,
   type FeedDraft,
   type SleepDraft,
+  type TummyDraft,
 } from "@/domain/entryDraft";
 import { startBreastFeed } from "@/domain/feeds";
 import { startSleep } from "@/domain/sleep";
-import type { Diaper, Feed, Sleep } from "@/domain/types";
+import { finishedTummy, QUICK_MINUTES } from "@/domain/tummy";
+import type { Diaper, Feed, Sleep, TummyTime } from "@/domain/types";
 import { useT } from "@/state/settings";
 import { Button, Choice, TextField } from "@/ui/controls";
 import type { EntryKind, FieldsProps } from "@/ui/EntryScreen";
@@ -32,13 +37,14 @@ import {
   PlusIcon,
   SleepIcon,
   SunIcon,
+  TummyIcon,
 } from "@/ui/icons";
 import { StoolColorField } from "@/ui/StoolColorField";
 import { space } from "@/ui/theme";
 import { WhenField } from "@/ui/WhenField";
 
 export const FEED: EntryKind<Feed, FeedDraft> = {
-  newTitle: "pastFeed",
+  newTitle: "addFeed",
   editTitle: "feed",
   color: "feed",
   Icon: BottleIcon,
@@ -55,7 +61,7 @@ export const FEED: EntryKind<Feed, FeedDraft> = {
 };
 
 export const SLEEP: EntryKind<Sleep, SleepDraft> = {
-  newTitle: "pastSleep",
+  newTitle: "addSleep",
   editTitle: "sleep",
   color: "sleep",
   Icon: SleepIcon,
@@ -71,8 +77,25 @@ export const SLEEP: EntryKind<Sleep, SleepDraft> = {
   Fields: SleepFields,
 };
 
+export const TUMMY: EntryKind<TummyTime, TummyDraft> = {
+  newTitle: "addTummy",
+  editTitle: "tummyTime",
+  color: "tummy",
+  Icon: TummyIcon,
+  rows: (log) => log.tummies,
+  create: (seed) => {
+    const row = finishedTummy(seed, QUICK_MINUTES[1]);
+    return { row, draft: tummyDraft(row) };
+  },
+  toDraft: tummyDraft,
+  apply: (row, draft, nowIso) =>
+    row.endedAt ? applyTummyDraft(row, draft, nowIso) : applyRunningTummyDraft(row, draft, nowIso),
+  toWrite: (row) => ({ kind: "tummy", row }),
+  Fields: TummyFields,
+};
+
 export const DIAPER: EntryKind<Diaper, DiaperDraft> = {
-  newTitle: "pastChange",
+  newTitle: "addChange",
   editTitle: "change",
   color: "change",
   Icon: DiaperIcon,
@@ -176,6 +199,25 @@ function SleepFields({ draft, change, running }: FieldsProps<SleepDraft>) {
     <>
       <WhenField Icon={MoonIcon} label={t("fellAsleep")} value={draft.start} onChange={(start) => change({ start })} />
       {running ? null : <WhenField Icon={SunIcon} label={t("woke")} value={draft.end} onChange={(end) => change({ end })} />}
+    </>
+  );
+}
+
+function TummyFields({ draft, change, running }: FieldsProps<TummyDraft>) {
+  const t = useT();
+  return (
+    <>
+      <WhenField label={t("started")} value={draft.start} onChange={(start) => change({ start })} />
+      {running ? null : (
+        <TextField
+          Icon={DurationIcon}
+          label={t("minutes")}
+          value={draft.minutes}
+          keyboardType="number-pad"
+          onChangeText={(text) => change({ minutes: text.replace(/\D/g, "").slice(0, 3) })}
+        />
+      )}
+      <TextField Icon={NoteIcon} label={t("note")} value={draft.note} onChangeText={(note) => change({ note })} />
     </>
   );
 }

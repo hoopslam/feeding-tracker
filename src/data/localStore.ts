@@ -140,14 +140,14 @@ export class LocalStore {
   /** Leaves at most one timer open. True when a row changed. */
   async closeOlderTimers(babyId: string, nowIso: string): Promise<boolean> {
     const changed = await this.transaction(async () => {
-      const open = async <E extends "feed" | "sleep">(entity: E) =>
+      const open = async <E extends "feed" | "sleep" | "tummy">(entity: E) =>
         (
           await this.db.getAllAsync<ColumnValues>(
             `select * from ${ENTITIES[entity].table} where baby_id = ? and deleted_at is null and ended_at is null`,
             babyId,
           )
         ).map((columns) => fromLocal(entity, columns));
-      const writes = closeOlderTimers(await open("feed"), await open("sleep"), nowIso);
+      const writes = closeOlderTimers(await open("feed"), await open("sleep"), await open("tummy"), nowIso);
       for (const item of writes) await this.writeEdit(item.kind, item.row);
       return writes.length > 0;
     });

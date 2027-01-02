@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Circle, Path } from "react-native-svg";
 import {
   Baby,
   ChartLine,
@@ -38,7 +38,7 @@ import type { DiaperKind } from "@/domain/types";
 
 /**
  * Lucide, plus three Tabler outlines (MIT, https://github.com/tabler/tabler-icons)
- * drawn inline: `diaper`, `baby-bottle`, and `zzz`.
+ * drawn inline: `diaper`, `baby-bottle`, and `zzz`. `TummyIcon` was drawn for this app.
  */
 
 export type IconProps = { color: string; size?: number };
@@ -103,6 +103,18 @@ export function SleepIcon({ color, size = 24 }: IconProps) {
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d="M4 12h6l-6 8h6" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
       <Path d="M14 4h6l-6 8h6" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+/** A baby on its tummy, head up. */
+export function TummyIcon({ color, size = 24 }: IconProps) {
+  const line = { stroke: color, strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Circle cx={17.5} cy={7.5} r={4} {...line} />
+      <Path d="M14 12.5C11 13.5 9.5 11 6.5 11a4 4 0 0 0 0 8H20" {...line} />
+      <Path d="M14.5 13.5V19" {...line} />
     </Svg>
   );
 }

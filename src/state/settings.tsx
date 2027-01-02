@@ -6,10 +6,7 @@ import { translate, type Locale, type Translate } from "@/i18n";
 import { migrateTheme, setThemeChoice, type ThemeChoice } from "@/ui/theme";
 
 /** One kind of entry, as the folder tabs name it. */
-export type EntryTab = "feed" | "change" | "sleep";
-
-/** Which entries Home lists. Saved under the names that builds up to 1.3.38 used, which had no "all". */
-export type HomeTab = EntryTab | "all";
+export type EntryTab = "feed" | "change" | "sleep" | "tummy";
 
 type Settings = {
   ready: boolean;
@@ -17,12 +14,15 @@ type Settings = {
   weightUnit: WeightUnit;
   /** Off hides sleep from the screens. Nothing that was logged is removed. */
   trackSleep: boolean;
-  homeTab: HomeTab;
+  /** The same for tummy time. */
+  trackTummy: boolean;
+  homeTab: EntryTab;
   setLocale: (locale: Locale) => Promise<void>;
   setWeightUnit: (unit: WeightUnit) => Promise<void>;
   setTrackSleep: (on: boolean) => Promise<void>;
+  setTrackTummy: (on: boolean) => Promise<void>;
   setTheme: (theme: ThemeChoice) => Promise<void>;
-  setHomeTab: (tab: HomeTab) => void;
+  setHomeTab: (tab: EntryTab) => void;
   /** Reads the saved settings again after the database could not be opened. */
   reload: () => Promise<void>;
 };
@@ -34,16 +34,17 @@ function deviceLocale(): Locale {
   return Intl.DateTimeFormat().resolvedOptions().locale.startsWith("ko") ? "ko" : "en";
 }
 
-type SavedSettings = { locale: Locale; weightUnit: WeightUnit; trackSleep: boolean; theme: ThemeChoice; homeTab: HomeTab };
+type SavedSettings = Pick<Settings, "locale" | "weightUnit" | "trackSleep" | "trackTummy" | "homeTab"> & { theme: ThemeChoice };
 
 /** Null when the database cannot be opened. The log opens the same one and shows the error. */
 async function readSettings(): Promise<SavedSettings | null> {
   try {
     const repository = await getRepository();
-    const [locale, unit, trackSleep, theme, homeTab] = await Promise.all([
+    const [locale, unit, trackSleep, trackTummy, theme, homeTab] = await Promise.all([
       repository.getSetting("locale"),
       repository.getSetting("weightUnit"),
       repository.getSetting("trackSleep"),
+      repository.getSetting("trackTummy"),
       repository.getSetting("theme"),
       repository.getSetting("homeTab"),
     ]);
@@ -51,8 +52,10 @@ async function readSettings(): Promise<SavedSettings | null> {
       locale: locale === "ko" ? "ko" : "en",
       weightUnit: unit === "lbs" ? "lbs" : "kg",
       trackSleep: trackSleep !== "off",
+      trackTummy: trackTummy !== "off",
       theme: migrateTheme(theme),
-      homeTab: homeTab === "change" || homeTab === "sleep" || homeTab === "all" ? homeTab : "feed",
+      // 1.7.0 could also save "all", a tab that is gone.
+      homeTab: homeTab === "change" || homeTab === "sleep" || homeTab === "tummy" ? homeTab : "feed",
     };
   } catch {
     return null;
@@ -64,13 +67,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(deviceLocale);
   const [weightUnit, setWeightUnitState] = useState<WeightUnit>("kg");
   const [trackSleep, setTrackSleepState] = useState(true);
-  const [homeTab, setHomeTabState] = useState<HomeTab>("feed");
+  const [trackTummy, setTrackTummyState] = useState(true);
+  const [homeTab, setHomeTabState] = useState<EntryTab>("feed");
 
   const show = useCallback((saved: SavedSettings | null) => {
     if (saved) {
       setLocaleState(saved.locale);
       setWeightUnitState(saved.weightUnit);
       setTrackSleepState(saved.trackSleep);
+      setTrackTummyState(saved.trackTummy);
       setThemeChoice(saved.theme);
       setHomeTabState(saved.homeTab);
     }
@@ -87,6 +92,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       locale,
       weightUnit,
       trackSleep,
+      trackTummy,
       homeTab,
       reload: async () => show(await readSettings()),
       setLocale: async (next) => {
@@ -101,6 +107,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         await (await getRepository()).setSetting("trackSleep", on ? "on" : "off");
         setTrackSleepState(on);
       },
+      setTrackTummy: async (on) => {
+        await (await getRepository()).setSetting("trackTummy", on ? "on" : "off");
+        setTrackTummyState(on);
+      },
       setTheme: async (next) => {
         await (await getRepository()).setSetting("theme", next);
         setThemeChoice(next);
@@ -113,7 +123,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
           .catch(() => undefined);
       },
     }),
-    [ready, locale, weightUnit, trackSleep, homeTab, show],
+    [ready, locale, weightUnit, trackSleep, trackTummy, homeTab, show],
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;

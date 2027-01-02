@@ -36,6 +36,12 @@ cd android && ./gradlew assembleRelease
 
 `android/` and `ios/` are generated and not committed.
 
+## Next
+
+Apply `20270102090000_tummy_times.sql` before installing, and update both phones. If the notification worker runs, update it first. An app installed before the migration shows a sync error, keeps every edit, and catches up once it is applied.
+
+Tummy time has its own tab on Home, in place of All, and is on the Data screen. It can be turned off in Settings. Past entries are added with the Add button beside each day, instead of in All.
+
 ## 1.7.0
 
 No new migrations. Coming from before 1.4.0, apply the ones under 1.4.0 first.

@@ -12,7 +12,7 @@ export function FormActions({
   onSave,
   onDelete,
 }: {
-  color?: "primary" | "feed" | "change" | "sleep";
+  color?: "primary" | "feed" | "change" | "sleep" | "tummy";
   saving: boolean;
   onSave: () => void;
   onDelete?: () => void;

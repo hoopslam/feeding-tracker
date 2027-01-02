@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, useSyncExternalStore, t
 
 import type { SessionWrite } from "@/data/repository";
 import { getRepository } from "@/data/sqliteRepository";
-import type { Baby, Diaper, Feed, HeightEntry, Sleep, WeightEntry } from "@/domain/types";
+import type { Baby, Diaper, Feed, HeightEntry, Sleep, TummyTime, WeightEntry } from "@/domain/types";
 import { createLatestRead } from "@/state/latestRead";
 
 /**
@@ -16,6 +16,7 @@ export type LogData = {
   feeds: readonly Feed[];
   diapers: readonly Diaper[];
   sleeps: readonly Sleep[];
+  tummies: readonly TummyTime[];
   weights: readonly WeightEntry[];
   heights: readonly HeightEntry[];
 };
@@ -41,6 +42,7 @@ const EMPTY: LogState = {
   feeds: [],
   diapers: [],
   sleeps: [],
+  tummies: [],
   weights: [],
   heights: [],
 };
@@ -52,14 +54,15 @@ async function readLog(): Promise<LogData> {
   const householdId = await repository.getHouseholdId();
   const baby = await repository.getBaby();
   if (!baby) return { ...EMPTY, householdId };
-  const [feeds, diapers, sleeps, weights, heights] = await Promise.all([
+  const [feeds, diapers, sleeps, tummies, weights, heights] = await Promise.all([
     repository.listFeeds(baby.id),
     repository.listDiapers(baby.id),
     repository.listSleeps(baby.id),
+    repository.listTummies(baby.id),
     repository.listWeights(baby.id),
     repository.listHeights(baby.id),
   ]);
-  return { householdId, baby, feeds, diapers, sleeps, weights, heights };
+  return { householdId, baby, feeds, diapers, sleeps, tummies, weights, heights };
 }
 
 function upsert<T extends { id: string; deletedAt: string | null }>(rows: readonly T[], row: T): readonly T[] {
@@ -71,6 +74,7 @@ function upsert<T extends { id: string; deletedAt: string | null }>(rows: readon
 function withWrite(log: LogState, write: SessionWrite): LogState {
   if (write.kind === "feed") return { ...log, feeds: upsert(log.feeds, write.row) };
   if (write.kind === "sleep") return { ...log, sleeps: upsert(log.sleeps, write.row) };
+  if (write.kind === "tummy") return { ...log, tummies: upsert(log.tummies, write.row) };
   return { ...log, diapers: upsert(log.diapers, write.row) };
 }
 

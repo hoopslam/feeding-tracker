@@ -7,17 +7,17 @@ import { formatClock, formatNumber, formatSpan } from "@/i18n/format";
 import { useLog } from "@/state/log";
 import { useSettings, useT } from "@/state/settings";
 import { folderFill, folderMuted } from "@/ui/FolderTabs";
-import { BottleIcon, BreastIcon, ClockIcon, DiaperIcon, SleepIcon, type IconProps } from "@/ui/icons";
+import { BottleIcon, BreastIcon, ClockIcon, DiaperIcon, SleepIcon, TummyIcon, type IconProps } from "@/ui/icons";
 import { Section } from "@/ui/layout";
 import { Muted, Text } from "@/ui/text";
 import { radius, space, useColors } from "@/ui/theme";
 import { useMinute } from "@/ui/useNow";
 import { useWeek } from "@/ui/useWeek";
 
-/** Today in four large numbers, each against what is usual by this time of day. */
+/** Today in a few large numbers, each against what is usual by this time of day. */
 export function TodayCard({ baby }: { baby: Baby }) {
   const log = useLog();
-  const { locale, trackSleep } = useSettings();
+  const { locale, trackSleep, trackTummy } = useSettings();
   const t = useT();
   const now = useMinute();
   const { today, usual } = todayAndUsual(log, now, baby.birthDate);
@@ -48,6 +48,9 @@ export function TodayCard({ baby }: { baby: Baby }) {
         />
         {trackSleep ? (
           <Tile kind="sleep" Icon={SleepIcon} label={t("sleep")} today={today.sleepMs} usual={usual.sleepMs} format={span} />
+        ) : null}
+        {trackTummy ? (
+          <Tile kind="tummy" Icon={TummyIcon} label={t("tummyTime")} today={today.tummyMs} usual={usual.tummyMs} format={span} />
         ) : null}
       </View>
     </Section>
@@ -94,7 +97,7 @@ function Tile({
   format,
   formatUsual = format,
 }: {
-  kind: "feed" | "change" | "sleep";
+  kind: "feed" | "change" | "sleep" | "tummy";
   Icon: ComponentType<IconProps>;
   label: string;
   detail?: string;

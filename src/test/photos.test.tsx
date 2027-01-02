@@ -48,12 +48,12 @@ it("picks, replaces, and removes a photo, and deletes the old file", async () =>
 
   pickNext("one.jpg");
   await pressFirst("Choose photo");
-  await waitFor(() => expect(shown()).toEqual(Array(3).fill("file:///photos/one.jpg")));
+  await waitFor(() => expect(shown()).toEqual(Array(4).fill("file:///photos/one.jpg")));
   expect(dropPhoto).not.toHaveBeenCalled();
 
   pickNext("two.jpg");
   await pressFirst("Change photo");
-  await waitFor(() => expect(shown()).toEqual(Array(3).fill("file:///photos/two.jpg")));
+  await waitFor(() => expect(shown()).toEqual(Array(4).fill("file:///photos/two.jpg")));
   expect(dropPhoto).toHaveBeenLastCalledWith("one.jpg");
 
   await pressFirst("Remove");

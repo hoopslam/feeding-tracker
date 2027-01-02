@@ -4,18 +4,20 @@ import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 
 import { calendarDaysBetween, todayDateKey } from "@/domain/dates";
 import { suggestedNextSide } from "@/domain/feeds";
-import { runningSession } from "@/domain/session";
+import { runningSession, type ActivityLog } from "@/domain/session";
+import { tummyDays } from "@/domain/stats";
 import { buildTimeline, sinceLast, type ActivityItem } from "@/domain/timeline";
 import type { Locale, Translate } from "@/i18n";
 import { formatAge, formatSpan } from "@/i18n/format";
 import { useLog } from "@/state/log";
-import { useSettings, useT, type HomeTab } from "@/state/settings";
+import { useSettings, useT, type EntryTab } from "@/state/settings";
 import { syncNow } from "@/sync/engine";
+import { DayHeader } from "@/ui/DayHeader";
 import { Dock } from "@/ui/Dock";
 import { HomeHeader } from "@/ui/HomeHeader";
 import { PILL_SPACE, Screen } from "@/ui/layout";
 import { StillSleeping } from "@/ui/StillSleeping";
-import { Muted } from "@/ui/text";
+import { Muted, Text } from "@/ui/text";
 import { TimelineRow } from "@/ui/TimelineRow";
 import { space, useColors } from "@/ui/theme";
 import { useHomeTab } from "@/ui/useHomeTab";
@@ -24,12 +26,30 @@ import { useMinute } from "@/ui/useNow";
 /** Rows added each time the end of the list is reached. */
 const PAGE_SIZE = 30;
 
-const SINCE = { feed: "sinceLastFeed", diaper: "sinceLastChange", sleep: "awakeFor" } as const;
+const SINCE = { feed: "sinceLastFeed", diaper: "sinceLastChange", sleep: "awakeFor", tummy: "sinceLastTummy" } as const;
 
 function describeSince(item: ActivityItem, now: number, locale: Locale, t: Translate): string | null {
   const since = sinceLast(item, now);
   if (!since) return null;
   return since.stale ? t("notLately") : t(SINCE[item.kind], { gap: formatSpan(since.ms, locale) });
+}
+
+/** What the top of a list says in large type, and under it. Tummy time adds up over a day, so its total leads. */
+function summarize(newest: ActivityItem | undefined, log: ActivityLog, now: number, locale: Locale, t: Translate) {
+  const since = newest ? describeSince(newest, now, locale, t) : null;
+  if (newest?.kind !== "tummy") return { lead: since, detail: null };
+  const day = tummyDays(log.tummies, now).get(todayDateKey(new Date(now)));
+  if (!day || day.ms < 30_000) return { lead: since, detail: null };
+  const last = sinceLast(newest, now);
+  return {
+    lead: t("tummyToday", { time: formatSpan(day.ms, locale) }),
+    detail: [
+      day.times === 1 ? t("tummyOnce") : t("tummyTimes", { count: day.times }),
+      last ? t("lastTummy", { gap: formatSpan(last.ms, locale) }) : null,
+    ]
+      .filter(Boolean)
+      .join(", "),
+  };
 }
 
 export default function HomeScreen() {
@@ -65,7 +85,7 @@ export default function HomeScreen() {
 }
 
 /** Every entry of the open tab, a page at a time. Give it the tab as its key, so each starts at the top. */
-function EntryList({ tab, header }: { tab: HomeTab; header?: ReactElement }) {
+function EntryList({ tab, header }: { tab: EntryTab; header?: ReactElement }) {
   const log = useLog();
   const { locale } = useSettings();
   const router = useRouter();
@@ -76,6 +96,7 @@ function EntryList({ tab, header }: { tab: HomeTab; header?: ReactElement }) {
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [refreshing, setRefreshing] = useState(false);
   const rows = useMemo(() => buildTimeline(log, tab === "change" ? "diaper" : tab), [log, tab]);
+  const { lead, detail } = summarize(rows[0]?.item, log, now, locale, t);
   const open = useCallback((path: string) => router.push(path), [router]);
 
   const refresh = async () => {
@@ -92,20 +113,26 @@ function EntryList({ tab, header }: { tab: HomeTab; header?: ReactElement }) {
       contentContainerStyle={styles.content}
       data={rows.slice(0, limit)}
       keyExtractor={(row) => row.id}
-      renderItem={({ item, index }) => (
-        <TimelineRow
-          row={item}
-          today={today}
-          since={index === 0 && tab !== "all" ? describeSince(item.item, now, locale, t) : null}
-          onOpen={open}
-        />
-      )}
+      renderItem={({ item }) => <TimelineRow row={item} today={today} onOpen={open} />}
       onEndReached={() => {
         if (limit < rows.length) setLimit(limit + PAGE_SIZE);
       }}
       onEndReachedThreshold={0.4}
-      ListHeaderComponent={header}
-      ListEmptyComponent={<Muted style={styles.empty}>{t(tab === "all" ? "nothingYet" : "homeEmpty")}</Muted>}
+      ListHeaderComponent={
+        <>
+          {header}
+          <DayHeader day={today} today={today} kind={tab} />
+          {lead ? (
+            <View style={styles.summary}>
+              <Text variant="title" numberOfLines={1} adjustsFontSizeToFit>
+                {lead}
+              </Text>
+              {detail ? <Muted>{detail}</Muted> : null}
+            </View>
+          ) : null}
+        </>
+      }
+      ListEmptyComponent={<Muted style={styles.empty}>{t("homeEmpty")}</Muted>}
       ListFooterComponent={<Muted style={styles.footer}>{t("disclaimer")}</Muted>}
       refreshControl={
         <RefreshControl
@@ -124,6 +151,7 @@ const styles = StyleSheet.create({
   list: { flex: 1 },
   content: { paddingHorizontal: space.xl, paddingBottom: PILL_SPACE },
   status: { paddingTop: space.s },
-  empty: { paddingVertical: space.xl },
+  summary: { marginTop: space.xs, marginBottom: space.s },
+  empty: { paddingVertical: space.l },
   footer: { paddingTop: space.l },
 });

@@ -8,7 +8,7 @@ import { LIP, radius, space, TOUCH, type, useColors } from "@/ui/theme";
 /** Space between the track of a choice and the chosen option. */
 const CHOICE_INSET = 4;
 
-type ButtonKind = "primary" | "feed" | "change" | "sleep" | "secondary" | "danger";
+type ButtonKind = "primary" | "feed" | "change" | "sleep" | "tummy" | "secondary" | "danger";
 
 /**
  * One solid button for the main action of a screen, and a soft fill for the rest. Buttons are
@@ -124,7 +124,7 @@ export function Choice<T extends string>({
   value: T | null;
   onChange: (value: T) => void;
   /** Fill of the chosen option. */
-  color?: "feed" | "change" | "sleep";
+  color?: "feed" | "change" | "sleep" | "tummy";
 }) {
   const colors = useColors();
   return (

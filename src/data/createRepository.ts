@@ -37,6 +37,9 @@ export function createRepository(db: Database, store: LocalStore): Repository {
     getSleepById: (id) => store.read("sleep", id),
     saveSleep: (row) => store.save("sleep", row),
 
+    listTummies: (babyId) =>
+      select("tummy", "select * from tummy_times where baby_id = ? and deleted_at is null order by started_at desc", babyId),
+
     listWeights: (babyId) =>
       select("weight", "select * from weights where baby_id = ? and deleted_at is null order by measured_on asc", babyId),
     saveWeight: (row) => store.save("weight", row),

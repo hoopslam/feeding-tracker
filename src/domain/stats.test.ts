@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { createDiaper } from "@/domain/diapers";
 import { startBottleFeed, startBreastFeed, stopFeed } from "@/domain/feeds";
 import { startSleep } from "@/domain/sleep";
-import { feedStarts, todayTotals, weekStats } from "@/domain/stats";
-import type { BottleContents, Diaper, DiaperKind, Feed, Side, Sleep } from "@/domain/types";
+import { feedStarts, todayTotals, tummyDays, weekStats } from "@/domain/stats";
+import type { BottleContents, Diaper, DiaperKind, Feed, Side, Sleep, TummyTime } from "@/domain/types";
 
 const HOUR = 3_600_000;
 const MINUTE = 60_000;
@@ -23,8 +23,8 @@ const change = (when: string, kind: DiaperKind = "pee"): Diaper => createDiaper(
 const sleep = (from: string, to: string | null): Sleep => ({ ...startSleep(seed(from)), endedAt: to });
 
 /** The week of the 10th to the 16th, seen from the morning of the 17th. */
-const week = (log: { feeds?: Feed[]; diapers?: Diaper[]; sleeps?: Sleep[] }) =>
-  weekStats({ feeds: [], diapers: [], sleeps: [], ...log }, date(10), date(16), Date.parse(at(17, 9)));
+const week = (log: { feeds?: Feed[]; diapers?: Diaper[]; sleeps?: Sleep[]; tummies?: TummyTime[] }) =>
+  weekStats({ feeds: [], diapers: [], sleeps: [], tummies: [], ...log }, date(10), date(16), Date.parse(at(17, 9)));
 
 /** A day slept from midnight to 08:00 and 14:00 to 16:00: ten hours, and awake for six and eight. */
 const fullDay = (day: number) => [sleep(at(day, 0), at(day, 8)), sleep(at(day, 14), at(day, 16))];
@@ -142,7 +142,7 @@ describe("sleep", () => {
 
 it("has nothing to say about an empty week or one before birth", () => {
   expect(Object.values(week({})).every((value) => value == null)).toBe(true);
-  const none = weekStats({ feeds: [], diapers: [], sleeps: fullDay(10) }, date(12), date(9), Date.parse(at(17, 9)));
+  const none = weekStats({ feeds: [], diapers: [], sleeps: fullDay(10), tummies: [] }, date(12), date(9), Date.parse(at(17, 9)));
   expect(Object.values(none).every((value) => value == null)).toBe(true);
 });
 
@@ -156,8 +156,35 @@ it("adds up today since midnight", () => {
     ],
     diapers: [change(at(16, 22), "both"), change(at(17, 1)), change(at(17, 2))],
     sleeps: [],
+    tummies: [],
   };
   expect(todayTotals(log, date(17))).toEqual({ feeds: 2, bottleMl: 70, wet: 2, dirty: 0, lastDirtyAt: at(16, 22) });
   expect(todayTotals({ ...log, diapers: [change(at(17, 4), "poop")] }, date(17))).toMatchObject({ wet: 0, dirty: 1 });
-  expect(todayTotals({ feeds: [], diapers: [], sleeps: [] }, date(17)).lastDirtyAt).toBeNull();
+  expect(todayTotals({ feeds: [], diapers: [], sleeps: [], tummies: [] }, date(17)).lastDirtyAt).toBeNull();
+});
+
+describe("tummy time", () => {
+  it("averages the days that have some, and leaves out a timer that was left running", () => {
+    const tummies = [
+      sleep(at(10, 9), at(10, 9, 4)),
+      sleep(at(10, 15), at(10, 15, 8)),
+      sleep(at(12, 9), at(12, 9, 6)),
+      sleep(at(13, 9), at(13, 11, 1)),
+    ];
+    expect(week({ tummies })).toMatchObject({ tummyMsPerDay: 9 * MINUTE, tummiesPerDay: 1.5, tummyLengthMs: 6 * MINUTE });
+    expect(week({})).toMatchObject({ tummyMsPerDay: null, tummiesPerDay: null, tummyLengthMs: null });
+  });
+
+  it("counts two short ones logged right after each other as two", () => {
+    const tummies = [sleep(at(10, 9), at(10, 9, 5)), sleep(at(10, 9, 1), at(10, 9, 6))];
+    expect(tummyDays(tummies, Date.parse(at(10, 12)))).toEqual(new Map([[date(10), { ms: 10 * MINUTE, times: 2 }]]));
+  });
+
+  it("splits one at midnight and counts a running one up to now", () => {
+    const days = tummyDays([sleep(at(10, 23, 50), at(11, 0, 5)), sleep(at(11, 9), null)], Date.parse(at(11, 9, 3)));
+    expect([...days]).toEqual([
+      [date(10), { ms: 10 * MINUTE, times: 1 }],
+      [date(11), { ms: 8 * MINUTE, times: 2 }],
+    ]);
+  });
 });

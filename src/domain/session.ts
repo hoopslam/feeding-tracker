@@ -15,7 +15,8 @@ import {
 import { isOverLimit } from "@/domain/limits";
 import { startSleep } from "@/domain/sleep";
 import { nextStamp } from "@/domain/stamp";
-import type { Diaper, Feed, Side, Sleep } from "@/domain/types";
+import { startTummy } from "@/domain/tummy";
+import type { Diaper, Feed, Side, Sleep, TummyTime } from "@/domain/types";
 
 /**
  * Timer commands. Each one is pure and returns the rows to write in one batch,
@@ -26,13 +27,14 @@ import type { Diaper, Feed, Side, Sleep } from "@/domain/types";
 type SessionLog = {
   feeds: readonly Feed[];
   sleeps: readonly Sleep[];
+  tummies: readonly TummyTime[];
 };
 
 export type ActivityLog = SessionLog & { diapers: readonly Diaper[] };
 
-export type Session = { kind: "feed"; row: Feed } | { kind: "sleep"; row: Sleep };
+export type Session = { kind: "feed"; row: Feed } | { kind: "sleep"; row: Sleep } | { kind: "tummy"; row: TummyTime };
 
-export type SessionStart = Side | "bottle" | "sleep";
+export type SessionStart = Side | "bottle" | "sleep" | "tummy";
 
 function isOpen(row: Feed | Sleep): boolean {
   return row.endedAt == null && row.deletedAt == null;
@@ -43,6 +45,7 @@ function openSessions(log: SessionLog): Session[] {
   const open: Session[] = [
     ...log.feeds.filter(isOpen).map((row) => ({ kind: "feed" as const, row })),
     ...log.sleeps.filter(isOpen).map((row) => ({ kind: "sleep" as const, row })),
+    ...log.tummies.filter(isOpen).map((row) => ({ kind: "tummy" as const, row })),
   ];
   return open.sort(
     (a, b) => Date.parse(b.row.startedAt) - Date.parse(a.row.startedAt) || (a.row.id < b.row.id ? 1 : -1),
@@ -55,7 +58,7 @@ export function runningSession(log: SessionLog): Session | null {
 
 /** What a running session would be called on the start buttons. */
 export function sessionStart(session: Session): SessionStart {
-  if (session.kind === "sleep") return "sleep";
+  if (session.kind !== "feed") return session.kind;
   if (session.row.kind === "bottle") return "bottle";
   return endingSide(session.row) ?? "left";
 }
@@ -78,7 +81,7 @@ export function looksForgotten(session: Session, nowMs: number): boolean {
 export function stopSession(session: Session, nowIso: string, bottleMl?: number): SessionWrite {
   const updatedAt = nextStamp(session.row.updatedAt, nowIso);
   const endedAt = endNotBefore(session.row.startedAt, nowIso);
-  if (session.kind === "sleep") return { kind: "sleep", row: { ...session.row, endedAt, updatedAt } };
+  if (session.kind !== "feed") return { kind: session.kind, row: { ...session.row, endedAt, updatedAt } };
   if (session.row.kind === "breast") return { kind: "feed", row: stopFeed(session.row, nowIso) };
   const defaults = latestBottleDefaults([]);
   return {
@@ -107,11 +110,12 @@ export function startSession(log: SessionLog, start: SessionStart, input: NewRow
   const running = runningSession(log);
   if (running && sessionStart(running) === start) {
     const others = stopAll(log, input.nowIso, running.row.id);
-    if (running.kind !== "feed" || !isPaused(running.row) || start === "bottle" || start === "sleep") return others;
+    if (running.kind !== "feed" || !isPaused(running.row) || (start !== "left" && start !== "right")) return others;
     return [...others, { kind: "feed", row: resumeFeed(running.row, start, input.nowIso) }];
   }
   const ended = stopAll(log, input.nowIso);
   if (start === "sleep") return [...ended, { kind: "sleep", row: startSleep(input) }];
+  if (start === "tummy") return [...ended, { kind: "tummy", row: startTummy(input) }];
   if (start === "bottle") {
     return [...ended, { kind: "feed", row: startBottleFeed({ ...input, ...latestBottleDefaults(log.feeds) }) }];
   }
@@ -131,7 +135,7 @@ export function moveSessionStart(session: Session, startedAt: string, nowIso: st
   const startMs = Date.parse(startedAt);
   if (!Number.isFinite(startMs) || startMs > Date.parse(nowIso)) return null;
   const updatedAt = nextStamp(session.row.updatedAt, nowIso);
-  if (session.kind === "sleep") return { kind: "sleep", row: { ...session.row, startedAt, updatedAt } };
+  if (session.kind !== "feed") return { kind: session.kind, row: { ...session.row, startedAt, updatedAt } };
   const [first, ...rest] = session.row.segments;
   if (!first) return { kind: "feed", row: { ...session.row, startedAt, updatedAt } };
   if (first.endedAt && startMs > Date.parse(first.endedAt)) return null;

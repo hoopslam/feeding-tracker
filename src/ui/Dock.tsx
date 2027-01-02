@@ -4,13 +4,14 @@ import { Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { endingSide, isPaused, otherSide } from "@/domain/feeds";
 import { isSessionPaused, sessionElapsedMs, sessionStart, type Session, type SessionStart } from "@/domain/session";
+import { QUICK_MINUTES } from "@/domain/tummy";
 import type { DiaperKind, Feed, Side } from "@/domain/types";
 import { formatTimer } from "@/i18n/format";
 import { useActions } from "@/state/actions";
-import { useT, type HomeTab } from "@/state/settings";
+import { useT, type EntryTab } from "@/state/settings";
 import { IconButton, Problem } from "@/ui/controls";
 import { folderFill, folderMuted, FolderTabs } from "@/ui/FolderTabs";
-import { BottleIcon, ChangeKindIcon, DiaperIcon, MinusIcon, PauseIcon, PlayIcon, PlusIcon, SleepIcon, StopIcon } from "@/ui/icons";
+import { ChangeKindIcon, MinusIcon, PauseIcon, PlayIcon, PlusIcon, StopIcon } from "@/ui/icons";
 import { Puffy } from "@/ui/Puffy";
 import { SessionGlyph } from "@/ui/SessionGlyph";
 import { Text } from "@/ui/text";
@@ -20,17 +21,12 @@ import { useNow } from "@/ui/useNow";
 
 const FEEDS: readonly SessionStart[] = ["left", "right", "bottle"];
 const CHANGES: readonly DiaperKind[] = ["pee", "poop", "both"];
-const PAST = [
-  { label: "pastFeed", path: "/feed/new", Icon: BottleIcon },
-  { label: "pastChange", path: "/diaper/new", Icon: DiaperIcon },
-  { label: "pastSleep", path: "/sleep/new", Icon: SleepIcon },
-] as const;
 const GLYPH = 54;
 
 /**
- * Home's folder: a tab for each kind, and under it the buttons that log that kind. All has the
- * ones that add a past entry. While a feed or sleep runs, its buttons turn into the timer. It is at the top, away from the tab bar, so
- * that neither is tapped by mistake.
+ * Home's folder: a tab for each kind, and under it the buttons that log that kind. While a timer
+ * runs, the buttons of its kind turn into it. It is at the top, away from the tab bar, so that
+ * neither is tapped by mistake.
  */
 export function Dock({
   tabs,
@@ -39,9 +35,9 @@ export function Dock({
   running,
   nextSide,
 }: {
-  tabs: readonly HomeTab[];
-  tab: HomeTab;
-  onTab: (tab: HomeTab) => void;
+  tabs: readonly EntryTab[];
+  tab: EntryTab;
+  onTab: (tab: EntryTab) => void;
   running: Session | null;
   nextSide: Side | null;
 }) {
@@ -59,7 +55,7 @@ export function Dock({
         ) : tab === "sleep" ? (
           <SleepButton />
         ) : (
-          <PastButtons sleep={tabs.includes("sleep")} />
+          <TummyButtons />
         )}
       </View>
     </View>
@@ -104,18 +100,27 @@ function SleepButton() {
   );
 }
 
-/** Each opens a form, so they are quieter than the buttons that log in one tap. */
-function PastButtons({ sleep }: { sleep: boolean }) {
-  const router = useRouter();
+/** A timer, and two lengths in one tap for when it is over and nothing was running. */
+function TummyButtons() {
   const colors = useColors();
+  const actions = useActions();
   const t = useT();
-  return PAST.filter(({ path }) => sleep || path !== "/sleep/new").map(({ label, path, Icon }) => (
-    <DockItem key={path} label={t(label)} onPress={() => router.push(path)}>
-      <Puffy size={GLYPH} fill={colors.control} lip={colors.controlLip}>
-        <Icon color={colors.text} size={26} />
-      </Puffy>
-    </DockItem>
-  ));
+  return (
+    <>
+      <DockItem label={t("start")} onPress={() => void actions.start("tummy")}>
+        <SessionGlyph start="tummy" size={GLYPH} />
+      </DockItem>
+      {QUICK_MINUTES.map((minutes) => (
+        <DockItem key={minutes} label={t("logMinutes", { minutes })} onPress={() => void actions.logTummy(minutes)}>
+          <Puffy size={GLYPH} fill={colors.tummy} lip={colors.tummyLip}>
+            <Text variant="title" tone="onAccent" allowFontScaling={false}>
+              {minutes}
+            </Text>
+          </Puffy>
+        </DockItem>
+      ))}
+    </>
+  );
 }
 
 /** What is running, in place of the buttons that started it. Tapping the time opens the entry. */

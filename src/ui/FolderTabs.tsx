@@ -1,17 +1,15 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { useT, type HomeTab } from "@/state/settings";
-import { BottleIcon, DiaperIcon, SleepIcon } from "@/ui/icons";
+import { useT, type EntryTab } from "@/state/settings";
+import { BottleIcon, DiaperIcon, SleepIcon, TummyIcon } from "@/ui/icons";
 import { Text, type Tone } from "@/ui/text";
 import { radius, space, useColors, type Colors } from "@/ui/theme";
 
-export type FolderKind = HomeTab;
-
 const LOOK = {
-  all: { Icon: null, fill: "surface", text: "text", muted: "textMuted" },
   feed: { Icon: BottleIcon, fill: "feedSoft", text: "feedText", muted: "feedMuted" },
   change: { Icon: DiaperIcon, fill: "changeSoft", text: "changeText", muted: "changeMuted" },
   sleep: { Icon: SleepIcon, fill: "sleepSoft", text: "sleepText", muted: "sleepMuted" },
+  tummy: { Icon: TummyIcon, fill: "tummySoft", text: "tummyText", muted: "tummyMuted" },
 } as const;
 
 /** Taller than the smallest touch target, because these are tapped often and one-handed. */
@@ -21,17 +19,17 @@ const TAB_HEIGHT = 56;
 const CLOSED_ALPHA = "80";
 
 /** The color of the open tab. The panel under the tabs has the same one. */
-export function folderFill(colors: Colors, kind: FolderKind): string {
+export function folderFill(colors: Colors, kind: EntryTab): string {
   return colors[LOOK[kind].fill];
 }
 
 /** The tone for quieter text on that color. */
-export function folderMuted(kind: FolderKind): Tone {
+export function folderMuted(kind: EntryTab): Tone {
   return LOOK[kind].muted;
 }
 
 /** Tabs along the top of a panel. The open one and the panel are one shape, like a paper folder. */
-export function FolderTabs<T extends FolderKind>({
+export function FolderTabs<T extends EntryTab>({
   tabs,
   tab,
   onTab,
@@ -41,7 +39,7 @@ export function FolderTabs<T extends FolderKind>({
   tab: T;
   onTab: (tab: T) => void;
   /** Said by screen readers on the tab whose timer runs. */
-  running?: FolderKind;
+  running?: EntryTab;
 }) {
   const colors = useColors();
   const t = useT();
@@ -65,7 +63,7 @@ export function FolderTabs<T extends FolderKind>({
               { backgroundColor: `${folderFill(colors, kind)}${selected ? "" : CLOSED_ALPHA}` },
             ]}
           >
-            {Icon ? <Icon color={colors[tone]} size={narrow ? 16 : 20} /> : null}
+            <Icon color={colors[tone]} size={narrow ? 16 : 20} />
             <Text variant={narrow ? "label" : "strong"} tone={tone} numberOfLines={1} maxFontSizeMultiplier={1.3}>
               {t(kind)}
             </Text>

@@ -1,5 +1,6 @@
 import { memo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 
 import { addDays, todayDateKey } from "@/domain/dates";
 import { dayMarks } from "@/domain/dayMarks";
@@ -20,7 +21,7 @@ const DAYS = 7;
 const LABEL = 54;
 const HOUR_LABEL = 44;
 const HOURS = [0, 6, 12, 18, 24];
-const KINDS = ["sleep", "feed", "change"] as const;
+const KINDS = ["sleep", "feed", "change", "tummy"] as const;
 type Kind = (typeof KINDS)[number];
 
 /**
@@ -29,7 +30,7 @@ type Kind = (typeof KINDS)[number];
  */
 export function RhythmCard({ baby }: { baby: Baby }) {
   const log = useLog();
-  const { locale, trackSleep } = useSettings();
+  const { locale, trackSleep, trackTummy } = useSettings();
   const colors = useColors();
   const t = useT();
   const now = useMinute();
@@ -39,7 +40,7 @@ export function RhythmCard({ baby }: { baby: Baby }) {
   const [hidden, setHidden] = useState<readonly Kind[]>([]);
   const newest = addDays(today, -DAYS * weeksBack);
   const days = Array.from({ length: DAYS }, (_, index) => addDays(newest, -index)).filter((day) => day >= baby.birthDate);
-  const kinds = KINDS.filter((kind) => trackSleep || kind !== "sleep");
+  const kinds = KINDS.filter((kind) => (trackSleep || kind !== "sleep") && (trackTummy || kind !== "tummy"));
   const shown = kinds.filter((kind) => !hidden.includes(kind));
   const day = picked && days.includes(picked) ? picked : newest;
   const oldest = days[days.length - 1] ?? newest;
@@ -53,6 +54,7 @@ export function RhythmCard({ baby }: { baby: Baby }) {
     totals.bottleMl > 0 ? `${Math.round(totals.bottleMl)} ml` : null,
     t("dayChanges", { count: totals.changes }),
     trackSleep ? t("dayAsleep", { time: formatSpan(totals.sleepMs, locale) }) : null,
+    trackTummy && totals.tummyMs > 0 ? t("dayTummy", { time: formatSpan(totals.tummyMs, locale) }) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -127,7 +129,7 @@ export function RhythmCard({ baby }: { baby: Baby }) {
   );
 }
 
-/** Sleep is a band, a feed a tall tick, and a change a dot, so they differ in shape and not only in color. */
+/** Sleep is a band, a feed a tall tick, a change a dot, and tummy time a triangle, so they differ in shape and not only in color. */
 const DayBar = memo(function DayBar({
   log,
   day,
@@ -178,10 +180,25 @@ const DayBar = memo(function DayBar({
             />
           ))
         : null}
+      {shown.includes("tummy")
+        ? marks.tummies.map((span) => (
+            <View key={span.id} style={[styles.tummy, { left: at((span.from + span.to) / 2) }]}>
+              <Triangle size={14} fill={colors.tummyMark} edge={colors.surface} />
+            </View>
+          ))
+        : null}
       {now ? <View style={[styles.now, { left: at((now - start) / 86_400_000), backgroundColor: colors.text }]} /> : null}
     </View>
   );
 });
+
+function Triangle({ size, fill, edge }: { size: number; fill: string; edge?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 14 14">
+      <Path d="M7 1.5L13 13H1Z" fill={fill} stroke={edge ?? fill} strokeWidth={1} strokeLinejoin="round" />
+    </Svg>
+  );
+}
 
 /** A legend entry that also hides its marks. */
 function Key({ kind, on, onPress }: { kind: Kind; on: boolean; onPress: () => void }) {
@@ -195,7 +212,11 @@ function Key({ kind, on, onPress }: { kind: Kind; on: boolean; onPress: () => vo
       onPress={onPress}
       style={[styles.key, { backgroundColor: colors.control, opacity: on ? 1 : 0.45 }]}
     >
-      <View style={[styles[`${kind}Key`], { backgroundColor: colors[`${kind}Mark`] }]} />
+      {kind === "tummy" ? (
+        <Triangle size={12} fill={colors.tummyMark} />
+      ) : (
+        <View style={[styles[`${kind}Key`], { backgroundColor: colors[`${kind}Mark`] }]} />
+      )}
       <Text variant="label">{t(kind)}</Text>
     </Pressable>
   );
@@ -216,6 +237,7 @@ const styles = StyleSheet.create({
   sleep: { position: "absolute", top: 5, bottom: 5, borderRadius: 4 },
   feed: { position: "absolute", top: 0, bottom: 0, minWidth: 6, borderRadius: 3, borderWidth: 1 },
   change: { position: "absolute", top: 9, width: 10, height: 10, marginLeft: -5, borderRadius: radius.round, borderWidth: 1 },
+  tummy: { position: "absolute", bottom: 0, marginLeft: -7 },
   now: { position: "absolute", top: 0, bottom: 0, width: 2, marginLeft: -1 },
   hours: { height: 18, marginLeft: LABEL, minHeight: TOUCH / 2 },
   hour: { position: "absolute", width: HOUR_LABEL, marginLeft: -HOUR_LABEL / 2, textAlign: "center", fontSize: 11 },

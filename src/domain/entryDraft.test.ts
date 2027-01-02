@@ -6,15 +6,20 @@ import {
   applyFeedDraft,
   applyRunningFeedDraft,
   applyRunningSleepDraft,
+  applyRunningTummyDraft,
   applySleepDraft,
+  applyTummyDraft,
   diaperDraft,
   feedDraft,
+  onEarlierDay,
   parseBottleMl,
   pastFeedDraft,
   sleepDraft,
+  tummyDraft,
 } from "@/domain/entryDraft";
 import { pauseFeed, resumeFeed, startBottleFeed, startBreastFeed, stopFeed } from "@/domain/feeds";
 import { startSleep } from "@/domain/sleep";
+import { finishedTummy, startTummy } from "@/domain/tummy";
 
 const at = (hour: number, minute: number, second = 0) => new Date(2026, 10, 10, hour, minute, second).toISOString();
 const ids = { id: "row", householdId: "house", babyId: "baby" };
@@ -142,5 +147,54 @@ describe("editing while the timer runs", () => {
     const sleep = startSleep({ ...ids, nowIso: at(11, 0) });
     const { row } = applyRunningSleepDraft(sleep, { ...sleepDraft(sleep), start: { date: "2026-11-10", time: "10:45" } }, NOW);
     expect(row).toMatchObject({ startedAt: at(10, 45), endedAt: null });
+  });
+});
+
+describe("tummy time", () => {
+  const tummy = { ...startTummy({ ...ids, nowIso: at(9, 0, 17) }), endedAt: at(9, 4, 50) };
+  const edit = (change: Partial<ReturnType<typeof tummyDraft>>) => applyTummyDraft(tummy, { ...tummyDraft(tummy), ...change }, NOW);
+
+  it("keeps its length to the second until the minutes change", () => {
+    expect(tummyDraft(tummy).minutes).toBe("5");
+    expect(edit({ note: " on dad " }).row).toMatchObject({ startedAt: tummy.startedAt, endedAt: tummy.endedAt, note: "on dad" });
+    expect(edit({ start: { date: "2026-11-10", time: "08:00" } }).row).toMatchObject({ startedAt: at(8, 0), endedAt: at(8, 4, 33) });
+    expect(edit({ minutes: "7" }).row).toMatchObject({ startedAt: tummy.startedAt, endedAt: at(9, 7, 17) });
+  });
+
+  it("takes 1 to 120 minutes, and ends by now", () => {
+    for (const minutes of ["", "0", "121"]) expect(edit({ minutes }).error).toBe("invalidTummyMinutes");
+    expect(edit({ start: { date: "2026-11-10", time: "11:58" } }).error).toBe("endsInFuture");
+    expect(edit({ start: { date: "2026-11-10", time: "12:30" } }).error).toBe("futureDate");
+  });
+
+  it("moves the start while the timer runs", () => {
+    const running = startTummy({ ...ids, nowIso: at(11, 50) });
+    const { row } = applyRunningTummyDraft(running, { ...tummyDraft(running), start: { date: "2026-11-10", time: "11:45" } }, NOW);
+    expect(row).toMatchObject({ startedAt: at(11, 45), endedAt: null });
+  });
+});
+
+describe("adding to an earlier day", () => {
+  const day = "2026-11-08";
+
+  it("fills in the day, and will not save until a time is picked", () => {
+    const sleep = { ...startSleep({ ...ids, nowIso: NOW }), endedAt: NOW };
+    const draft = onEarlierDay(sleepDraft(sleep), day);
+    expect(draft).toEqual({ start: { date: day, time: "" }, end: { date: day, time: "" } });
+    expect(applySleepDraft(sleep, draft, NOW).error).toBe("invalidDate");
+    expect(applySleepDraft(sleep, { ...draft, start: { date: day, time: "09:00" } }, NOW).error).toBe("invalidDate");
+
+    const diaper = createDiaper({ ...ids, nowIso: NOW, kind: "pee" });
+    expect(applyDiaperDraft(diaper, onEarlierDay(diaperDraft(diaper), day), NOW).error).toBe("invalidDate");
+    const tummy = finishedTummy({ ...ids, nowIso: NOW }, 5);
+    expect(applyTummyDraft(tummy, onEarlierDay(tummyDraft(tummy), day), NOW).error).toBe("invalidDate");
+  });
+
+  it("does not ask for a bottle's end", () => {
+    const blank = startBreastFeed({ ...ids, side: "left", nowIso: NOW });
+    const draft = { ...onEarlierDay(pastFeedDraft([], NOW), day), kind: "bottle" as const };
+    expect(applyFeedDraft(blank, draft, NOW, true).error).toBe("invalidDate");
+    const at9 = new Date(2026, 10, 8, 9).toISOString();
+    expect(applyFeedDraft(blank, { ...draft, start: { date: day, time: "09:00" } }, NOW, true).row).toMatchObject({ startedAt: at9, endedAt: at9 });
   });
 });

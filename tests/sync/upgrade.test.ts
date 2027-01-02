@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migrate } from "@/data/schema";
 
 import { openNodeDatabase } from "../support/nodeDatabase";
-import { createPhone } from "../support/phone";
+import { createPair, createPhone } from "../support/phone";
 import { startServer, value, type TestServer } from "../support/server";
 
 const SCHEMA = readFileSync(new URL("../support/phone-1.3.38.sql", import.meta.url), "utf8");
@@ -83,9 +83,25 @@ describe("upgrading a 1.3.38 phone", () => {
     expect(version()).toBe(1);
     expect(sqlite.prepare("pragma table_info(outbox)").all().map((row) => row.name)).not.toContain("version");
     await migrate(db);
-    expect(version()).toBe(2);
+    expect(version()).toBe(3);
     await migrate(db);
-    expect(version()).toBe(2);
+    expect(version()).toBe(3);
+  });
+
+  it("receives tummy times a partner logged before this phone was updated", async () => {
+    const { mom, dad, household, baby } = await createPair(server);
+    const { id } = await mom.startTummy({ endedAt: mom.nowIso() });
+    await mom.addDiaper();
+    await mom.sync();
+    await dad.sync();
+    // Dad's phone as 1.7.0 left it: no table, and a cursor past the rows it could not store.
+    await dad.db.execAsync("drop table tummy_times; pragma user_version = 2");
+    expect(await dad.store.getSetting(`syncRevision:${household}`)).not.toBe("0");
+    const updated = await createPhone(server, { db: dad.db });
+    updated.signIn(dad.status.userId);
+    expect(await updated.sync()).toMatchObject({ phase: "idle", pending: 0 });
+    expect(await updated.repository.listTummies(baby.id)).toMatchObject([{ id }]);
+    expect(await updated.repository.listDiapers(baby.id)).toHaveLength(1);
   });
 
   it("keeps weigh-ins from a build that stored a source with each", async () => {

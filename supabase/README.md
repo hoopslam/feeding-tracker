@@ -16,8 +16,9 @@ Apply each file in `migrations/` once, in name order.
 | `20261227090000_sync_revisions` | A revision per household, which the app pulls by |
 | `20261227100000_household_security` | Stronger invites, leaving and removing members, tighter grants, same-household baby references |
 | `20261227110000_partner_notifications` | Push tokens and the notification job queue |
+| `20270102090000_tummy_times` | Tummy time, and its partner notification |
 
-Apply `20261227090000` and `20261227100000` before installing an app build that needs them. Without them the new app shows a sync error, keeps every edit in its queue, and catches up once they are applied. Older app builds keep working after all three.
+Apply `20261227090000` and `20261227100000` before installing an app build that needs them. Without them the new app shows a sync error, keeps every edit in its queue, and catches up once they are applied. Older app builds keep working after all three. The same goes for `20270102090000`. If the notification worker runs, update it before applying that one, because it holds the words for the new kind.
 
 `20261227090000` takes a short exclusive lock on the synced tables while it numbers existing rows. `20261227100000` prints a warning if an existing row points at a baby in another household; the rest of the migration still applies.
 

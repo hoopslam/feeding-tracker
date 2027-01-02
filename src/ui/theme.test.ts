@@ -8,13 +8,13 @@ import { migrateTheme, palette, type Colors } from "@/ui/theme";
 type Pair = [foreground: keyof Colors, background: keyof Colors];
 
 const TEXT: Pair[] = [
-  ...(["text", "textMuted", "feedText", "changeText", "sleepText", "danger"] as const).flatMap(
+  ...(["text", "textMuted", "feedText", "changeText", "sleepText", "tummyText", "danger"] as const).flatMap(
     (foreground): Pair[] => [
       [foreground, "bg"],
       [foreground, "surface"],
     ],
   ),
-  ...(["feed", "change", "sleep"] as const).flatMap((kind): Pair[] => [
+  ...(["feed", "change", "sleep", "tummy"] as const).flatMap((kind): Pair[] => [
     ["text", `${kind}Soft`],
     [`${kind}Muted`, `${kind}Soft`],
     // A closed tab is its fill at half strength over the screen.
@@ -24,6 +24,7 @@ const TEXT: Pair[] = [
   ["onAccent", "feed"],
   ["onAccent", "change"],
   ["onAccent", "sleep"],
+  ["onAccent", "tummy"],
   ["onPill", "pill"],
   ["text", "control"],
   ["danger", "dangerSoft"],
@@ -38,9 +39,11 @@ const TEXT: Pair[] = [
 const GRAPHICS: Pair[] = [
   ["feed", "pill"],
   ["sleep", "pill"],
+  ["tummy", "pill"],
   ["changeDirty", "surface"],
   ["changeMark", "surface"],
   ["sleepMark", "surface"],
+  ["tummyMark", "surface"],
 ];
 
 describe.each(["day", "night"] as const)("%s contrast", (theme) => {

@@ -6,6 +6,7 @@ import SettingsScreen from "@/app/(tabs)/settings";
 import { addDays, localDateTimeToIso, todayDateKey } from "@/domain/dates";
 import { createDiaper } from "@/domain/diapers";
 import { startSleep } from "@/domain/sleep";
+import { finishedTummy } from "@/domain/tummy";
 import { memoryRepository, resetRepository, seed } from "@/test/memoryRepository";
 import { renderApp } from "@/test/renderApp";
 
@@ -63,4 +64,27 @@ it("saves the track sleep switch", async () => {
   if (!off) throw new Error("no switch");
   await fireEvent.press(off);
   await waitFor(async () => expect(await memoryRepository.getSetting("trackSleep")).toBe("off"));
+});
+
+describe("tummy time", () => {
+  const play = () => seed.tummies(finishedTummy(row("t", yesterday("15:00")), 6));
+
+  it("is in the rhythm, the trends, and the totals", async () => {
+    play();
+    await renderApp(<DataScreen />);
+    expect(screen.getByLabelText("Tummy time: 0m")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "Yesterday" }));
+    expect(screen.getByText("Feeds 0 · Changes 0 · Asleep 2h · Tummy time 6m")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("tab", { name: "Tummy" }));
+    expect(screen.getByLabelText("Tummy time per day: 6m")).toBeTruthy();
+    expect(screen.getByText("of tummy time")).toBeTruthy();
+  });
+
+  it("is left out when it is not tracked", async () => {
+    play();
+    seed.setting("trackTummy", "off");
+    await renderApp(<DataScreen />);
+    expect(screen.queryAllByText(/tummy/i)).toEqual([]);
+    expect(screen.queryByLabelText(/tummy/i)).toBeNull();
+  });
 });

@@ -18,7 +18,7 @@ import { useMinute } from "@/ui/useNow";
 
 export default function SettingsScreen() {
   const { baby } = useLog();
-  const { locale, weightUnit, trackSleep, setLocale, setWeightUnit, setTrackSleep } = useSettings();
+  const { locale, weightUnit, trackSleep, trackTummy, setLocale, setWeightUnit, setTrackSleep, setTrackTummy } = useSettings();
   const account = useAccount();
   const actions = useActions();
   const t = useT();
@@ -62,6 +62,18 @@ export default function SettingsScreen() {
             label={t("trackSleep")}
             value={trackSleep ? "on" : "off"}
             onChange={(next) => void actions.attempt(() => setTrackSleep(next === "on"))}
+            options={[
+              { value: "off", label: t("off") },
+              { value: "on", label: t("on") },
+            ]}
+          />
+        </Section>
+        <Section title={t("trackTummy")}>
+          <Muted>{t("trackTummyHint")}</Muted>
+          <Choice
+            label={t("trackTummy")}
+            value={trackTummy ? "on" : "off"}
+            onChange={(next) => void actions.attempt(() => setTrackTummy(next === "on"))}
             options={[
               { value: "off", label: t("off") },
               { value: "on", label: t("on") },

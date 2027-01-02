@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createDiaper } from "@/domain/diapers";
 import { startBreastFeed, stopFeed } from "@/domain/feeds";
 import { startSleep } from "@/domain/sleep";
+import { finishedTummy } from "@/domain/tummy";
 import { buildTimeline, sinceLast } from "@/domain/timeline";
 
 const at = (day: number, hour: number) => new Date(2026, 10, day, hour).toISOString();
@@ -15,14 +16,20 @@ const log = {
   ],
   diapers: [createDiaper({ ...ids("diaper-1", at(10, 7)), kind: "pee" })],
   sleeps: [{ ...startSleep(ids("sleep-1", at(9, 23))), endedAt: at(10, 6) }],
+  tummies: [finishedTummy(ids("tummy-1", at(10, 7)), 5)],
 };
 
 describe("timeline", () => {
-  it("merges every kind newest first and marks where a day begins", () => {
-    const rows = buildTimeline(log);
-    expect(rows.map((row) => row.id)).toEqual(["feed-2", "diaper-1", "sleep-1", "feed-1"]);
-    expect(rows.map((row) => row.opensDay)).toEqual([true, false, true, false]);
-    expect(rows.every((row) => row.gapMs == null)).toBe(true);
+  it("lists the newest first and marks where a day begins", () => {
+    const rows = buildTimeline(log, "feed");
+    expect(rows.map((row) => row.id)).toEqual(["feed-2", "feed-1"]);
+    expect(rows.map((row) => row.opensDay)).toEqual([true, true]);
+  });
+
+  it("counts from the end of tummy time, for a day", () => {
+    const [row] = buildTimeline(log, "tummy");
+    expect(row && sinceLast(row.item, Date.parse(at(10, 9)))).toEqual({ ms: 2 * 3_600_000, stale: false });
+    expect(row && sinceLast(row.item, Date.parse(at(11, 8)))?.stale).toBe(true);
   });
 
   it("lists one kind with start-to-start gaps", () => {

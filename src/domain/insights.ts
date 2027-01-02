@@ -1,7 +1,7 @@
 import { addDays, localDateKey, localDayIsoRange } from "@/domain/dates";
 import { sideTotalsMs } from "@/domain/feeds";
 import type { ActivityLog } from "@/domain/session";
-import { feedStarts, sleepSpans } from "@/domain/stats";
+import { feedStarts, sleepSpans, tummySpans } from "@/domain/stats";
 
 /**
  * What the Data screen picks out of the log: today against a usual day, when the next feed is
@@ -21,6 +21,7 @@ export type Totals = {
   /** Diapers, so one that was both counts once. */
   changes: number;
   sleepMs: number;
+  tummyMs: number;
 };
 
 type Metric = keyof Totals;
@@ -31,12 +32,15 @@ export type Usual = { [Key in Metric]: number | null };
 function totaller(log: ActivityLog, nowMs: number): (fromMs: number, toMs: number) => Totals {
   const starts = feedStarts(log.feeds);
   const sleeps = sleepSpans(log.sleeps, nowMs);
+  const tummies = tummySpans(log.tummies, nowMs);
+  const within = (spans: typeof sleeps, fromMs: number, toMs: number) =>
+    spans.reduce((sum, span) => sum + Math.max(0, Math.min(span.to, toMs) - Math.max(span.from, fromMs)), 0);
   return (fromMs, toMs) => {
     const inside = (iso: string) => {
       const ms = Date.parse(iso);
       return ms >= fromMs && ms < toMs;
     };
-    const total: Totals = { feeds: 0, bottleMl: 0, breastMs: 0, wet: 0, dirty: 0, changes: 0, sleepMs: 0 };
+    const total: Totals = { feeds: 0, bottleMl: 0, breastMs: 0, wet: 0, dirty: 0, changes: 0, sleepMs: 0, tummyMs: 0 };
     total.feeds = starts.filter((start) => start >= fromMs && start < toMs).length;
     for (const feed of log.feeds) {
       if (!inside(feed.startedAt)) continue;
@@ -52,7 +56,8 @@ function totaller(log: ActivityLog, nowMs: number): (fromMs: number, toMs: numbe
       if (row.kind !== "poop") total.wet += 1;
       if (row.kind !== "pee") total.dirty += 1;
     }
-    for (const span of sleeps) total.sleepMs += Math.max(0, Math.min(span.to, toMs) - Math.max(span.from, fromMs));
+    total.sleepMs = within(sleeps, fromMs, toMs);
+    total.tummyMs = within(tummies, fromMs, toMs);
     return total;
   };
 }
@@ -94,6 +99,7 @@ export function todayAndUsual(log: ActivityLog, nowMs: number, birthDate: string
       dirty: usual("dirty"),
       changes: usual("changes"),
       sleepMs: usual("sleepMs"),
+      tummyMs: usual("tummyMs"),
     },
   };
 }
@@ -151,6 +157,7 @@ export function soFar(log: ActivityLog, nowMs: number): (Totals & { since: strin
   const times = [
     ...log.feeds.map((row) => row.startedAt),
     ...log.sleeps.map((row) => row.startedAt),
+    ...log.tummies.map((row) => row.startedAt),
     ...log.diapers.map((row) => row.at),
   ].map((iso) => Date.parse(iso));
   if (times.length === 0) return null;
