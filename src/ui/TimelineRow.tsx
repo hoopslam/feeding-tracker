@@ -2,9 +2,10 @@ import { memo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import type { ActivityItem, TimelineRow as Row } from "@/domain/timeline";
-import { formatClock, formatDayHeading, formatSpan } from "@/i18n/format";
+import { formatClock, formatSpan } from "@/i18n/format";
 import { usePeople } from "@/state/account";
 import { useSettings, useT } from "@/state/settings";
+import { DayHeader } from "@/ui/DayHeader";
 import { describeEntry, entryPath, glyphFor, isRunning } from "@/ui/describe";
 import { folderFill } from "@/ui/FolderTabs";
 import { MoreIcon } from "@/ui/icons";
@@ -18,13 +19,11 @@ const GLYPH = 32;
 export const TimelineRow = memo(function TimelineRow({
   row,
   today,
-  since = null,
   onOpen,
 }: {
   row: Row;
+  /** Its own heading is at the top of the list, with or without entries. */
   today: string;
-  /** Time since this entry, in large type above it. Home sets it on the newest row. */
-  since?: string | null;
   onOpen: (path: string) => void;
 }) {
   const { locale } = useSettings();
@@ -38,16 +37,7 @@ export const TimelineRow = memo(function TimelineRow({
   const rail = <View style={[styles.rail, { backgroundColor: colors.outline }]} />;
   return (
     <View>
-      {row.opensDay ? (
-        <Text variant="heading" accessibilityRole="header" style={styles.day}>
-          {formatDayHeading(row.day, today, locale)}
-        </Text>
-      ) : null}
-      {since ? (
-        <Text variant="title" numberOfLines={1} adjustsFontSizeToFit style={styles.since}>
-          {since}
-        </Text>
-      ) : null}
+      {row.opensDay && row.day !== today ? <DayHeader day={row.day} today={today} kind={kind} /> : null}
       {row.gapMs != null ? (
         <View style={styles.gap}>
           <View style={styles.time} />
@@ -95,14 +85,12 @@ function useLoggedBy(item: ActivityItem): string | null {
   const { members, userId } = usePeople();
   const t = useT();
   if (members.length < 2) return null;
-  const { createdBy } = item.kind === "feed" ? item.feed : item.kind === "diaper" ? item.diaper : item.sleep;
+  const { createdBy } = item.kind === "feed" ? item.feed : item.kind === "diaper" ? item.diaper : item.kind === "sleep" ? item.sleep : item.tummy;
   if (!createdBy || createdBy === userId) return t("you");
   return members.find((member) => member.userId === createdBy)?.displayName ?? t("formerMember");
 }
 
 const styles = StyleSheet.create({
-  day: { marginTop: space.l, marginBottom: space.xs },
-  since: { marginTop: space.xs, marginBottom: space.s },
   row: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: space.m, paddingVertical: space.xs },
   time: { width: 72, textAlign: "right" },
   bubble: {

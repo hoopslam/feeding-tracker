@@ -4,7 +4,7 @@ import { formatNumber, formatSpan } from "@/i18n/format";
 
 export type WeekRow = {
   /** The Data folder it belongs in. */
-  tab: "feed" | "change" | "sleep";
+  tab: "feed" | "change" | "sleep" | "tummy";
   label: string;
   value: string;
   /** Against the seven days before, such as `+20m`. Null when either week has no value. */
@@ -38,6 +38,9 @@ const ROWS: readonly { key: Key; label: MessageKey; format: Format; tab: WeekRow
   { key: "awakeMsPerDay", label: "statAwakePerDay", format: span, tab: "sleep" },
   { key: "longestAwakeMs", label: "statLongestAwake", format: span, tab: "sleep" },
   { key: "awakeGapMs", label: "statAwake", format: span, tab: "sleep" },
+  { key: "tummyMsPerDay", label: "statTummy", format: span, tab: "tummy" },
+  { key: "tummiesPerDay", label: "statTummies", format: count, tab: "tummy" },
+  { key: "tummyLengthMs", label: "statTummyLength", format: span, tab: "tummy" },
 ];
 
 /** These need complete days of sleep, and say so when there are too few. */
@@ -47,9 +50,9 @@ const NEEDS_FULL_DAYS: readonly Key[] = ["sleepMsPerDay", "awakeMsPerDay"];
 export function weekRows(
   week: WeekStats,
   before: WeekStats,
-  { trackSleep, locale, t }: { trackSleep: boolean; locale: Locale; t: Translate },
+  { trackSleep, trackTummy, locale, t }: { trackSleep: boolean; trackTummy: boolean; locale: Locale; t: Translate },
 ): WeekRow[] {
-  const shown = ROWS.filter((row) => trackSleep || row.tab !== "sleep");
+  const shown = ROWS.filter((row) => (trackSleep || row.tab !== "sleep") && (trackTummy || row.tab !== "tummy"));
   if (shown.every(({ key }) => week[key] == null)) return [];
   return shown.flatMap(({ key, label, format, tab }): WeekRow[] => {
     const value = week[key];

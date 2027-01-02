@@ -9,7 +9,7 @@ beforeAll(async () => {
 });
 afterAll(() => server.close());
 
-const TABLES = ["babies", "feeds", "weights", "heights", "diapers", "sleeps", "vaccine_records", "todos"];
+const TABLES = ["babies", "feeds", "weights", "heights", "diapers", "sleeps", "tummy_times", "vaccine_records", "todos"];
 const count = (user: string, table: string) =>
   server.as(user, (tx) => value<number>(tx, `select count(*)::int from public.${table}`));
 
@@ -92,6 +92,30 @@ describe("row access", () => {
     const mine = await createFamily(server);
     const theirs = await createFamily(server);
     await expect(addDiaper(server, mine.owner, mine.household, theirs.baby)).rejects.toThrow(/baby_household_fkey/);
+  });
+});
+
+describe("tummy times", () => {
+  const add = (user: string, household: string, baby: string, by = user) =>
+    server.as(user, (tx) =>
+      tx.query(
+        `insert into public.tummy_times (id, household_id, baby_id, started_at, created_by)
+         values (gen_random_uuid(), $1, $2, now(), $3) returning id, revision`,
+        [household, baby, by],
+      ),
+    );
+
+  it("follow the same rules as every other entry", async () => {
+    const mine = await createFamily(server);
+    const theirs = await createFamily(server);
+    expect((await add(mine.owner, mine.household, mine.baby)).rows).toMatchObject([{ revision: 2 }]);
+    expect(await count(mine.caregiver, "tummy_times")).toBe(1);
+    expect(await count(theirs.owner, "tummy_times")).toBe(0);
+    await expect(add(theirs.owner, mine.household, mine.baby)).rejects.toThrow(/row-level security/);
+    await expect(add(mine.caregiver, mine.household, mine.baby, mine.owner)).rejects.toThrow(/row-level security/);
+    await expect(add(mine.owner, mine.household, theirs.baby)).rejects.toThrow(/baby_household_fkey/);
+    const touched = await server.as(theirs.owner, (tx) => tx.query("update public.tummy_times set note = 'x' returning id"));
+    expect(touched.rows).toEqual([]);
   });
 });
 

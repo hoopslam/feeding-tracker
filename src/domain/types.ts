@@ -82,6 +82,9 @@ export type Sleep = {
   createdBy?: string | null;
 };
 
+/** Time on the tummy while awake. A start and an end, as a sleep has. */
+export type TummyTime = Sleep;
+
 export type HeightEntry = {
   id: string;
   householdId: string;

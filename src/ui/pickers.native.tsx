@@ -35,11 +35,12 @@ export function DatePicker({ label, value, onChange, min }: DatePickerProps) {
 export function TimePicker({ label, value, onChange }: TimePickerProps) {
   const { locale } = useSettings();
   const [open, setOpen] = useState(false);
-  const at = localDateTimeToIso(todayDateKey(), value);
+  const at = value ? localDateTimeToIso(todayDateKey(), value) : null;
+  const t = useT();
   return (
-    <PickerField label={label} shown={formatClock(at, locale)} open={open} onOpen={setOpen}>
+    <PickerField label={label} shown={at ? formatClock(at, locale) : t("chooseTime")} open={open} onOpen={setOpen}>
       <DateTimePicker
-        value={new Date(at)}
+        value={at ? new Date(at) : new Date()}
         mode="time"
         display={Platform.OS === "ios" ? "spinner" : "default"}
         onChange={(event, date) => {

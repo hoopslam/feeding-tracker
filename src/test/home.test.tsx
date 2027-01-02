@@ -4,6 +4,8 @@ import { Alert } from "react-native";
 import HomeScreen from "@/app/(tabs)/index";
 import DiaperScreen from "@/app/diaper/[id]";
 import FeedScreen from "@/app/feed/[id]";
+import TummyScreen from "@/app/tummy/[id]";
+import { addDays, localDateTimeToIso, todayDateKey } from "@/domain/dates";
 import { createDiaper } from "@/domain/diapers";
 import { startBottleFeed, startBreastFeed, stopFeed } from "@/domain/feeds";
 import { startSleep } from "@/domain/sleep";
@@ -206,7 +208,7 @@ describe("the floating timer on Home", () => {
     seed.feeds(fed("f", 10, null, "left"));
     await renderApp(home);
     expect(screen.getAllByRole("button", { name: "Stop" })).toHaveLength(2);
-    for (const tab of ["Change", "Sleep", "All"]) {
+    for (const tab of ["Change", "Sleep", "Tummy"]) {
       await show(tab);
       expect(screen.getByRole("button", { name: /^Left, 10:/ })).toBeTruthy();
       expect(screen.getAllByRole("button", { name: "Stop" })).toHaveLength(1);
@@ -298,29 +300,96 @@ it("edits a change in the change color, and a feed without asking which side was
   expect(screen.queryByText("Right first")).toBeNull();
 });
 
-describe("the All tab", () => {
-  it("is last, lists every kind, and is remembered", async () => {
-    seed.feeds(fed("f", 72, 63));
-    seed.diapers(createDiaper({ ...row("d", ago(40)), kind: "pee" }));
-    seed.sleeps(slept(206, 125));
-    const view = await renderApp(home);
-    expect(screen.getAllByRole("tab").map((tab) => tab.props.accessibilityLabel)).toEqual(["Feed", "Change", "Sleep", "All"]);
-    await show("All");
-    for (const text of ["Wet", "Right 9m", "Sleep 1h 21m"]) expect(screen.getByText(text)).toBeTruthy();
-    expect(screen.queryByText(/since last/)).toBeNull();
-    await view.unmount();
+describe("the Tummy tab", () => {
+  it("is the fourth one, and replaces the All tab an older build may have saved", async () => {
+    seed.setting("homeTab", "all");
     await renderApp(home);
-    expect(screen.getByText("Wet")).toBeTruthy();
-    expect(screen.getByText("Right 9m")).toBeTruthy();
+    expect(screen.getAllByRole("tab").map((tab) => tab.props.accessibilityLabel)).toEqual(["Feed", "Change", "Sleep", "Tummy"]);
+    expect(screen.getByRole("tab", { name: "Feed" }).props.accessibilityState).toMatchObject({ selected: true });
   });
 
-  it("adds a past entry", async () => {
+  it("times tummy time, and ends a feed that was running", async () => {
+    seed.feeds(fed("f", 10, null));
     await renderApp(home);
-    await show("All");
-    for (const [name, path] of [["Past feed", "/feed/new"], ["Past change", "/diaper/new"], ["Past sleep", "/sleep/new"]] as const) {
+    await show("Tummy");
+    await press("Start");
+    await screen.findByRole("tab", { name: "Tummy, In progress" });
+    expect(saved.feeds()[0]?.endedAt).not.toBeNull();
+    expect(saved.tummies()).toMatchObject([{ endedAt: null }]);
+    await press("Stop");
+    expect(await screen.findByRole("button", { name: "Start" })).toBeTruthy();
+    expect(saved.tummies()[0]?.endedAt).not.toBeNull();
+  });
+
+  it("logs a length in one tap, without touching a running sleep, and adds up the day", async () => {
+    jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"], now: new Date(2026, 10, 10, 15) });
+    try {
+      seed.sleeps(slept(30, null));
+      await renderApp(home);
+      await show("Tummy");
+      await press("Log 3 min");
+      await screen.findByText("3m today");
+      expect(screen.getByText("once, last one 0m ago")).toBeTruthy();
+      await press("Log 5 min");
+      await screen.findByText("8m today");
+      expect(screen.getByText("2 times, last one 0m ago")).toBeTruthy();
+      expect(saved.sleeps()).toMatchObject([{ endedAt: null }]);
+      expect(saved.tummies().map((each) => Date.parse(each.endedAt ?? "") - Date.parse(each.startedAt))).toEqual([3 * MINUTE, 5 * MINUTE]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("is hidden when it is not tracked, unless a partner's is running", async () => {
+    seed.setting("trackTummy", "off");
+    seed.setting("homeTab", "tummy");
+    const view = await renderApp(home);
+    expect(screen.queryByRole("tab", { name: "Tummy" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Bottle" })).toBeTruthy();
+    await view.unmount();
+    seed.tummies(startSleep(row("t", ago(2))));
+    await renderApp(home);
+    expect(screen.getByRole("tab", { name: "Tummy, In progress" })).toBeTruthy();
+  });
+});
+
+describe("adding to a day", () => {
+  const day = (back: number) => addDays(todayDateKey(), -back);
+  const noon = (back: number) => localDateTimeToIso(day(back), "12:00");
+
+  it("has a button on every day, and always one for today", async () => {
+    seed.diapers(createDiaper({ ...row("d1", noon(1)), kind: "pee" }), createDiaper({ ...row("d3", noon(3)), kind: "pee" }));
+    await renderApp(home);
+    for (const [tab, name, path] of [
+      ["Feed", "Add a feed, Today", "/feed/new"],
+      ["Sleep", "Add a sleep, Today", "/sleep/new"],
+      ["Tummy", "Add tummy time, Today", "/tummy/new"],
+      ["Change", "Add a change, Today", "/diaper/new"],
+    ] as const) {
+      await show(tab);
       await press(name);
       expect(router.push).toHaveBeenLastCalledWith(path);
     }
+    await press("Add a change, Yesterday");
+    expect(router.push).toHaveBeenLastCalledWith(`/diaper/new?day=${day(1)}`);
+    expect(screen.getAllByRole("button", { name: /^Add a change/ })).toHaveLength(3);
+  });
+
+  it("opens on that day and saves only once a time is picked", async () => {
+    router.params = { id: "new", day: day(2) };
+    await renderApp(<DiaperScreen />);
+    await press("Save");
+    expect(await screen.findByText("Check the date and time.")).toBeTruthy();
+    expect(saved.diapers()).toEqual([]);
+    expect(screen.getByRole("button", { name: "Changed at, Time" }).props.accessibilityValue).toEqual({ text: "Choose a time" });
+  });
+
+  it("starts from now when it is for today", async () => {
+    router.params = { id: "new" };
+    await renderApp(<TummyScreen />);
+    expect(screen.getByLabelText("Minutes").props.value).toBe("5");
+    await press("Save");
+    await waitFor(() => expect(saved.tummies()).toHaveLength(1));
   });
 });
 

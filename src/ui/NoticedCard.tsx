@@ -106,7 +106,7 @@ export function NoticedCard({ baby }: { baby: Baby }) {
 /** Everything since the first entry, in numbers worth telling someone about. */
 export function SoFarCard() {
   const log = useLog();
-  const { locale, trackSleep } = useSettings();
+  const { locale, trackSleep, trackTummy } = useSettings();
   const t = useT();
   const now = useMinute();
   const total = soFar(log, now);
@@ -127,6 +127,7 @@ export function SoFarCard() {
           value: total.sleepMs >= 2 * DAY_MS ? t("days", { count: formatNumber(total.sleepMs / DAY_MS) }) : formatSpan(total.sleepMs, locale),
         }
       : null,
+    trackTummy && total.tummyMs > 0 ? { label: t("soFarTummy"), value: formatSpan(total.tummyMs, locale) } : null,
   ].filter((cell) => cell != null);
   return (
     <Card>

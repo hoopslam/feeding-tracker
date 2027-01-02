@@ -15,6 +15,7 @@ const COPY: Record<Mood, { title: MessageKey; hint: MessageKey }> = {
   happy: { title: "moodHappy", hint: "moodHappyHint" },
   feeding: { title: "moodFeeding", hint: "moodFeedingHint" },
   sleeping: { title: "moodSleeping", hint: "moodSleepingHint" },
+  tummy: { title: "moodTummy", hint: "moodTummyHint" },
 };
 
 /** A photo for each thing the baby does. Each card shows what Home would show. */

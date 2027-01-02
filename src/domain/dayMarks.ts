@@ -7,6 +7,7 @@ import type { DiaperKind } from "@/domain/types";
 type DayMarks = {
   feeds: { id: string; from: number; to: number }[];
   sleeps: { id: string; from: number; to: number }[];
+  tummies: { id: string; from: number; to: number }[];
   changes: { id: string; at: number; kind: DiaperKind }[];
 };
 
@@ -28,6 +29,7 @@ export function dayMarks(log: ActivityLog, day: string, nowMs: number): DayMarks
   return {
     feeds: spans(log.feeds),
     sleeps: spans(log.sleeps),
+    tummies: spans(log.tummies),
     changes: log.diapers
       .filter((row) => localDateKey(row.at) === day)
       .map((row) => ({ id: row.id, at: fraction(Date.parse(row.at)), kind: row.kind })),

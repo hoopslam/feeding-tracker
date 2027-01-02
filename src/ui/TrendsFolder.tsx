@@ -16,25 +16,26 @@ import { radius, space, useColors } from "@/ui/theme";
 import { useMinute } from "@/ui/useNow";
 import { useWeek } from "@/ui/useWeek";
 
-const TABS: readonly EntryTab[] = ["feed", "change", "sleep"];
+const TABS: readonly EntryTab[] = ["feed", "change", "sleep", "tummy"];
 
 /** One kind at a time, in the same folder as Home: its days as bars, then its week in numbers. */
 export function TrendsFolder({ baby }: { baby: Baby }) {
   const log = useLog();
-  const { locale, trackSleep } = useSettings();
+  const { locale, trackSleep, trackTummy } = useSettings();
   const colors = useColors();
   const t = useT();
   const now = useMinute();
   const [open, setOpen] = useState<EntryTab>("feed");
   const week = useWeek(baby);
-  const tab = open === "sleep" && !trackSleep ? "feed" : open;
+  const tabs = TABS.filter((kind) => (kind !== "sleep" || trackSleep) && (kind !== "tummy" || trackTummy));
+  const tab = tabs.includes(open) ? open : "feed";
   const muted = folderMuted(tab);
   const rows = week.rows.filter((row) => row.tab === tab);
   const { lastDirtyAt } = todayTotals(log, todayDateKey(new Date(now)));
   return (
     <Section title={t("trends")}>
       <View>
-        <FolderTabs tabs={TABS.filter((kind) => kind !== "sleep" || trackSleep)} tab={tab} onTab={setOpen} />
+        <FolderTabs tabs={tabs} tab={tab} onTab={setOpen} />
         <View style={[styles.panel, { backgroundColor: folderFill(colors, tab) }]}>
           <DailyChart key={tab} kind={tab === "feed" ? (usesBottles(log, now) ? "bottle" : "feeds") : tab} baby={baby} behind={folderFill(colors, tab)} />
           <View style={styles.week}>

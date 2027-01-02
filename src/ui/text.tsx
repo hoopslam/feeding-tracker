@@ -4,7 +4,7 @@ import { digits, DISPLAY, type, useColors, type Colors, type TypeVariant } from 
 
 export type Tone = Extract<
   keyof Colors,
-  "text" | "textMuted" | "feedMuted" | "changeMuted" | "sleepMuted" | "onAccent" | "onPill" | "danger" | "feedText" | "changeText" | "sleepText"
+  "text" | "textMuted" | "feedMuted" | "changeMuted" | "sleepMuted" | "tummyMuted" | "onAccent" | "onPill" | "danger" | "feedText" | "changeText" | "sleepText" | "tummyText"
 >;
 
 /** The large numerals stop growing before they push the controls beside them off screen. */

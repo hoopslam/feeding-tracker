@@ -1,8 +1,7 @@
 import type { Database } from "@/data/database";
-import { ENTITIES, SYNC_ENTITIES } from "@/data/entities";
 
 /** Each entry moves the database from version `index` to `index + 1`. Only ever append. */
-const MIGRATIONS: readonly ((db: Database) => Promise<void>)[] = [createBaseline, trackSyncState];
+const MIGRATIONS: readonly ((db: Database) => Promise<void>)[] = [createBaseline, trackSyncState, addTummyTimes];
 
 /**
  * Bring the phone's database up to date.
@@ -88,14 +87,33 @@ async function trackSyncState(db: Database): Promise<void> {
   await addColumn(db, "outbox", "version", "integer not null default 1");
   await addColumn(db, "outbox", "base_json", "text");
   await addColumn(db, "outbox", "base_revision", "integer");
-  for (const entity of SYNC_ENTITIES) {
-    const { table } = ENTITIES[entity];
+  // Written out, because this step must not change when a new kind of entry is added.
+  const tables = { baby: "babies", feed: "feeds", weight: "weights", height: "heights", diaper: "diapers", sleep: "sleeps" };
+  for (const [entity, table] of Object.entries(tables)) {
     await addColumn(db, table, "revision", "integer");
     await db.runAsync(
       `update outbox set household_id = (select household_id from ${table} where id = outbox.entity_id) where entity = ?`,
       entity,
     );
   }
+}
+
+/**
+ * Version 3: tummy time. An older build moves its sync cursor past a partner's tummy times
+ * without storing them, so the cursor goes back to the start and the next pull reads the whole
+ * household once more. Rows this phone already has are skipped. The key itself stays, because
+ * it marks a household that an account has synced.
+ */
+async function addTummyTimes(db: Database): Promise<void> {
+  await db.execAsync(`
+    create table tummy_times (
+      id text primary key not null, household_id text not null, baby_id text not null,
+      started_at text not null, ended_at text, note text,
+      created_by text, created_at text not null, updated_at text not null, deleted_at text, revision integer
+    );
+    create index tummy_times_baby_started on tummy_times (baby_id, started_at);
+    update settings set value = '0' where key like 'syncRevision:%';
+  `);
 }
 
 async function addColumn(db: Database, table: string, column: string, definition: string): Promise<void> {

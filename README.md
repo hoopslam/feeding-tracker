@@ -1,6 +1,6 @@
 # Baby Log
 
-A phone app two parents use to log a baby's feeds, diapers, sleep, and growth. It works offline, syncs between phones, and is built to be used one-handed at 3 a.m.
+A phone app two parents use to log a baby's feeds, diapers, sleep, tummy time, and growth. It works offline, syncs between phones, and is built to be used one-handed at 3 a.m.
 
 React Native (Expo SDK 58), TypeScript, SQLite on the phone, Postgres on Supabase, and a small Node worker for notifications. English and Korean.
 

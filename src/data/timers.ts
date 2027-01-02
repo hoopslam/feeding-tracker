@@ -1,8 +1,8 @@
 import { stopFeed } from "@/domain/feeds";
-import type { Feed, Sleep } from "@/domain/types";
+import type { Feed, Sleep, TummyTime } from "@/domain/types";
 import type { SessionWrite } from "@/data/repository";
 
-type Timer = Extract<SessionWrite, { kind: "feed" | "sleep" }>;
+type Timer = Extract<SessionWrite, { kind: "feed" | "sleep" | "tummy" }>;
 
 /**
  * Only one timer runs at a time, but two caregivers can each start one offline.
@@ -11,18 +11,24 @@ type Timer = Extract<SessionWrite, { kind: "feed" | "sleep" }>;
  * never "now", so it does not gain time nobody recorded. The answer depends only on the
  * rows, so each phone that has them reaches the same one.
  */
-export function closeOlderTimers(feeds: readonly Feed[], sleeps: readonly Sleep[], nowIso: string): Timer[] {
+export function closeOlderTimers(
+  feeds: readonly Feed[],
+  sleeps: readonly Sleep[],
+  tummies: readonly TummyTime[],
+  nowIso: string,
+): Timer[] {
   const isOpen = (row: Feed | Sleep) => row.endedAt == null && row.deletedAt == null;
   const open: Timer[] = [
     ...feeds.filter(isOpen).map((row): Timer => ({ kind: "feed", row })),
     ...sleeps.filter(isOpen).map((row): Timer => ({ kind: "sleep", row })),
+    ...tummies.filter(isOpen).map((row): Timer => ({ kind: "tummy", row })),
   ].sort((a, b) => a.row.startedAt.localeCompare(b.row.startedAt) || a.row.id.localeCompare(b.row.id));
 
   return open.slice(0, -1).map((timer, index) => {
     const endedAt = open[index + 1]!.row.startedAt;
     return timer.kind === "feed"
       ? { kind: "feed", row: { ...endFeedAt(timer.row, endedAt), updatedAt: nowIso } }
-      : { kind: "sleep", row: { ...timer.row, endedAt, updatedAt: nowIso } };
+      : { kind: timer.kind, row: { ...timer.row, endedAt, updatedAt: nowIso } };
   });
 }
 

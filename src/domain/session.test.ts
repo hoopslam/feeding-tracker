@@ -18,11 +18,11 @@ import {
 } from "@/domain/session";
 import type { Feed } from "@/domain/types";
 
-const empty: ActivityLog = { feeds: [], sleeps: [], diapers: [] };
+const empty: ActivityLog = { feeds: [], sleeps: [], tummies: [], diapers: [] };
 const T0 = "2026-11-10T14:00:00.000Z";
 const T1 = "2026-11-10T14:20:00.000Z";
 const T2 = "2026-11-10T14:40:00.000Z";
-const STARTS: SessionStart[] = ["left", "right", "bottle", "sleep"];
+const STARTS: SessionStart[] = ["left", "right", "bottle", "sleep", "tummy"];
 
 let nextId = 0;
 const row = (nowIso: string) => ({ id: `row-${(nextId += 1)}`, householdId: "house", babyId: "baby", nowIso });
@@ -34,6 +34,7 @@ function apply(log: ActivityLog, writes: readonly SessionWrite[]): ActivityLog {
   return writes.reduce<ActivityLog>((current, write) => {
     if (write.kind === "feed") return { ...current, feeds: upsert(current.feeds, write.row) };
     if (write.kind === "sleep") return { ...current, sleeps: upsert(current.sleeps, write.row) };
+    if (write.kind === "tummy") return { ...current, tummies: upsert(current.tummies, write.row) };
     return { ...current, diapers: upsert(current.diapers, write.row) };
   }, log);
 }
@@ -44,7 +45,7 @@ const running = (log: ActivityLog): Session => {
   if (!session) throw new Error("nothing is running");
   return session;
 };
-const openCount = (log: ActivityLog) => [...log.feeds, ...log.sleeps].filter((item) => item.endedAt == null).length;
+const openCount = (log: ActivityLog) => [...log.feeds, ...log.sleeps, ...log.tummies].filter((item) => item.endedAt == null).length;
 
 describe("starting", () => {
   it.each(STARTS)("starts %s when nothing is running", (what) => {
@@ -93,7 +94,7 @@ describe("stopping", () => {
     const log = start(empty, what, T0);
     const after = apply(log, [stopSession(running(log), T1)]);
     expect(runningSession(after)).toBeNull();
-    expect([...after.feeds, ...after.sleeps][0]).toMatchObject({ startedAt: T0, endedAt: T1 });
+    expect([...after.feeds, ...after.sleeps, ...after.tummies][0]).toMatchObject({ startedAt: T0, endedAt: T1 });
   });
 
   it("saves the amount on screen, and otherwise the saved one", () => {

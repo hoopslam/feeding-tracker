@@ -10,6 +10,7 @@ it("follows what is running", () => {
   expect(moodFor(null)).toBe("happy");
   expect(moodFor({ kind: "feed", row: startBreastFeed({ ...ids, side: "left" }) })).toBe("feeding");
   expect(moodFor({ kind: "sleep", row: startSleep(ids) })).toBe("sleeping");
+  expect(moodFor({ kind: "tummy", row: startSleep(ids) })).toBe("tummy");
 });
 
 it("uses the photo for the mood, then the everyday one, then none", () => {

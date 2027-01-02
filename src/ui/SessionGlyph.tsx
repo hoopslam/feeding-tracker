@@ -2,16 +2,16 @@ import { StyleSheet, View } from "react-native";
 
 import type { SessionStart } from "@/domain/session";
 import { useT } from "@/state/settings";
-import { BottleIcon, DiaperIcon, SleepIcon } from "@/ui/icons";
+import { BottleIcon, DiaperIcon, SleepIcon, TummyIcon } from "@/ui/icons";
 import { Puffy } from "@/ui/Puffy";
 import { Text } from "@/ui/text";
 import { radius, TOUCH, useColors } from "@/ui/theme";
 
-/** The round mark for one kind of entry: L or R, a bottle, a diaper, or zzz, on its category color. Puffy when it is large enough to be a button. */
+/** The round mark for one kind of entry: L or R, a bottle, a diaper, zzz, or a baby on its tummy, on its category color. Puffy when it is large enough to be a button. */
 export function SessionGlyph({ start, size = 32 }: { start: SessionStart | "change"; size?: number }) {
   const colors = useColors();
   const t = useT();
-  const kind = start === "sleep" || start === "change" ? start : "feed";
+  const kind = start === "sleep" || start === "tummy" || start === "change" ? start : "feed";
   const icon = size * 0.56;
   const mark = (
     <>
@@ -28,6 +28,8 @@ export function SessionGlyph({ start, size = 32 }: { start: SessionStart | "chan
         <BottleIcon color={colors.onAccent} size={icon} />
       ) : start === "sleep" ? (
         <SleepIcon color={colors.onAccent} size={icon} />
+      ) : start === "tummy" ? (
+        <TummyIcon color={colors.onAccent} size={icon} />
       ) : (
         <DiaperIcon color={colors.onAccent} size={icon} />
       )}

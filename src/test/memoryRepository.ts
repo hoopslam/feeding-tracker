@@ -1,5 +1,5 @@
 import type { SessionWrite } from "@/data/repository";
-import type { Baby, Diaper, Feed, HeightEntry, Sleep, WeightEntry } from "@/domain/types";
+import type { Baby, Diaper, Feed, HeightEntry, Sleep, TummyTime, WeightEntry } from "@/domain/types";
 
 type Saved = { id: string; deletedAt: string | null };
 
@@ -14,6 +14,7 @@ function table<T extends Saved>() {
 
 const feeds = table<Feed>();
 const sleeps = table<Sleep>();
+const tummies = table<TummyTime>();
 const diapers = table<Diaper>();
 const weights = table<WeightEntry>();
 const heights = table<HeightEntry>();
@@ -39,6 +40,7 @@ export const memoryRepository = {
   getBaby: async () => baby,
   listFeeds: async () => feeds.list(),
   listSleeps: async () => sleeps.list(),
+  listTummies: async () => tummies.list(),
   listDiapers: async () => diapers.list(),
   listWeights: async () => weights.list(),
   listHeights: async () => heights.list(),
@@ -51,6 +53,7 @@ export const memoryRepository = {
       for (const item of writes) {
         if (item.kind === "feed") feeds.save(item.row);
         else if (item.kind === "sleep") sleeps.save(item.row);
+        else if (item.kind === "tummy") tummies.save(item.row);
         else diapers.save(item.row);
       }
     }),
@@ -59,6 +62,7 @@ export const memoryRepository = {
 export const saved = {
   feeds: feeds.list,
   sleeps: sleeps.list,
+  tummies: tummies.list,
   diapers: diapers.list,
   weights: weights.list,
 };
@@ -67,6 +71,7 @@ export const saved = {
 export const seed = {
   feeds: (...rows: Feed[]) => rows.forEach(feeds.save),
   sleeps: (...rows: Sleep[]) => rows.forEach(sleeps.save),
+  tummies: (...rows: TummyTime[]) => rows.forEach(tummies.save),
   diapers: (...rows: Diaper[]) => rows.forEach(diapers.save),
   setting: (key: string, value: string) => void settings.set(key, value),
 };
@@ -77,7 +82,7 @@ export function failNextWrite(): void {
 
 /** An empty log for an invented baby. */
 export function resetRepository(): void {
-  for (const each of [feeds, sleeps, diapers, weights, heights]) each.rows.clear();
+  for (const each of [feeds, sleeps, tummies, diapers, weights, heights]) each.rows.clear();
   failures = 0;
   settings.clear();
   const createdAt = "2026-10-20T12:00:00.000Z";

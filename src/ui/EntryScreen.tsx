@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, type ComponentType } from "react";
 
 import { createId } from "@/data/id";
 import type { SessionWrite } from "@/data/repository";
-import type { DraftError, DraftResult } from "@/domain/entryDraft";
+import { isIsoDate, todayDateKey } from "@/domain/dates";
+import { onEarlierDay, type DraftError, type DraftResult } from "@/domain/entryDraft";
 import type { NewRow } from "@/domain/feeds";
 import type { MessageKey } from "@/i18n";
 import { useActions } from "@/state/actions";
@@ -30,10 +31,10 @@ export type FieldsProps<Draft> = {
 export type EntryKind<Row extends { id: string; endedAt?: string | null }, Draft> = {
   newTitle: MessageKey;
   editTitle: MessageKey;
-  color: "feed" | "change" | "sleep";
+  color: "feed" | "change" | "sleep" | "tummy";
   Icon: ComponentType<{ color: string; size?: number }>;
   rows: (log: LogData) => readonly Row[];
-  /** An unsaved row and its form, for adding something from the past. */
+  /** An unsaved row and its form, for adding one. */
   create: (seed: NewRow, log: LogData) => { row: Row; draft: Draft };
   toDraft: (row: Row) => Draft;
   /** `isNew` marks a row that has never been saved. */
@@ -44,17 +45,17 @@ export type EntryKind<Row extends { id: string; endedAt?: string | null }, Draft
 
 type KindProps<Row extends { id: string; endedAt?: string | null }, Draft> = { kind: EntryKind<Row, Draft> };
 
-/** `/feed/<id>`, `/sleep/<id>`, and `/diaper/<id>`. The id `new` adds a past entry. */
+/** `/feed/<id>`, `/sleep/<id>`, `/diaper/<id>`, and `/tummy/<id>`. The id `new` adds an entry, to today or to `?day=`. */
 export function EntryScreen<Row extends { id: string; endedAt?: string | null }, Draft extends object>({
   kind,
 }: KindProps<Row, Draft>) {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, day } = useLocalSearchParams<{ id: string; day?: string }>();
   const log = useLog();
   const t = useT();
   const row = kind.rows(log).find((item) => item.id === id);
   useLeaveWhenGone(row != null);
 
-  if (id === "new") return <NewEntry kind={kind} />;
+  if (id === "new") return <NewEntry kind={kind} day={day} />;
   if (row) return <EditEntry key={row.id} kind={kind} row={row} />;
   return (
     <Screen>
@@ -77,7 +78,10 @@ function useLeaveWhenGone(present: boolean): void {
   }, [present, goBack]);
 }
 
-function NewEntry<Row extends { id: string }, Draft extends object>({ kind }: KindProps<Row, Draft>) {
+function NewEntry<Row extends { id: string }, Draft extends object>({
+  kind,
+  day,
+}: KindProps<Row, Draft> & { day?: string }) {
   const store = useLogStore();
   // One id for the whole visit, so saving again after a failure cannot add a second entry.
   const [initial] = useState(() => {
@@ -88,7 +92,9 @@ function NewEntry<Row extends { id: string }, Draft extends object>({ kind }: Ki
       babyId: log.baby?.id ?? "",
       nowIso: new Date().toISOString(),
     };
-    return kind.create(seed, log);
+    const made = kind.create(seed, log);
+    const earlier = day != null && isIsoDate(day) && day < todayDateKey();
+    return earlier ? { ...made, draft: onEarlierDay(made.draft, day) } : made;
   });
   return (
     <EntryForm

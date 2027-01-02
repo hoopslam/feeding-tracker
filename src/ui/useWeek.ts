@@ -11,7 +11,7 @@ import { weekRows, type WeekRow } from "@/ui/weekRows";
 /** The last seven full days, next to the seven before them, as numbers and in words. */
 export function useWeek(baby: Baby): { rows: WeekRow[]; stats: WeekStats; before: WeekStats; from: string; to: string } {
   const log = useLog();
-  const { locale, trackSleep } = useSettings();
+  const { locale, trackSleep, trackTummy } = useSettings();
   const t = useT();
   const now = useMinute();
   const today = todayDateKey(new Date(now));
@@ -20,7 +20,7 @@ export function useWeek(baby: Baby): { rows: WeekRow[]; stats: WeekStats; before
     const [from, to] = [addDays(today, -7), addDays(today, -1)];
     const stats = week(from, to);
     const before = week(addDays(from, -7), addDays(to, -7));
-    const rows = weekRows(stats, before, { trackSleep, locale, t });
+    const rows = weekRows(stats, before, { trackSleep, trackTummy, locale, t });
     return { rows, stats, before, from: from < baby.birthDate ? baby.birthDate : from, to };
-  }, [log, baby.birthDate, today, now, trackSleep, locale, t]);
+  }, [log, baby.birthDate, today, now, trackSleep, trackTummy, locale, t]);
 }

@@ -15,7 +15,7 @@ const seed = (nowIso: string) => ({ id: `id-${(ids += 1)}`, householdId: "house"
 const bottle = (when: string, ml = 100): Feed => ({ ...startBottleFeed({ ...seed(when), ml, contents: "formula" }), endedAt: when });
 const sleep = (from: string, to: string): Sleep => ({ ...startSleep(seed(from)), endedAt: to });
 const change = (when: string, kind: DiaperKind) => createDiaper({ ...seed(when), kind });
-const log = (part: Partial<ActivityLog>): ActivityLog => ({ feeds: [], diapers: [], sleeps: [], ...part });
+const log = (part: Partial<ActivityLog>): ActivityLog => ({ feeds: [], diapers: [], sleeps: [], tummies: [], ...part });
 
 describe("today against a usual day", () => {
   /** Two bottles before noon and one after, on each of three days. */

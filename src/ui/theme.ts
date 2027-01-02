@@ -5,15 +5,15 @@ import type { TextStyle } from "react-native";
  * Day is a peach nursery in the sun, and Night is a cartoon sky in moonlight. Every color in the
  * app is named here.
  *
- * `feed`, `change`, and `sleep` are fills and marks; `onAccent` is the label on them.
+ * `feed`, `change`, `sleep`, and `tummy` are fills and marks; `onAccent` is the label on them.
  * A `*Lip` is the darker edge under a button, which makes it look puffy.
  * The `*Soft` colors fill the folder tabs and the panel under them, and
  * `*Muted` is the quieter text on them, where the plain gray would clash.
- * `*Mark` is for charts that draw the three together, where the softer fills look too alike.
+ * `*Mark` is for charts that draw them together, where the softer fills look too alike.
  * By day the yellow is under 3:1, because a darker one is brown, so its values are also written.
  * `control` fills the buttons that are not the main one, and `dangerSoft` the ones that delete.
  * `cloud` and `hill` are the scenery behind the text, so they stay close to `bg`.
- * Yellow, green, and blue are too light to read as text by day, so colored text uses the
+ * Yellow, green, blue, and pink are too light to read as text by day, so colored text uses the
  * `*Text` pair. `theme.test.ts` checks the contrast of every pair the screens draw.
  */
 const shared = {
@@ -35,15 +35,20 @@ const day = {
   changeLip: "#3FAE72",
   sleep: "#9FA8FF",
   sleepLip: "#7079E0",
+  tummy: "#F08CCB",
+  tummyLip: "#CC5FA4",
   feedMark: "#E88A00",
   changeMark: "#1C9960",
   sleepMark: "#5B62E6",
+  tummyMark: "#C23A92",
   feedSoft: "#FFE3A0",
   changeSoft: "#BFF0D0",
   sleepSoft: "#D9DBFF",
+  tummySoft: "#FBD0EA",
   feedMuted: "#70480A",
   changeMuted: "#22593C",
   sleepMuted: "#484393",
+  tummyMuted: "#7A2C60",
   bg: "#FFE4DA",
   surface: "#FFF4EC",
   text: "#4B2A45",
@@ -53,6 +58,7 @@ const day = {
   feedText: "#824900",
   changeText: "#17633C",
   sleepText: "#443DA6",
+  tummyText: "#8A2368",
   changeDirty: "#17633C",
   danger: "#AE1F3E",
   control: "#FFC9D2",
@@ -76,16 +82,21 @@ const night: Colors = {
   changeLip: "#3F9170",
   sleep: "#8DB4FF",
   sleepLip: "#5A7DCB",
+  tummy: "#F59AD3",
+  tummyLip: "#B9609A",
   feedMark: "#E0A032",
   changeMark: "#3DB981",
   sleepMark: "#6C93F8",
+  tummyMark: "#DE6DB5",
   // Tinted a little. By night the marks and labels carry most of the color.
   feedSoft: "#35305A",
   changeSoft: "#213F5B",
   sleepSoft: "#28377A",
+  tummySoft: "#4A2A63",
   feedMuted: "#E8CFA6",
   changeMuted: "#ABDCC9",
   sleepMuted: "#BCD0FA",
+  tummyMuted: "#F0C0E0",
   bg: "#171A42",
   surface: "#24285C",
   text: "#FFF0D9",
@@ -95,6 +106,7 @@ const night: Colors = {
   feedText: "#FFD36B",
   changeText: "#86E0B5",
   sleepText: "#A6C6FF",
+  tummyText: "#FFA9DC",
   changeDirty: "#D2F7E5",
   danger: "#FFA9B6",
   control: "#3A3F85",
@@ -134,6 +146,9 @@ export const sticker = {
   happySky: "#BDEBFF",
   feedingSky: "#FFD3DC",
   sleepingSky: "#454BA3",
+  tummySky: "#FFE0F3",
+  mat: "#F08CCB",
+  matTop: "#F8B2DE",
   sleepingCloud: "#5E65C2",
 } as const;
 

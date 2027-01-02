@@ -13,17 +13,19 @@ export function DatePicker({ label, value, onChange, min }: DatePickerProps) {
 }
 
 export function TimePicker({ label, value, onChange }: TimePickerProps) {
-  return <TypedField label={label} value={value} accept={isIsoTime} onChange={onChange} />;
+  return <TypedField label={label} value={value} placeholder="HH:MM" accept={isIsoTime} onChange={onChange} />;
 }
 
 function TypedField({
   label,
   value,
+  placeholder,
   accept,
   onChange,
 }: {
   label: string;
   value: string;
+  placeholder?: string;
   accept: (text: string) => boolean;
   onChange: (value: string) => void;
 }) {
@@ -33,6 +35,8 @@ function TypedField({
   return (
     <TextInput
       accessibilityLabel={label}
+      placeholder={placeholder}
+      placeholderTextColor={colors.textMuted}
       value={typed.over === value ? typed.text : value}
       onChangeText={(text) => {
         const valid = accept(text);

@@ -1,8 +1,9 @@
 import { isoToLocalParts, localDateTimeToIso, pickedStartIso } from "@/domain/dates";
 import { latestBottleDefaults, otherSide, sideTotalsMs } from "@/domain/feeds";
 import { moveSessionStart } from "@/domain/session";
+import { TUMMY_LIMIT_MINUTES } from "@/domain/limits";
 import { nextStamp } from "@/domain/stamp";
-import type { BottleContents, Diaper, DiaperKind, Feed, FeedKind, PoopColor, Segment, Side, Sleep } from "@/domain/types";
+import type { BottleContents, Diaper, DiaperKind, Feed, FeedKind, PoopColor, Segment, Side, Sleep, TummyTime } from "@/domain/types";
 
 /**
  * Form state for the feed, sleep, and change editors, and the rules that turn it into a row.
@@ -12,7 +13,7 @@ import type { BottleContents, Diaper, DiaperKind, Feed, FeedKind, PoopColor, Seg
  */
 
 /** Each error is also the message key the editors show. */
-export type DraftError = "invalidDate" | "futureDate" | "endsInFuture" | "endBeforeStart" | "invalidMl" | "invalidDuration" | "invalidStart";
+export type DraftError = "invalidDate" | "futureDate" | "endsInFuture" | "endBeforeStart" | "invalidMl" | "invalidDuration" | "invalidTummyMinutes" | "invalidStart";
 
 export type DraftResult<T> = { row: T; error: null } | { row: null; error: DraftError };
 
@@ -33,6 +34,8 @@ export type FeedDraft = {
 };
 
 export type SleepDraft = { start: Parts; end: Parts };
+
+export type TummyDraft = { start: Parts; minutes: string; note: string };
 
 export type DiaperDraft = { kind: DiaperKind; at: Parts; color: PoopColor | null; note: string };
 
@@ -120,6 +123,13 @@ export function applyRunningSleepDraft(sleep: Sleep, draft: SleepDraft, nowIso: 
   return moved?.kind === "sleep" ? ok(moved.row) : fail("invalidStart");
 }
 
+/** Tummy time whose timer runs: its start and note can change, and the timer goes on. */
+export function applyRunningTummyDraft(tummy: TummyTime, draft: TummyDraft, nowIso: string): DraftResult<TummyTime> {
+  const startedAt = runningStart(draft.start, tummy.startedAt, nowIso);
+  const moved = startedAt == null ? null : moveSessionStart({ kind: "tummy", row: tummy }, startedAt, nowIso);
+  return moved?.kind === "tummy" ? ok({ ...moved.row, note: draft.note.trim() || null }) : fail("invalidStart");
+}
+
 /** The stored start when it was not touched, so it keeps its seconds. Null when unreadable. */
 function runningStart(picked: Parts, stored: string, nowIso: string): string | null {
   const saved = isoToLocalParts(stored);
@@ -147,6 +157,32 @@ export function applySleepDraft(sleep: Sleep, draft: SleepDraft, nowIso: string)
   return ok({ ...sleep, startedAt, endedAt, updatedAt: nextStamp(sleep.updatedAt, nowIso) });
 }
 
+export function tummyDraft(tummy: TummyTime): TummyDraft {
+  const ms = Date.parse(tummy.endedAt ?? tummy.startedAt) - Date.parse(tummy.startedAt);
+  return {
+    start: isoToLocalParts(tummy.startedAt),
+    minutes: String(Math.max(1, Math.round(ms / 60_000))),
+    note: tummy.note ?? "",
+  };
+}
+
+/** Moving the start keeps the length, to the second. Only new minutes change it. */
+export function applyTummyDraft(tummy: TummyTime, draft: TummyDraft, nowIso: string): DraftResult<TummyTime> {
+  const saved = tummyDraft(tummy);
+  const startedAt = resolve(draft.start, saved.start, tummy.startedAt);
+  if (!startedAt) return fail("invalidDate");
+  if (startedAt !== tummy.startedAt && isAfter(startedAt, nowIso)) return fail("futureDate");
+  let lengthMs = Date.parse(tummy.endedAt ?? tummy.startedAt) - Date.parse(tummy.startedAt);
+  if (draft.minutes !== saved.minutes) {
+    const minutes = Number(draft.minutes);
+    if (!(minutes >= 1 && minutes <= TUMMY_LIMIT_MINUTES)) return fail("invalidTummyMinutes");
+    lengthMs = minutes * 60_000;
+  }
+  const endedAt = new Date(Date.parse(startedAt) + lengthMs).toISOString();
+  if (endedAt !== tummy.endedAt && isAfter(endedAt, nowIso)) return fail("endsInFuture");
+  return ok({ ...tummy, startedAt, endedAt, note: draft.note.trim() || null, updatedAt: nextStamp(tummy.updatedAt, nowIso) });
+}
+
 export function diaperDraft(diaper: Diaper): DiaperDraft {
   return { kind: diaper.kind, at: isoToLocalParts(diaper.at), color: diaper.poopColor, note: diaper.note ?? "" };
 }
@@ -165,7 +201,7 @@ export function applyDiaperDraft(diaper: Diaper, draft: DiaperDraft, nowIso: str
   });
 }
 
-/** A new, unsaved feed for the "add a past feed" form, with the last bottle's amount filled in. */
+/** A new, unsaved feed for the form that adds one, with the last bottle's amount filled in. */
 export function pastFeedDraft(feeds: readonly Feed[], nowIso: string): FeedDraft {
   const defaults = latestBottleDefaults(feeds);
   const now = isoToLocalParts(nowIso);
@@ -179,6 +215,21 @@ export function pastFeedDraft(feeds: readonly Feed[], nowIso: string): FeedDraft
     ml: String(defaults.ml),
     contents: defaults.contents,
     note: "",
+  };
+}
+
+/**
+ * A new entry's form for an earlier day. The day is known and the time is not, so it starts
+ * empty and has to be picked. A made-up one could be saved by mistake.
+ */
+export function onEarlierDay<Draft extends object>(draft: Draft, date: string): Draft {
+  const blank: Parts = { date, time: "" };
+  return {
+    ...draft,
+    ...("start" in draft ? { start: blank } : {}),
+    ...("at" in draft ? { at: blank } : {}),
+    // A bottle can do without an end, and offers to add one. A sleep needs it.
+    ...("end" in draft ? { end: "ml" in draft ? null : blank } : {}),
   };
 }
 

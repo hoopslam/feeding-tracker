@@ -3,7 +3,7 @@ export type Device = { token: string; locale: string };
 export type Job = {
   id: number;
   lease_id: string;
-  event_kind: "feed" | "diaper" | "sleep";
+  event_kind: "feed" | "diaper" | "sleep" | "tummy";
   attempts: number;
   /** The recipient's devices that have not received this message yet. */
   devices: Device[];

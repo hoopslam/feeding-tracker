@@ -1,5 +1,5 @@
 import type { SqlValue } from "@/data/database";
-import type { Baby, Diaper, Feed, HeightEntry, Segment, Sleep, WeightEntry } from "@/domain/types";
+import type { Baby, Diaper, Feed, HeightEntry, Segment, Sleep, TummyTime, WeightEntry } from "@/domain/types";
 
 /** Every synced record. The mapped types below fail to compile until a new one is described everywhere. */
 export type EntityRows = {
@@ -9,6 +9,7 @@ export type EntityRows = {
   height: HeightEntry;
   diaper: Diaper;
   sleep: Sleep;
+  tummy: TummyTime;
 };
 
 export type SyncEntity = keyof EntityRows;
@@ -124,6 +125,12 @@ export const ENTITIES: { [Entity in SyncEntity]: Descriptor<EntityRows[Entity]> 
   },
   sleep: {
     table: "sleeps",
+    hasBaby: true,
+    fields: { startedAt: instant("started_at"), endedAt: instant("ended_at"), note: plain("note") },
+    isValid: endsAfterStart,
+  },
+  tummy: {
+    table: "tummy_times",
     hasBaby: true,
     fields: { startedAt: instant("started_at"), endedAt: instant("ended_at"), note: plain("note") },
     isValid: endsAfterStart,

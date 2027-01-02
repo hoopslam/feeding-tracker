@@ -2,7 +2,7 @@ import { addDays, localDateKey, localDayIsoRange } from "@/domain/dates";
 import { sideTotalsMs } from "@/domain/feeds";
 import { isOverLimit } from "@/domain/limits";
 import type { ActivityLog } from "@/domain/session";
-import type { Feed, Sleep } from "@/domain/types";
+import type { Feed, Sleep, TummyTime } from "@/domain/types";
 
 /**
  * Averages, records, and totals for the Data screen. Days are the phone's local calendar days.
@@ -34,6 +34,10 @@ export type WeekStats = {
   longestSleepMs: number | null;
   awakeGapMs: number | null;
   longestAwakeMs: number | null;
+  tummyMsPerDay: number | null;
+  tummiesPerDay: number | null;
+  /** How long one usually lasts. */
+  tummyLengthMs: number | null;
 };
 
 type Span = { from: number; to: number };
@@ -59,6 +63,7 @@ export function weekStats(log: ActivityLog, from: string, to: string, nowMs: num
     changesPerDay: perLoggedDay(changes.map((row) => ({ day: localDateKey(row.at), amount: 1 }))),
     changeGapMs: average(gaps(changeTimes).filter((gap) => !isOverLimit("changeGap", gap))),
     ...sleepStats(log.sleeps, from, to, nowMs),
+    ...tummyStats(log.tummies, from, to, nowMs),
   };
 }
 
@@ -168,22 +173,65 @@ function sleepStats(sleeps: readonly Sleep[], from: string, to: string, nowMs: n
   };
 }
 
+function tummyStats(
+  tummies: readonly TummyTime[],
+  from: string,
+  to: string,
+  nowMs: number,
+): Pick<WeekStats, "tummyMsPerDay" | "tummiesPerDay" | "tummyLengthMs"> {
+  const days = [...tummyDays(tummies, nowMs)].filter(([day]) => day >= from && day <= to).map(([, day]) => day);
+  const times = sum(days.map((day) => day.times));
+  const total = sum(days.map((day) => day.ms));
+  return {
+    tummyMsPerDay: average(days.map((day) => day.ms)),
+    tummiesPerDay: average(days.map((day) => day.times)),
+    tummyLengthMs: times > 0 ? total / times : null,
+  };
+}
+
 /**
  * Time asleep, oldest first, with overlapping records joined. A sleep over the limit is dropped,
  * so the hours it covered become an awake stretch that is over the limit too.
  */
 export function sleepSpans(sleeps: readonly Sleep[], nowMs: number): Span[] {
-  const spans = sleeps
-    .map((sleep) => ({ from: Date.parse(sleep.startedAt), to: sleep.endedAt ? Date.parse(sleep.endedAt) : nowMs }))
-    .filter((span) => span.to > span.from && !isOverLimit("sleep", length(span)))
-    .sort((a, b) => a.from - b.from);
   const joined: Span[] = [];
-  for (const span of spans) {
+  for (const span of countedSpans("sleep", sleeps, nowMs)) {
     const before = joined[joined.length - 1];
     if (before && span.from <= before.to) before.to = Math.max(before.to, span.to);
     else joined.push({ ...span });
   }
   return joined;
+}
+
+/**
+ * Time on the tummy, oldest first. Overlapping records stay apart: two short ones logged one
+ * right after the other are two, and the list shows both.
+ */
+export function tummySpans(tummies: readonly TummyTime[], nowMs: number): Span[] {
+  return countedSpans("tummy", tummies, nowMs);
+}
+
+/** Without the ones over the limit, which were probably left running. */
+function countedSpans(kind: "sleep" | "tummy", rows: readonly Sleep[], nowMs: number): Span[] {
+  return rows
+    .map((row) => ({ from: Date.parse(row.startedAt), to: row.endedAt ? Date.parse(row.endedAt) : nowMs }))
+    .filter((span) => span.to > span.from && !isOverLimit(kind, length(span)))
+    .sort((a, b) => a.from - b.from);
+}
+
+/** Tummy time per local day, for the days that have any. */
+export function tummyDays(tummies: readonly TummyTime[], nowMs: number): Map<string, { ms: number; times: number }> {
+  const days = new Map<string, { ms: number; times: number }>();
+  for (const span of tummySpans(tummies, nowMs)) {
+    for (const day of eachDay(localDateKey(iso(span.from)), localDateKey(iso(span.to)))) {
+      const ms = overlap(span, day);
+      if (ms === 0) continue;
+      const key = localDateKey(iso(day.from));
+      const before = days.get(key) ?? { ms: 0, times: 0 };
+      days.set(key, { ms: before.ms + ms, times: before.times + 1 });
+    }
+  }
+  return days;
 }
 
 /** The time around the sleeps. Nothing is known before the first one, so that stretch has no start. */

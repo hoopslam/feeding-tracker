@@ -15,13 +15,14 @@ const SKY: Record<Mood, string> = {
   happy: sticker.happySky,
   feeding: sticker.feedingSky,
   sleeping: sticker.sleepingSky,
+  tummy: sticker.tummySky,
 };
 
 /** The baby that shows until the parents add photos. Every drawing is on a 100 by 100 grid. */
 export function BabyCharacter({ mood, size }: { mood: Mood; size: number }) {
   return (
     <View style={[styles.frame, { width: size, height: size, backgroundColor: SKY[mood] }]}>
-      {mood === "happy" ? <Happy /> : mood === "feeding" ? <Feeding /> : <Sleeping />}
+      {mood === "happy" ? <Happy /> : mood === "feeding" ? <Feeding /> : mood === "tummy" ? <OnTummy /> : <Sleeping />}
     </View>
   );
 }
@@ -186,6 +187,59 @@ function Sleeping() {
   );
 }
 
+/** On a play mat with the head up, kicking one foot. */
+function OnTummy() {
+  const bob = useLoop(1300, true);
+  const kick = useLoop(620, true);
+  const blink = useLoop(3600);
+  const twinkle = useLoop(1100, true);
+  const head = useAnimatedStyle(() => ({
+    transform: [{ translateY: interpolate(bob.get(), [0, 1], [1, -2]) }, { rotate: `${interpolate(bob.get(), [0, 1], [-2, 3])}deg` }],
+  }));
+  const foot = useAnimatedStyle(() => ({ transform: [{ rotate: `${interpolate(kick.get(), [0, 1], [-7, 9])}deg` }] }));
+  const eyes = useAnimatedStyle(() => ({ transform: [{ scaleY: interpolate(blink.get(), [0, 0.93, 0.965, 1], [1, 1, 0.1, 1]) }] }));
+  const sparkle = useAnimatedStyle(() => ({ opacity: interpolate(twinkle.get(), [0, 1], [0.45, 1]) }));
+  const small = "translate(3 7) scale(0.8)";
+  return (
+    <>
+      <Part style={sparkle}>
+        <Path d={HEART} fill={sticker.heart} transform="translate(84 28) scale(1.3)" />
+        <Path d={STAR} fill={sticker.white} transform="translate(13 24) scale(1.2)" />
+      </Part>
+      <Part>
+        <Ellipse cx={50} cy={96} rx={62} ry={17} fill={sticker.mat} />
+        <Ellipse cx={50} cy={98} rx={52} ry={13} fill={sticker.matTop} />
+      </Part>
+      <Part origin="80% 78%" style={foot}>
+        <Path d="M80 76Q92 74 89 57" stroke={sticker.suit} strokeWidth={10} strokeLinecap="round" fill="none" />
+        <Ellipse cx={88} cy={53} rx={5.5} ry={6.5} fill={sticker.skin} />
+      </Part>
+      <Part>
+        <Path d="M36 90V70Q50 58 66 62Q88 60 90 78Q91 90 80 90Z" fill={sticker.suit} />
+        <Path d="M70 90Q69 80 79 77" stroke={sticker.suitShade} strokeWidth={3} strokeLinecap="round" fill="none" />
+        <Path d="M30 76L20 88M52 78L60 89" stroke={sticker.suit} strokeWidth={10} strokeLinecap="round" />
+        <Circle cx={17} cy={90} r={5.5} fill={sticker.skin} />
+        <Circle cx={62} cy={91} r={5.5} fill={sticker.skin} />
+      </Part>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.raised, head]}>
+        <Part>
+          <G transform={small}>
+            <Head />
+            <Hair />
+            <Path d="M42 64Q50 76 58 64Q50 66.5 42 64Z" fill={sticker.mouth} stroke={sticker.mouth} strokeWidth={2} strokeLinejoin="round" />
+          </G>
+        </Part>
+        <Part origin="43% 50%" style={eyes}>
+          <G transform={small}>
+            <Eye x={37} />
+            <Eye x={63} />
+          </G>
+        </Part>
+      </Animated.View>
+    </>
+  );
+}
+
 function Body() {
   return (
     <>
@@ -242,4 +296,5 @@ const styles = StyleSheet.create({
   frame: { borderRadius: radius.round, overflow: "hidden" },
   // The head turns on the neck.
   neck: { transformOrigin: "50% 84%" },
+  raised: { transformOrigin: "43% 74%" },
 });

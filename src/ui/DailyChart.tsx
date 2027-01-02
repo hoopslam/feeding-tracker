@@ -6,7 +6,7 @@ import type { Repository } from "@/data/repository";
 import { axisTicks, chartDays, type ChartRange } from "@/domain/chartRange";
 import { localDateKey, todayDateKey } from "@/domain/dates";
 import type { ActivityLog } from "@/domain/session";
-import { feedStarts } from "@/domain/stats";
+import { feedStarts, tummyDays } from "@/domain/stats";
 import type { Baby } from "@/domain/types";
 import type { Locale, MessageKey, Translate } from "@/i18n";
 import { formatDay, formatNumber, formatSpan, formatWeekday } from "@/i18n/format";
@@ -20,8 +20,8 @@ import { space, useColors, type Colors } from "@/ui/theme";
 import { useMinute } from "@/ui/useNow";
 import { useRepositoryQuery } from "@/ui/useRepositoryQuery";
 
-type Kind = "bottle" | "feeds" | "change" | "sleep";
-/** One day's stacked amounts: ml, or feeds, or only wet then dirty, or hours. */
+type Kind = "bottle" | "feeds" | "change" | "sleep" | "tummy";
+/** One day's stacked amounts: ml, or feeds, or only wet then dirty, or hours, or minutes. */
 type Day = {
   date: string;
   parts: number[];
@@ -30,6 +30,7 @@ type Day = {
 };
 
 const HOUR_MS = 3_600_000;
+const MINUTE_MS = 60_000;
 const HEIGHT = 168;
 const PAD = { left: 36, right: 4, top: 22, bottom: 22 };
 
@@ -95,6 +96,18 @@ const CHARTS: Record<
       })),
     amount: (total, locale) => formatSpan(total * HOUR_MS, locale),
     short: formatNumber,
+  },
+  tummy: {
+    title: "tummyTime",
+    note: "chartTummyNote",
+    steps: [5, 10, 20, 30, 60],
+    colors: ["tummyMark"],
+    read: async (_repository, _babyId, from, to, nowIso, log) =>
+      [...tummyDays(log.tummies, Date.parse(nowIso))]
+        .filter(([date]) => date >= from && date <= to)
+        .map(([date, { ms }]) => ({ date, parts: [ms / MINUTE_MS] })),
+    amount: (total, locale) => formatSpan(total * MINUTE_MS, locale),
+    short: (total) => String(Math.round(total)),
   },
 };
 

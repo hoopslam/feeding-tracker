@@ -8,7 +8,7 @@ import { weekRows } from "@/ui/weekRows";
 
 const HOUR = 3_600_000;
 const t: Translate = (key, vars) => translate("en", key, vars);
-const options = { trackSleep: true, locale: "en", t } as const;
+const options = { trackSleep: true, trackTummy: true, locale: "en", t } as const;
 const NONE: WeekStats = {
   feedsPerDay: null,
   feedGapMs: null,
@@ -24,6 +24,9 @@ const NONE: WeekStats = {
   longestSleepMs: null,
   awakeGapMs: null,
   longestAwakeMs: null,
+  tummyMsPerDay: null,
+  tummiesPerDay: null,
+  tummyLengthMs: null,
 };
 
 describe("the week in words", () => {
@@ -49,6 +52,17 @@ describe("the week in words", () => {
       { tab: "sleep", label: "Longest sleep", value: "3h", change: null },
       { tab: "sleep", label: "Awake per day", value: "Not enough sleep logged", change: null },
     ]);
+  });
+
+  it("shows tummy time only while it is tracked", () => {
+    const week = { ...NONE, tummyMsPerDay: 0.25 * HOUR, tummiesPerDay: 3, tummyLengthMs: HOUR / 12 };
+    const only = { ...options, trackSleep: false };
+    expect(weekRows(week, NONE, only).map(({ label, value }) => [label, value])).toEqual([
+      ["Tummy time per day", "15m"],
+      ["Times per day", "3"],
+      ["Usual length", "5m"],
+    ]);
+    expect(weekRows(week, NONE, { ...only, trackTummy: false })).toEqual([]);
   });
 
   it("leaves sleep out when it is not tracked, and is empty without entries", () => {

@@ -1,8 +1,9 @@
-import type { Baby, Diaper, Feed, HeightEntry, Sleep, WeightEntry } from "@/domain/types";
+import type { Baby, Diaper, Feed, HeightEntry, Sleep, TummyTime, WeightEntry } from "@/domain/types";
 
 export type SessionWrite =
   | { kind: "feed"; row: Feed }
   | { kind: "sleep"; row: Sleep }
+  | { kind: "tummy"; row: TummyTime }
   | { kind: "diaper"; row: Diaper };
 
 /**
@@ -44,6 +45,7 @@ export interface Repository {
   getDiaperById(id: string): Promise<Diaper | null>;
   saveDiaper(row: Diaper): Promise<void>;
   softDeleteDiaper(id: string, atIso: string): Promise<void>;
+  listTummies(babyId: string): Promise<TummyTime[]>;
   listSleeps(babyId: string): Promise<Sleep[]>;
   getSleepById(id: string): Promise<Sleep | null>;
   saveSleep(row: Sleep): Promise<void>;
